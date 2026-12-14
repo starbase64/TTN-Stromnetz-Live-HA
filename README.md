@@ -23,7 +23,7 @@ Der Europa-Dienst holt Wetterdaten in vier Gruppen etwa alle 30 Minuten. Nach de
 Für Debian 12 oder neuer mit Python ab 3.11, systemd, Git und Home Assistant Container mit einem auf dem Host zugänglichen Konfigurationsverzeichnis. Für Home Assistant OS ist dieses Installationsskript nicht vorgesehen. Alle Befehle auf dem Linux-Host ausführen. Vor dem Installieren den Code und die Update-Hinweise unten prüfen.
 
 ```bash
-git clone --depth 1 --branch v4.4.0 https://github.com/starbase64/TTN-Stromnetz-Live-HA.git
+git clone --depth 1 --branch v4.5.0 https://github.com/starbase64/TTN-Stromnetz-Live-HA.git
 cd TTN-Stromnetz-Live-HA
 sudo python3 -I install.py
 ```
@@ -85,7 +85,7 @@ Zeitangaben in Europe/Berlin. Die Länderwerte können verschiedene Messzeiten h
 
 ## Neue Version veröffentlichen
 
-In app/ die sechs Dateien bearbeiten. Versionsbeschriftungen anpassen. Im Projektverzeichnis beispielsweise `python3 prepare.py v4.4.1` ausführen und die ausgegebene Zeile aufbewahren. Mit `python3 test_update.py` prüfen, Änderungen inklusive app/manifest.json committen und auf diesem Commit ein stabiles Release mit genau diesem Tag erstellen. Die Zeile `Manifest-SHA256: …` unverändert und ohne Markdown als eigene Zeile in die Releasebeschreibung einfügen. Veröffentlichte Tags unverändert lassen.
+In app/ die sechs Dateien bearbeiten. Versionsbeschriftungen anpassen. Im Projektverzeichnis beispielsweise `python3 prepare.py v4.5.1` ausführen und die ausgegebene Zeile aufbewahren. Mit `python3 test_update.py` prüfen, Änderungen inklusive app/manifest.json committen und auf diesem Commit ein stabiles Release mit genau diesem Tag erstellen. Die Zeile `Manifest-SHA256: …` unverändert und ohne Markdown als eigene Zeile in die Releasebeschreibung einfügen. Veröffentlichte Tags unverändert lassen.
 
 ## English
 
@@ -95,4 +95,30 @@ TTN Stromnetz Live HA is an independent German-language electricity dashboard in
 
 [Stromnetz Live im Browser](https://starbase64.github.io/TTN-Stromnetz-Live-HA/) funktioniert ohne Anmeldung und unabhängig von einer Home-Assistant-Installation. GitHub Actions baut die Seite bei Änderungen auf main und planmäßig alle 15 Minuten. Der Zeitplan kann sich verzögern. Der Button „Web · Info“ zeigt den letzten Aufbau. Die Daten haben eigene Zeitstempel. Nachrichten werden etwa stündlich, Wetterdaten etwa halbstündlich abgerufen. Die Frequenz ist eine Momentaufnahme. Die Europadaten werden schrittweise aktualisiert. Die Länderabdeckung kann anfangs und bei Abruflimits geringer ausfallen.
 
-Die Webversion zeigt nur als CC BY 4.0 ausgewiesene Börsenpreise und verzichtet auf die Zusatzdaten von StromLive DE zu Gas, Regelzonen, Pumpen und Prognosen. Die lokale Version bleibt davon unabhängig. Die öffentlich gehostete Seite ist ein nicht kommerzielles Informationsangebot. GitHub Pages verarbeitet die Seitenaufrufe gemäß der [GitHub-Datenschutzerklärung](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement). Einstellungen für die Kartenauswahl werden im Browser gespeichert.
+Die Webversion zeigt nur als CC BY 4.0 ausgewiesene Börsenpreise und verzichtet auf die Zusatzdaten von StromLive DE zu Regelzonen und Prognosen. Die lokale Version bleibt davon unabhängig. Die öffentlich gehostete Seite ist ein nicht kommerzielles Informationsangebot. GitHub Pages verarbeitet die Seitenaufrufe gemäß der [GitHub-Datenschutzerklärung](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement). Einstellungen für die Kartenauswahl werden im Browser gespeichert.
+
+## Speicher auf der Deutschlandkarte
+
+Über **Netz / Speicher** in der DE-Karte bleibt die gewählte Ebene stehen, während die übrigen Auswertungen weiterlaufen. Die Standortliste zeigt auch Anlagen außerhalb der acht Kartenbeschriftungen. Auf einen Punkt oder ein Schild klicken, um die Anlage oben in der Liste zu sehen.
+
+- **Gasspeicher** – Deutschland gesamt mit Datum aus der [Bundesnetzagentur / AGSI+](https://www.bundesnetzagentur.de/DE/Gasversorgung/aktuelle_gasversorgung/_svg/Gasspeicher_Fuellstand/Speicherfuellstand.html). Für ausgewählte Standortgruppen kommen Füllstand, gespeicherte Energie, Kapazität und jeweiliger Gastag über [StromLive DE](https://stromnetz-live.de/info) aus GIE AGSI+. Die Gruppen sind keine vollständige Deutschlandbilanz.
+- **Pumpspeicher** – Deutschlandweiter Modellwert nach StromLive DE auf Basis der SMARD-Bilanz mit rund 40 GWh angenommener Kapazität. Keine gemessenen Beckenpegel. Die Karte nennt die elektrische Leistung je Standort.
+- **Batterien** – installierte Gesamtleistung und Energieinhalt bei voller Ladung einschließlich Heimspeichern gemäß Energy-Charts.info. Keine aktuelle Ladung. Die Karte zeigt eine Auswahl großer Anlagen.
+- **Biomasse** – Erzeugung im letzten verfügbaren Intervall und installierte Leistung aus Energy-Charts.info. Biomasseanlagen sind hier als Erzeuger aufgeführt.
+
+Standorte für Batterien, Biomasse und Pumpspeicher nach Bundesnetzagentur, Marktstammdatenregister und Kraftwerksliste, aufbereitet durch [StromLive DE](https://stromnetz-live.de/static/plants_de.json), Stand 13.12.2026. [Datenlizenz Deutschland – Namensnennung – Version 2.0](https://www.govdata.de/dl-de/by-2-0). Auswahl und Darstellung verändert, Namen gekürzt, Koordinaten teils angenähert. Die Standortauswahl wird mit der Software ausgeliefert. Leistungs- und Füllstandsmeldungen werden getrennt aktualisiert.
+
+## Bildschirmschoner
+
+**Bildschirmschoner → Vollbild starten** zeigt die aktuelle Seite an. Auf der DE-Karte wechseln im Vollbild zusätzlich die Speicherebenen. Maus bewegen oder eine Taste drücken, um zurückzukehren. Falls ein eingebetteter Browser Vollbild blockiert, die [Webseite](https://starbase64.github.io/TTN-Stromnetz-Live-HA/) direkt öffnen. Die Pixelverschiebung bewegt den Inhalt alle acht Sekunden um wenige Pixel. Sie ist auch im normalen Modus aktiv und im Dialog je Browser abschaltbar. Kein garantierter Einbrennschutz.
+
+### Automatischer Start in Chrome, Chromium und Edge ab Version 116
+
+Für Windows, Linux und macOS bei geöffnetem Browser. Dies ist ein Browser-Vollbild, kein Systembildschirmschoner. Es ersetzt weder die Sperre noch die Energiesparfunktionen. Der Browser muss laufen. Verwende nur ein Browserprofil für den automatischen Start.
+
+1. [Erweiterung herunterladen](https://starbase64.github.io/TTN-Stromnetz-Live-HA/Stromnetz-Bildschirmschoner.zip) und dauerhaft in einen eigenen Ordner entpacken.
+2. In Chrome oder Chromium `chrome://extensions`, in Edge `edge://extensions` aufrufen. Entwicklermodus aktivieren und **Entpackte Erweiterung laden** wählen. Den Ordner mit manifest.json auswählen.
+3. Über das Erweiterungssymbol **TTN Stromnetz · Bildschirmschoner** öffnen. **Jetzt testen** wählen und die Wartezeit einstellen. Die Automatik ist anfangs aus. Eine Wartezeit vor der Systemsperre und dem Ruhezustand wählen.
+4. Zum Abschalten die Wartezeit auf **Aus** stellen oder die Erweiterung entfernen.
+
+Die Erweiterung verwendet nur Inaktivitätsstatus und lokale Einstellungen. Sie lädt die öffentliche GitHub-Seite in einem separaten Fenster. Die Webseite wird automatisch aktualisiert. Die entpackte Erweiterung selbst bei Änderungen neu herunterladen und auf der Erweiterungsseite neu laden.

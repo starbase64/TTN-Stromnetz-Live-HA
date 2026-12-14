@@ -3,12 +3,12 @@
 *{box-sizing:border-box}body{margin:0;background:#080f17;color:#edf5fb;font:clamp(14px,1vw,18px) Arial,sans-serif;--c:#52e0cc;--muted:#a6bbce;--line:#223549}main{max-width:1640px;margin:auto;padding:1.2em}header,nav,.row,.tools,.meta{display:flex;align-items:center;gap:.55em;flex-wrap:wrap}header{border-bottom:1px solid var(--line);padding-bottom:1.1em}h1{font-size:1.48em;letter-spacing:-.04em;margin:0 .4em 0 0;display:flex;align-items:center;gap:.45em}h1 svg{width:1.6em}button,input{font:inherit;background:#18293a;color:inherit;border:1px solid #304658;border-radius:8px;cursor:pointer;padding:.48em .8em}button:hover,a:hover{border-color:var(--c)}button.on{color:#07141e;background:var(--c);font-weight:bold}#status{margin-left:auto;color:var(--muted);font-size:.9em}.row{justify-content:space-between;margin:1.35em 0 1em}h2,h3{margin:0}h2{font-size:1.8em;letter-spacing:-.04em}input{cursor:text;background:#0f1b28;width:min(100%,18em)}input::placeholder{color:var(--muted)}.tools{font-size:.94em;margin-bottom:1.35em}.tools button{border-radius:20px}.tools .on{background:#123d40;color:var(--c);border-color:#268b83}section{display:grid;grid-template-columns: minmax(0,2.25fr) minmax(265px,1fr);gap:1.1em}article,aside>div{background:#101b28;border:1px solid var(--line);border-radius:14px;overflow:hidden}article{align-self:start}aside>div{margin-bottom:1em;padding:1.1em}h3{font-size:1.04em}article h3{padding:1em 1.15em;background:#142332}a{display:block;color:inherit;text-decoration:none;padding:1em 3em 1em 1.2em;border-top:1px solid var(--line);position:relative;line-height:1.4;overflow-wrap:anywhere}a:hover{background:#162b3a}a:after{content:'›';position:absolute;right:1em;top:calc(50% - .7em);color:var(--c);font-size:1.35em}.meta{color:var(--muted);font-size:.85em;margin-bottom:.38em;gap:.8em}.meta span{color:var(--c);font-weight:bold}.meta i{font-style:normal;color:#ffca81}aside a{padding:.95em 1.6em .95em 0;font-size:.92em}aside a:after{right:0}aside h3{margin-bottom:.8em}small,p{color:var(--muted);line-height:1.55}p{margin:1em;font-size:.94em}#sources div{display:flex;justify-content:space-between;margin-bottom:.7em;font-size:.89em}#sources span{color:var(--c)}#sources .bad,#warning{color:#ffbf74}#more{margin:1em}#count{color:var(--c);margin-left:.5em}#warning:empty{display:none}#warning{margin-bottom:1em}
 @media(max-width:850px){section{display:block}aside{margin-top:1em}#status{margin:0}main{padding:.8em}.tools{font-size:.9em}.tools button{padding:.48em .65em}}@media(max-width:520px){header{gap:.8em}h2{font-size:1.5em}input{width:100%}a{padding:.95em 2em .95em .85em}a:after{right:.45em}.meta{gap:.45em}}
 header nav{flex-wrap:wrap} @media(max-width:1350px){#ticker,#date{display:none}}#weatherButton:not(.on){color:#9edbff}</style>
-<main><header><h1><svg viewBox="0 0 46 32"><path d="M1 17H10L16 5L23 28L30 1L36 17H45" stroke="#52e0cc" stroke-width="3.5" stroke-linejoin="round" fill="none"/></svg>Stromnetz <small style="font-size:.53em">4.4</small></h1><nav><button onclick="de()">DE</button><button onclick="location.replace('europa.html')">Europa</button><button class="on">Nachrichten</button><button id="weatherButton" onclick="location.replace('europa.html?view=wetter#wetter')">Wetter</button></nav><span id="status">Stündlicher Abruf</span><button id="releaseState" style="font-size:.77em" title="Update-Status und Quellen">GitHub</button></header>
+<main><header><h1><svg viewBox="0 0 46 32"><path d="M1 17H10L16 5L23 28L30 1L36 17H45" stroke="#52e0cc" stroke-width="3.5" stroke-linejoin="round" fill="none"/></svg>Stromnetz <small style="font-size:.53em">4.5</small></h1><nav><button onclick="de()">DE</button><button onclick="location.replace('europa.html')">Europa</button><button class="on">Nachrichten</button><button id="weatherButton" onclick="location.replace('europa.html?view=wetter#wetter')">Wetter</button></nav><span id="status">Stündlicher Abruf</span><button id="saverOpen">Bildschirmschoner</button><button id="releaseState" style="font-size:.77em" title="Update-Status und Quellen">GitHub</button></header>
 <div class="row"><h2>Energie-Nachrichten</h2><input id="q" type="search" aria-label="Meldungen suchen" placeholder="Titel oder Quelle suchen …"></div>
 <div class="tools" id="filters"></div><div id="warning" role="status"></div>
 <section><article><h3>Neueste Meldungen <span id="count"></span></h3><div id="list"><p>Nachrichten werden geladen …</p></div><button hidden id="more">Weitere Meldungen laden</button></article>
 <aside><div><h3>Recht &amp; Politik</h3><div id="law"></div><small>Die Themen werden automatisch zugeordnet. Ein Entwurf oder eine Konsultation ist noch kein geltendes Recht.</small></div>
-<div><h3>Quellen &amp; Abrufstatus</h3><div id="sources"></div><small>Stündlicher Abruf auf dem Kamera-PC. Bei Ausfällen bleiben frühere Meldungen sichtbar. Jeder Titel führt zum Originalbeitrag.</small></div></aside></section></main>
+<div><h3>Quellen &amp; Abrufstatus</h3><div id="sources"></div><small>Stündlicher Nachrichtenabruf. Bei Ausfällen bleiben frühere Meldungen sichtbar. Jeder Titel führt zum Originalbeitrag.</small></div></aside></section></main>
 <script>
 const $=id=>document.getElementById(id),el=(tag,s)=>{let n=document.createElement(tag);n.textContent=s;return n},fmt=(t,clock=true)=>new Date(t*1000).toLocaleString('de-DE',{timeZone:'Europe/Berlin',day:'2-digit',month:'2-digit',year:'numeric',...(clock?{hour:'2-digit',minute:'2-digit'}:{})})
 function de(){try{localStorage.setItem('stromnetz-region','de')}catch{}location.replace('index.html#de')}
@@ -42,7 +42,69 @@ function draw(){
 $('q').oninput=()=>{limit=15;draw()};$('more').onclick=()=>{limit+=15;draw()}
 async function refresh(){try{let r=await fetch('../nachrichten.json',{cache:'no-store',signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error();let d=await r.json();if(data?.at!==d.at){data=d;draw()}else if(Date.now()/1000-d.at>4500)draw();else if($('warning').textContent.startsWith('Abruf fehl'))draw()}catch{$('warning').textContent='Abruf fehlgeschlagen oder erster Abruf läuft noch. Nächste Prüfung in einer Minute.'}}
 draw();refresh();setInterval(refresh,60000)
-</script><dialog id="releaseInfo" style="max-width:min(92vw,480px);padding:22px;border-radius:16px;background:#101b28;color:#edf5fb;border:1px solid #345;line-height:1.55">
+</script><style>
+#saverOpen{font-size:.8em;margin-left:.4em;white-space:nowrap}#saverDialog{max-width:min(92vw,480px);padding:22px;border-radius:16px;background:#101b28;color:#edf5fb;border:1px solid #345;line-height:1.55}#saverDialog:not([open]){display:none!important}#saverDialog a{color:#52e0cc}#saverDialog button{margin:4px}#startSaver{background:#52e0cc;color:#0b1520;font-weight:bold}
+html.saving,html.saving *{cursor:none!important}html.saving #saverOpen,html.saving #releaseState{display:none}body{overflow-x:clip}main{transition:translate .65s ease-in-out}
+html.saving{overflow-x:hidden}
+@media(max-width:1450px){header #date,header #ticker{display:none}}@media(max-width:1100px){header{flex-wrap:wrap}}
+</style>
+<dialog id="saverDialog"><h2>Bildschirmschoner<button id="saverClose" aria-label="Schließen">×</button></h2>
+<p>Diese Ansicht im Vollbild anzeigen. Zum Beenden Maus bewegen, tippen oder eine Taste drücken.</p>
+<button id="startSaver">Vollbild starten</button><p id="saverError" role="status"></p>
+<label><input id="pixelShift" type="checkbox" checked> Alle 8 Sekunden um bis zu 3 Pixel verschieben</label><p>Gilt auch für die normale Ansicht in diesem Browser.</p><b>Automatisch bei Inaktivität</b>
+<p>Für Chrome, Chromium und Edge auf Windows, Linux und macOS. Die Erweiterung öffnet die öffentliche DE-Karte. Die Bildschirmsperre bleibt unverändert.</p>
+<a target="_blank" rel="noopener" href="https://starbase64.github.io/TTN-Stromnetz-Live-HA/Stromnetz-Bildschirmschoner.zip">Erweiterung herunterladen</a> · <a target="_blank" rel="noopener" href="https://github.com/starbase64/TTN-Stromnetz-Live-HA#bildschirmschoner">Anleitung</a>
+</dialog>
+<script>
+(()=>{
+ const by=id=>document.getElementById(id),root=document.documentElement,d=by('saverDialog')
+ const shift=by('pixelShift'),main=document.querySelector('main')
+ try{shift.checked=localStorage.getItem('ttn-pixelshift')!=='off'}catch{}
+ const path=[[0,0],[3,0],[3,-3],[0,-3],[-3,-3],[-3,0],[-3,3],[0,3],[3,3],[3,1],[1,1],[1,-2],[-2,-2],[-2,1],[-2,3],[1,3],[1,0]]
+ let point=0
+ function move(){
+  const [x,y]=path[shift.checked?point:0]
+  main.style.translate=x+'px '+y+'px'
+ }
+ shift.onchange=()=>{
+  try{localStorage.setItem('ttn-pixelshift',shift.checked?'on':'off')}catch{}
+  point=0;move()
+ }
+ setInterval(()=>{
+  if(!shift.checked||document.hidden)return
+  point=(point+1)%path.length;move()
+ },8000)
+ let since=0,auto=false,previous='',timer
+ by('saverOpen').onclick=()=>d.showModal()
+ by('saverClose').onclick=()=>d.close()
+ function enter(){
+  since=performance.now();root.classList.add('saving')
+  const select=by('layer')
+  if(select){
+   previous=select.value
+   const cycle=['','gas','pumpspeicher','','batterie','biomasse']
+   let i=0
+   timer=setInterval(()=>{select.value=cycle[++i%cycle.length];select.dispatchEvent(new Event('change'))},20000)
+  }
+ }
+ function leave(e){
+  if(auto||!root.classList.contains('saving'))return
+  if(e?.type==='mousemove'&&(performance.now()-since<900||(!e.movementX&&!e.movementY)))return
+  root.classList.remove('saving');clearInterval(timer)
+  if(by('layer')){by('layer').value=previous;by('layer').dispatchEvent(new Event('change'))}
+  if(document.fullscreenElement===root)document.exitFullscreen().catch(()=>{})
+ }
+ by('startSaver').onclick=async()=>{
+  d.close()
+  try{await root.requestFullscreen();enter()}
+  catch{by('saverError').textContent='Vollbild blockiert. Die Seite direkt im Browser öffnen und erneut starten.';d.showModal()}
+ }
+ document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)leave()})
+ for(const ev of ['mousemove','keydown','wheel','pointerdown'])window.addEventListener(ev,leave,true)
+ if(new URLSearchParams(location.search).get('saver')==='1'&&self!==top){auto=true;enter()}
+})()
+</script>
+<dialog id="releaseInfo" style="max-width:min(92vw,480px);padding:22px;border-radius:16px;background:#101b28;color:#edf5fb;border:1px solid #345;line-height:1.55">
 <b>TTN Stromnetz Live · Home Assistant</b>
 <p id="updateStatus"></p>
 <p>Grundidee · StromLive DE von Mikhail Solovev aus Chemnitz. Europaansicht inspiriert von Europe Live Grid.</p>

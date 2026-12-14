@@ -31,6 +31,14 @@ def parse(k,a,t):
         hist=[[x['t'],x['soc_pct']] for x in (pump.get('series_24h') or []) if nums(x,'t soc_pct')]
         if len(hist)>2 and nums(pump,'current_pump_gw current_turb_gw soc_pct'):
             out['pump']=[hist[-100:],pump['current_pump_gw'],pump['current_turb_gw'],pump['soc_pct']]
+        if gas.get('ok'):
+            rows=[]
+            for x in gas.get('storages') or []:
+                if not nums(x,'lat lon full_pct cap_twh gas_twh') or not 0<=x['full_pct']<=100:continue
+                rows.append([str(x['name'])[:45],x['lat'],x['lon'],x['full_pct'],x['cap_twh'],x['gas_twh'],x.get('gas_day') or gas.get('gas_day')])
+            if rows:out['reservoirs']=sorted(rows,key=lambda a:-a[4])[:40]
+        if hist and nums(pump,'soc_pct capacity_gwh soc_gwh current_pump_gw current_turb_gw') and 0<=pump['soc_pct']<=100:
+            out['psw']=[hist[-1][0],pump['soc_pct'],pump['capacity_gwh'],pump['soc_gwh'],pump['current_pump_gw'],pump['current_turb_gw']]
         fc=[[x['t'],x['ren_share']] for x in ((a.get('forecast') or {}).get('series_48h') or []) if nums(x,'t ren_share')]
         if fc:out['fc']=fc[:200]
         return out
@@ -50,6 +58,46 @@ def parse(k,a,t):
         mix=[round(sum(v[m] for m in g.split() if valid(v.get(m)))/1000,4) for g in groups]
         result.append([s,v['load']/1000,v['renewable_share_of_generation'],v['renewable_share_of_load'],mix])
     return [x for x in result if x[0]>=result[-1][0]-86400]
+
+def national_gas(t):
+    import csv, re
+    url='https://www.bundesnetzagentur.de/SiteGlobals/Functions/SVG/_functions/csv_export.html?view=renderCSV&id=870304'
+    with urllib.request.urlopen(url,timeout=15) as response:
+        rows=csv.reader(response.read(500000).decode('latin1').splitlines(),delimiter=';')
+        columns=list(enumerate(next(rows)))
+        today=dt.datetime.fromtimestamp(t,zone).date()
+        values={}
+        for row in rows:
+            if not row or not re.fullmatch(r'\d{2}\.\d{2}\.',row[0].strip()):continue
+            day,month=map(int,row[0].strip()[:-1].split('.'))
+            for i,title in columns:
+                m=re.search(r'04/(\d{4})-03/(\d{4})',title)
+                if not m or i>=len(row) or not row[i].strip():continue
+                try:
+                    date=dt.date(int(m[1 if month>=4 else 2]),month,day)
+                    pct=float(row[i].replace(',','.'))
+                except ValueError:continue
+                if date<=today and 0<=pct<=100:values[date.isoformat()]=pct
+        if values:return sorted(values.items())[-31:]
+
+def storage(data,t,public=False):
+    for k,period in [('gasDE',10800),('fleet',86400),('sites',900)]:
+        if t-data.get(k,{}).get('at',0)<period:continue
+        try:
+            if k=='gasDE':v=national_gas(t)
+            elif k=='fleet':
+                a=fetch('https://api.energy-charts.info/v2/installed_power?country=de')
+                if not str(a.get('license')).startswith('CC BY 4.0'):continue
+                keys=['battery_storage_power','battery_storage_capacity','hydro_pumped_storage','biomass']
+                v=max([stamp(r),*[r['values'][f] for f in keys]] for r in a['data'] if stamp(r)<=t and all(valid(r['values'].get(f)) for f in keys))
+            else:
+                if public:
+                    parsed=parse('extra',fetch('https://stromnetz-live.de/api/live'),t)
+                else:parsed=data.get('extra',{}).get('v',{})
+                v={k:parsed[k] for k in ('reservoirs','psw') if k in parsed}
+            if v:data[k]=dict(at=t,v=v)
+        except Exception as exc:print(k,str(exc),file=sys.stderr)
+
 def run():
     p=Path('daten.json')
     try: data=json.loads(p.read_text())
@@ -68,6 +116,7 @@ def run():
             data[k]=dict(at=t,v=values)
         except Exception as e:print(k,str(e),file=sys.stderr)
     with cf.ThreadPoolExecutor(4) as pool:list(pool.map(read,urls))
+    storage(data,t)
     import tempfile
     with tempfile.NamedTemporaryFile(mode='w',dir='.',delete=False) as f:
         json.dump(data,f,allow_nan=False,separators=(',',':'))

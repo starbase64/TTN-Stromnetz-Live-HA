@@ -51,6 +51,7 @@ def update_grid():
             print(key,exc)
     with ThreadPoolExecutor(4) as pool:
         list(pool.map(task,queries))
+    de.storage(data,now,public=True)
     save('daten.json',data)
     blocked=set()
     def country(c):
@@ -92,6 +93,7 @@ def build():
     if not read('daten.json').get('gen'):raise SystemExit('Missing German generation data')
     for f in ('daten.json','europa.json','wetter.json','nachrichten.json'):
         shutil.copyfile(f,site/f)
+    shutil.make_archive(str(site/'Stromnetz-Bildschirmschoner'),'zip',root/'screensaver')
     version=json.loads((root/'app/manifest.json').read_text())['version']
     save(site/'version.json',dict(version=version,checked=int(time.time())))
     for name in ('index','europa','nachrichten'):
@@ -116,7 +118,7 @@ def build():
         html=html.replace('Abruf ungefähr minütlich','Momentaufnahme beim Seitenaufbau').replace('f.at(-1)[0]>300','f.at(-1)[0]>3600')
         if name=='index':
             left=html.index("['Zusatzdaten über")+1
-            html=html[:left]+html[html.index("'Regionale Preisorientierung",left):]
+            html=html[:left]+html[html.index("'Speicher · Deutschland",left):]
         (site/(name+'.html')).write_text(html)
 
 if __name__=='__main__':

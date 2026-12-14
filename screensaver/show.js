@@ -1,0 +1,5 @@
+const quit=()=>window.close()
+chrome.runtime.onMessage.addListener(msg=>{if(msg==='end')quit()})
+for(const event of ['pointerdown','keydown','wheel','touchstart'])addEventListener(event,quit)
+setTimeout(()=>addEventListener('mousemove',e=>{if(e.movementX||e.movementY)quit()}),900)
+chrome.runtime.sendMessage('ready').then(state=>{if(state==='locked')quit()})

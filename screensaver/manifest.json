@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "minimum_chrome_version": "116",
+  "name": "TTN Stromnetz · Bildschirmschoner",
+  "description": "Öffnet Stromnetz Live bei Inaktivität im Vollbild. Aktivierung und Wartezeit über das Erweiterungssymbol.",
+  "version": "1.0.0",
+  "permissions": ["idle","storage"],
+  "background": {"service_worker": "worker.js"},
+  "action": {"default_popup":"settings.html","default_title":"Bildschirmschoner einstellen"}
+}

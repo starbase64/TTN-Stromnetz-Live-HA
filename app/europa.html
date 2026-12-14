@@ -18,7 +18,7 @@ body.wx header{margin-bottom:.55em}#weather{display:grid;grid-template-columns:1
 @media(max-width:1099px){#weather{grid-template-columns:1fr 1fr;gap:.5em}#weather .big{gap:.5em}#weather .big svg{width:4em}#hours{grid-template-columns:repeat(3,1fr)}#hours div{padding:.3em}#weather .hero{padding:.8em}}
 @media(max-width:820px){#weather{display:flex;flex-direction:column}#wsvg{min-height:min(104vw,660px)}#weather .big{flex-wrap:wrap}#metrics{gap:.65em;font-size:.93em}#weather header{flex-wrap:wrap}}
 </style>
-<main><header><h1><span style="color:var(--c)">∿</span> Stromnetz <small style="font-size:.53em">4.4</small></h1><nav><button onclick="goDE()">DE</button><button class="on">Europa</button><button id="newsbtn" onclick="location.replace('nachrichten.html')">Nachrichten</button><button id="weatherButton" onclick="location.replace('europa.html?view=wetter#wetter')">Wetter</button></nav><span id="ticker"></span><small id="stamp"></small><time id="clock"></time><button id="releaseState" style="font-size:.77em" title="Update-Status und Quellen">GitHub</button></header>
+<main><header><h1><span style="color:var(--c)">∿</span> Stromnetz <small style="font-size:.53em">4.5</small></h1><nav><button onclick="goDE()">DE</button><button class="on">Europa</button><button id="newsbtn" onclick="location.replace('nachrichten.html')">Nachrichten</button><button id="weatherButton" onclick="location.replace('europa.html?view=wetter#wetter')">Wetter</button></nav><span id="ticker"></span><small id="stamp"></small><time id="clock"></time><button id="saverOpen">Bildschirmschoner</button><button id="releaseState" style="font-size:.77em" title="Update-Status und Quellen">GitHub</button></header>
 <section id="map"><nav id="tabs"></nav><div class="row"><small id="unit"></small><small id="low"></small><div id="scale"></div><small id="high"></small></div><div id="geo"></div><small id="status">Erste Meldungen werden geladen …</small><h2>Stromflüsse <small>Stärkste gemeldete Verbindungen</small></h2><div id="flows">—</div></section>
 <div id="k"></div><section id="mix"><h2>Strommix Europa <small id="coverage"></small></h2><div id="all" class="bar"></div><div id="legend"></div></section>
 <section id="rank"><h2>Strommix je Land <span><button id="prev">‹</button> <small id="pg"></small> <button id="next">›</button></span></h2><div id="rows"></div><small>Nach Erzeugung sortiert · Land für Details wählen</small></section>
@@ -175,7 +175,69 @@ function weatherView(){
  renderWeather();read();setInterval(read,60000)
 }
 
-</script><dialog id="releaseInfo" style="max-width:min(92vw,480px);padding:22px;border-radius:16px;background:#101b28;color:#edf5fb;border:1px solid #345;line-height:1.55">
+</script><style>
+#saverOpen{font-size:.8em;margin-left:.4em;white-space:nowrap}#saverDialog{max-width:min(92vw,480px);padding:22px;border-radius:16px;background:#101b28;color:#edf5fb;border:1px solid #345;line-height:1.55}#saverDialog:not([open]){display:none!important}#saverDialog a{color:#52e0cc}#saverDialog button{margin:4px}#startSaver{background:#52e0cc;color:#0b1520;font-weight:bold}
+html.saving,html.saving *{cursor:none!important}html.saving #saverOpen,html.saving #releaseState{display:none}body{overflow-x:clip}main{transition:translate .65s ease-in-out}
+html.saving{overflow-x:hidden}
+@media(max-width:1450px){header #date,header #ticker{display:none}}@media(max-width:1100px){header{flex-wrap:wrap}}
+</style>
+<dialog id="saverDialog"><h2>Bildschirmschoner<button id="saverClose" aria-label="Schließen">×</button></h2>
+<p>Diese Ansicht im Vollbild anzeigen. Zum Beenden Maus bewegen, tippen oder eine Taste drücken.</p>
+<button id="startSaver">Vollbild starten</button><p id="saverError" role="status"></p>
+<label><input id="pixelShift" type="checkbox" checked> Alle 8 Sekunden um bis zu 3 Pixel verschieben</label><p>Gilt auch für die normale Ansicht in diesem Browser.</p><b>Automatisch bei Inaktivität</b>
+<p>Für Chrome, Chromium und Edge auf Windows, Linux und macOS. Die Erweiterung öffnet die öffentliche DE-Karte. Die Bildschirmsperre bleibt unverändert.</p>
+<a target="_blank" rel="noopener" href="https://starbase64.github.io/TTN-Stromnetz-Live-HA/Stromnetz-Bildschirmschoner.zip">Erweiterung herunterladen</a> · <a target="_blank" rel="noopener" href="https://github.com/starbase64/TTN-Stromnetz-Live-HA#bildschirmschoner">Anleitung</a>
+</dialog>
+<script>
+(()=>{
+ const by=id=>document.getElementById(id),root=document.documentElement,d=by('saverDialog')
+ const shift=by('pixelShift'),main=document.querySelector('main')
+ try{shift.checked=localStorage.getItem('ttn-pixelshift')!=='off'}catch{}
+ const path=[[0,0],[3,0],[3,-3],[0,-3],[-3,-3],[-3,0],[-3,3],[0,3],[3,3],[3,1],[1,1],[1,-2],[-2,-2],[-2,1],[-2,3],[1,3],[1,0]]
+ let point=0
+ function move(){
+  const [x,y]=path[shift.checked?point:0]
+  main.style.translate=x+'px '+y+'px'
+ }
+ shift.onchange=()=>{
+  try{localStorage.setItem('ttn-pixelshift',shift.checked?'on':'off')}catch{}
+  point=0;move()
+ }
+ setInterval(()=>{
+  if(!shift.checked||document.hidden)return
+  point=(point+1)%path.length;move()
+ },8000)
+ let since=0,auto=false,previous='',timer
+ by('saverOpen').onclick=()=>d.showModal()
+ by('saverClose').onclick=()=>d.close()
+ function enter(){
+  since=performance.now();root.classList.add('saving')
+  const select=by('layer')
+  if(select){
+   previous=select.value
+   const cycle=['','gas','pumpspeicher','','batterie','biomasse']
+   let i=0
+   timer=setInterval(()=>{select.value=cycle[++i%cycle.length];select.dispatchEvent(new Event('change'))},20000)
+  }
+ }
+ function leave(e){
+  if(auto||!root.classList.contains('saving'))return
+  if(e?.type==='mousemove'&&(performance.now()-since<900||(!e.movementX&&!e.movementY)))return
+  root.classList.remove('saving');clearInterval(timer)
+  if(by('layer')){by('layer').value=previous;by('layer').dispatchEvent(new Event('change'))}
+  if(document.fullscreenElement===root)document.exitFullscreen().catch(()=>{})
+ }
+ by('startSaver').onclick=async()=>{
+  d.close()
+  try{await root.requestFullscreen();enter()}
+  catch{by('saverError').textContent='Vollbild blockiert. Die Seite direkt im Browser öffnen und erneut starten.';d.showModal()}
+ }
+ document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)leave()})
+ for(const ev of ['mousemove','keydown','wheel','pointerdown'])window.addEventListener(ev,leave,true)
+ if(new URLSearchParams(location.search).get('saver')==='1'&&self!==top){auto=true;enter()}
+})()
+</script>
+<dialog id="releaseInfo" style="max-width:min(92vw,480px);padding:22px;border-radius:16px;background:#101b28;color:#edf5fb;border:1px solid #345;line-height:1.55">
 <b>TTN Stromnetz Live · Home Assistant</b>
 <p id="updateStatus"></p>
 <p>Grundidee · StromLive DE von Mikhail Solovev aus Chemnitz. Europaansicht inspiriert von Europe Live Grid.</p>
