@@ -1,0 +1,126 @@
+"""Build a standalone public snapshot. The HA installation is never accessed."""
+import json, os, sys, time, shutil, tempfile
+from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
+from app import de, eu, news
+
+root = Path(__file__).resolve().parent
+cache = root / 'web-cache'
+site = root / '_site'
+cache.mkdir(exist_ok=True)
+site.mkdir(exist_ok=True)
+os.chdir(cache)
+
+def read(name):
+    return json.loads(Path(name).read_text()) if Path(name).exists() else {}
+
+def save(name, value):
+    Path(name).write_text(json.dumps(value, ensure_ascii=False, allow_nan=False, separators=(',',':')))
+
+def api(query):
+    data = de.fetch('https://api.energy-charts.info/v2/' + query)
+    license = data.get('license') or ''
+    if (query.startswith('price?') or license) and not str(license).startswith('CC BY 4.0'):
+        return None
+    return data
+
+def update_grid():
+    now = int(time.time())
+    today = de.dt.datetime.fromtimestamp(now, de.zone).date()
+    span = f'?country=de&start={today-de.dt.timedelta(days=1)}&end={today}'
+    queries = dict(gen='public_power'+span, cb='cbpf'+span, trade='cbet'+span,
+                   pr='price?bzn=DE-LU&start='+str(today), wd='warnings',
+                   fr=f'frequency?start={now-1800}&end={now}')
+    data = read('daten.json')
+    europe = read('europa.json')
+    attempts = read('attempts.json')
+    def task(key):
+        try:
+            raw = de.fetch('https://www.dwd.de/DWD/warnungen/warnapp/json/warnings.json') if key=='wd' else api(queries[key])
+            if not raw:
+                data.pop(key,None)
+                return
+            values = de.parse(key, raw, now)
+            if values:
+                data[key] = dict(v=values,at=now)
+            if key in ['gen','cb','pr']:
+                for k in {'gen':'gl','cb':'f','pr':'p'}[key]:
+                    val=eu.parse(k,raw,now)
+                    if val:europe.setdefault('de',{})[k]=val
+        except Exception as exc:
+            print(key,exc)
+    with ThreadPoolExecutor(4) as pool:
+        list(pool.map(task,queries))
+    save('daten.json',data)
+    blocked=set()
+    def country(c):
+        for k,route in [('g','public_power'),('f','cbpf'),('p','price')]:
+            if k in blocked or (k=='p' and (c=='uk' or now-attempts.get('price-'+c,0)<3600)):continue
+            try:
+                args='bzn='+eu.Z.get(c,c.upper()) if k=='p' else f'country={c}&start={now-28800}&end={now}'
+                raw=api(route+'?'+args)
+                if k=='p':attempts['price-'+c]=now
+                if not raw:
+                    europe.get(c,{}).pop(k,None)
+                    continue
+                for field in ('gl' if k=='g' else k):
+                    val=eu.parse(field,raw,now)
+                    if val:europe.setdefault(c,{})[field]=val
+            except eu.urllib.error.HTTPError as e:
+                if e.code==429:blocked.add(k)
+                print(c,k,e)
+            except Exception as e:print(c,k,e)
+        attempts[c]=now
+    # Stagger requests and rotate through the least recently attempted countries.
+    for i,c in enumerate(sorted(eu.C[1:],key=lambda c:attempts.get(c,0))[:6 if attempts else 2]):
+        if 'g' in blocked:break
+        if i:time.sleep(32)
+        country(c)
+    save('attempts.json',attempts)
+    save('europa.json',europe)
+
+def weather():
+    for _ in range(4):eu.weather()
+
+def headlines():
+    if time.time()-read('nachrichten.json').get('at',0)>3500:
+        news.fetch = lambda k: eu.urllib.request.urlopen(eu.urllib.request.Request(
+            news.feeds[k][1],headers={'User-Agent':'TTN-Stromnetz-Web/1.0 (+https://github.com/starbase64/TTN-Stromnetz-Live-HA)'}),timeout=15).read(4000001)
+        news.run()
+
+def build():
+    if not read('daten.json').get('gen'):raise SystemExit('Missing German generation data')
+    for f in ('daten.json','europa.json','wetter.json','nachrichten.json'):
+        shutil.copyfile(f,site/f)
+    version=json.loads((root/'app/manifest.json').read_text())['version']
+    save(site/'version.json',dict(version=version,checked=int(time.time())))
+    for name in ('index','europa','nachrichten'):
+        html=(root/'app'/(name+'.html')).read_text()
+        start=html.index(' async function check(){',html.index('<dialog id="releaseInfo"'))
+        end=html.index('})()',start)
+        html=html[:start]+""" async function check(){
+  try{
+   const {version,checked}=await (await fetch('version.json',{cache:'no-store'})).json()
+   if(version!=='VERSION_ID' && !sessionStorage.getItem('loaded-'+version)){
+    sessionStorage.setItem('loaded-'+version,'1');location.reload();return
+   }
+   const late=Date.now()/1000-checked>5400
+   button.textContent=late?'Stand prüfen':'Web · Info'
+   status.textContent='Webversion '+version+' · Letzter Seitenaufbau '+new Date(checked*1000).toLocaleString('de-DE',{timeZone:'Europe/Berlin'})+' (Berlin). Die Datenquellen melden zeitversetzt. Nur öffentlich freigegebene Preise. Frequenz als Momentaufnahme.'
+  }catch{button.textContent='Info'}
+ }
+ check();setInterval(check,300000)
+""".replace('VERSION_ID',version)+html[end:]
+        html=html.replace("fetch('../","fetch('./").replace('TTN Stromnetz Live · Home Assistant','TTN Stromnetz Live · Web').replace('Update-Status und Quellen','Datenstand und Quellen')
+        html=html.replace('Energy-Charts / Fraunhofer ISE · ENTSO-E · SMARD · DWD · StromLive DE · GIE · ENTSOG','<a style="color:#52e0cc" href="https://energy-charts.info/">Energy-Charts.info</a> / Fraunhofer ISE · ENTSO-E · Bundesnetzagentur / SMARD.de · Open-Meteo · <a style="color:#52e0cc" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · gruppiert und gerundet · DWD')
+        html=html.replace('Abruf ungefähr minütlich','Momentaufnahme beim Seitenaufbau').replace('f.at(-1)[0]>300','f.at(-1)[0]>3600')
+        if name=='index':
+            left=html.index("['Zusatzdaten über")+1
+            html=html[:left]+html[html.index("'Regionale Preisorientierung",left):]
+        (site/(name+'.html')).write_text(html)
+
+if __name__=='__main__':
+    if '--offline' not in sys.argv:
+        with ThreadPoolExecutor(3) as pool:
+            list(pool.map(lambda f:f(),[update_grid,weather,headlines]))
+    build()

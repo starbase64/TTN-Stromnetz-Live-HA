@@ -1,5 +1,7 @@
 # TTN Stromnetz Live HA
 
+[**Im Browser öffnen · Stromnetz Live**](https://starbase64.github.io/TTN-Stromnetz-Live-HA/)
+
 **Deutschland · Europa · Nachrichten · Wetter** — ein lokales Stromnetz-Dashboard für Home Assistant mit automatischen GitHub-Updates.
 
 [Stabile Versionen](https://github.com/starbase64/TTN-Stromnetz-Live-HA/releases) · [Quellen](#quellen) · [Android-App](https://github.com/starbase64/TTN-Stromnetz-DE-Live)
@@ -88,3 +90,9 @@ In app/ die sechs Dateien bearbeiten. Versionsbeschriftungen anpassen. Im Projek
 ## English
 
 TTN Stromnetz Live HA is an independent German-language electricity dashboard inspired by Mikhail Solovev's StromLive DE and Europe Live Grid. Home Assistant displays a local webpage. Debian systemd jobs refresh grid data, headlines and stable GitHub releases. The source table above documents providers and map credits. Installation enables automatic code updates from this repository. Only use it if you trust its maintainers. Market data may be restricted to private use.
+
+## Öffentliche Webversion
+
+[Stromnetz Live im Browser](https://starbase64.github.io/TTN-Stromnetz-Live-HA/) funktioniert ohne Anmeldung und unabhängig von einer Home-Assistant-Installation. GitHub Actions baut die Seite bei Änderungen auf main und planmäßig alle 15 Minuten. Der Zeitplan kann sich verzögern. Der Button „Web · Info“ zeigt den letzten Aufbau. Die Daten haben eigene Zeitstempel. Nachrichten werden etwa stündlich, Wetterdaten etwa halbstündlich abgerufen. Die Frequenz ist eine Momentaufnahme. Die Europadaten werden schrittweise aktualisiert. Die Länderabdeckung kann anfangs und bei Abruflimits geringer ausfallen.
+
+Die Webversion zeigt nur als CC BY 4.0 ausgewiesene Börsenpreise und verzichtet auf die Zusatzdaten von StromLive DE zu Gas, Regelzonen, Pumpen und Prognosen. Die lokale Version bleibt davon unabhängig. Die öffentlich gehostete Seite ist ein nicht kommerzielles Informationsangebot. GitHub Pages verarbeitet die Seitenaufrufe gemäß der [GitHub-Datenschutzerklärung](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement). Einstellungen für die Kartenauswahl werden im Browser gespeichert.
