@@ -1,0 +1,16 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><title>Stromnetz Live</title>
+<style>body{background:#080f17;color:#52e0cc;font:18px system-ui;padding:5vw}</style>
+<p>Stromnetz Live wird geladen …</p>
+<script>
+async function start(){
+ try{
+  const {version}=await (await fetch('version.json',{cache:'no-store'})).json()
+  if(!/^v\d+\.\d+\.\d+$/.test(version))throw Error()
+  location.replace(version+'/index.html')
+ }catch{
+  document.querySelector('p').textContent='Kein lokaler Versionsstand. Neuer Versuch in 30 Sekunden.'
+  setTimeout(start,30000)
+ }
+}
+start()
+</script></html>

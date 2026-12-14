@@ -1,0 +1,76 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Stromnetz · Nachrichten</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#080f17;color:#edf5fb;font:clamp(14px,1vw,18px) Arial,sans-serif;--c:#52e0cc;--muted:#a6bbce;--line:#223549}main{max-width:1640px;margin:auto;padding:1.2em}header,nav,.row,.tools,.meta{display:flex;align-items:center;gap:.55em;flex-wrap:wrap}header{border-bottom:1px solid var(--line);padding-bottom:1.1em}h1{font-size:1.48em;letter-spacing:-.04em;margin:0 .4em 0 0;display:flex;align-items:center;gap:.45em}h1 svg{width:1.6em}button,input{font:inherit;background:#18293a;color:inherit;border:1px solid #304658;border-radius:8px;cursor:pointer;padding:.48em .8em}button:hover,a:hover{border-color:var(--c)}button.on{color:#07141e;background:var(--c);font-weight:bold}#status{margin-left:auto;color:var(--muted);font-size:.9em}.row{justify-content:space-between;margin:1.35em 0 1em}h2,h3{margin:0}h2{font-size:1.8em;letter-spacing:-.04em}input{cursor:text;background:#0f1b28;width:min(100%,18em)}input::placeholder{color:var(--muted)}.tools{font-size:.94em;margin-bottom:1.35em}.tools button{border-radius:20px}.tools .on{background:#123d40;color:var(--c);border-color:#268b83}section{display:grid;grid-template-columns: minmax(0,2.25fr) minmax(265px,1fr);gap:1.1em}article,aside>div{background:#101b28;border:1px solid var(--line);border-radius:14px;overflow:hidden}article{align-self:start}aside>div{margin-bottom:1em;padding:1.1em}h3{font-size:1.04em}article h3{padding:1em 1.15em;background:#142332}a{display:block;color:inherit;text-decoration:none;padding:1em 3em 1em 1.2em;border-top:1px solid var(--line);position:relative;line-height:1.4;overflow-wrap:anywhere}a:hover{background:#162b3a}a:after{content:'›';position:absolute;right:1em;top:calc(50% - .7em);color:var(--c);font-size:1.35em}.meta{color:var(--muted);font-size:.85em;margin-bottom:.38em;gap:.8em}.meta span{color:var(--c);font-weight:bold}.meta i{font-style:normal;color:#ffca81}aside a{padding:.95em 1.6em .95em 0;font-size:.92em}aside a:after{right:0}aside h3{margin-bottom:.8em}small,p{color:var(--muted);line-height:1.55}p{margin:1em;font-size:.94em}#sources div{display:flex;justify-content:space-between;margin-bottom:.7em;font-size:.89em}#sources span{color:var(--c)}#sources .bad,#warning{color:#ffbf74}#more{margin:1em}#count{color:var(--c);margin-left:.5em}#warning:empty{display:none}#warning{margin-bottom:1em}
+@media(max-width:850px){section{display:block}aside{margin-top:1em}#status{margin:0}main{padding:.8em}.tools{font-size:.9em}.tools button{padding:.48em .65em}}@media(max-width:520px){header{gap:.8em}h2{font-size:1.5em}input{width:100%}a{padding:.95em 2em .95em .85em}a:after{right:.45em}.meta{gap:.45em}}
+</style>
+<main><header><h1><svg viewBox="0 0 46 32"><path d="M1 17H10L16 5L23 28L30 1L36 17H45" stroke="#52e0cc" stroke-width="3.5" stroke-linejoin="round" fill="none"/></svg>Stromnetz <small style="font-size:.53em">4.3</small></h1><nav><button onclick="de()">DE</button><button onclick="location.replace('europa.html')">Europa</button><button class="on">Nachrichten</button></nav><span id="status">Stündlicher Abruf</span><button id="releaseState" style="font-size:.77em" title="Update-Status und Quellen">GitHub</button></header>
+<div class="row"><h2>Energie-Nachrichten</h2><input id="q" type="search" aria-label="Meldungen suchen" placeholder="Titel oder Quelle suchen …"></div>
+<div class="tools" id="filters"></div><div id="warning" role="status"></div>
+<section><article><h3>Neueste Meldungen <span id="count"></span></h3><div id="list"><p>Nachrichten werden geladen …</p></div><button hidden id="more">Weitere Meldungen laden</button></article>
+<aside><div><h3>Recht &amp; Politik</h3><div id="law"></div><small>Die Themen werden automatisch zugeordnet. Ein Entwurf oder eine Konsultation ist noch kein geltendes Recht.</small></div>
+<div><h3>Quellen &amp; Abrufstatus</h3><div id="sources"></div><small>Stündlicher Abruf auf dem Kamera-PC. Bei Ausfällen bleiben frühere Meldungen sichtbar. Jeder Titel führt zum Originalbeitrag.</small></div></aside></section></main>
+<script>
+const $=id=>document.getElementById(id),el=(tag,s)=>{let n=document.createElement(tag);n.textContent=s;return n},fmt=(t,clock=true)=>new Date(t*1000).toLocaleString('de-DE',{timeZone:'Europe/Berlin',day:'2-digit',month:'2-digit',year:'numeric',...(clock?{hour:'2-digit',minute:'2-digit'}:{})})
+function de(){try{localStorage.setItem('stromnetz-region','de')}catch{}location.replace('index.html#de')}
+let data,category='Alle',limit=15,buttons=[]
+for(let name of ['Alle','Steckersolar','Photovoltaik','Stromnetz','Recht & Politik','Speicher','Strommarkt','Energiewende','Behörden']){
+ let b=el('button',name);buttons.push(b);$('filters').append(b);b.onclick=()=>{category=name;limit=15;draw()}}
+function item(x,compact=false){
+ let a=document.createElement('a'),m=el('div','');m.className='meta'
+ let url=new URL(x.url);if(url.protocol!=='https:')return el('span','')
+ a.href=url.href;a.target='_blank';a.rel='noopener noreferrer';a.title='Originalbeitrag öffnen · '+url.hostname
+ m.append(el('span',data.sources[x.k].name),el('time',fmt(x.t,!['press','gb'].includes(x.k))))
+ if(!compact)m.append(el('i',x.tags.includes(category)?category:x.tags[0]))
+ a.append(m,el('b',x.title));return a
+}
+function draw(){
+ buttons.forEach(b=>{b.classList.toggle('on',b.textContent===category);b.setAttribute('aria-pressed',String(b.textContent===category))})
+ if(!data)return
+ const q=$('q').value.trim().toLowerCase(),all=data.items.filter(x=>(x.title+' '+data.sources[x.k].name+' '+x.tags.join(' ')).toLowerCase().includes(q))
+ const hits=all.filter(x=>category==='Alle'||x.tags.includes(category))
+ $('count').textContent=hits.length;$('list').replaceChildren(...hits.slice(0,limit).map(x=>item(x)))
+ if(!hits.length)$('list').append(el('p','Keine passende Meldung im aktuellen Bestand.'))
+ $('more').hidden=hits.length<=limit
+ let law=all.filter(x=>x.tags.includes('Recht & Politik')).slice(0,4)
+ $('law').replaceChildren(...law.map(x=>item(x,true)))
+ if(!law.length)$('law').append(el('p','Keine passenden Meldungen.'))
+ $('sources').replaceChildren()
+ for(let s of Object.values(data.sources)){let r=el('div',s.name),state=el('span',s.ok?'● OK':'Ausfall');if(!s.ok)state.className='bad';state.title=s.last?'Letzter Erfolg '+fmt(s.last):'Noch kein erfolgreicher Abruf';r.append(state);$('sources').append(r)}
+ $('status').textContent='Letzter Abruf · '+fmt(data.at)+' Uhr'
+ $('warning').textContent=Date.now()/1000-data.at>4500?'Abruf überfällig · Timer prüfen':Object.values(data.sources).some(s=>!s.ok)?'Einzelne Quellen sind nicht erreichbar. Letzter verfügbarer Stand wird angezeigt.':''
+}
+$('q').oninput=()=>{limit=15;draw()};$('more').onclick=()=>{limit+=15;draw()}
+async function refresh(){try{let r=await fetch('../nachrichten.json',{cache:'no-store',signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error();let d=await r.json();if(data?.at!==d.at){data=d;draw()}else if(Date.now()/1000-d.at>4500)draw();else if($('warning').textContent.startsWith('Abruf fehl'))draw()}catch{$('warning').textContent='Abruf fehlgeschlagen oder erster Abruf läuft noch. Nächste Prüfung in einer Minute.'}}
+draw();refresh();setInterval(refresh,60000)
+</script><dialog id="releaseInfo" style="max-width:min(92vw,480px);padding:22px;border-radius:16px;background:#101b28;color:#edf5fb;border:1px solid #345;line-height:1.55">
+<b>TTN Stromnetz Live · Home Assistant</b>
+<p id="updateStatus"></p>
+<p>Grundidee · StromLive DE von Mikhail Solovev aus Chemnitz. Europaansicht inspiriert von Europe Live Grid.</p>
+<p>Energy-Charts / Fraunhofer ISE · ENTSO-E · SMARD · DWD · StromLive DE · GIE · ENTSOG · Natural Earth · deutschlandGeoJSON</p>
+<a style="color:#52e0cc" target="_blank" rel="noopener noreferrer" href="https://github.com/starbase64/TTN-Stromnetz-Live-HA#quellen">GitHub · Quellen und Updates ↗</a>
+<p><button onclick="this.closest('dialog').close()">Schließen</button></p></dialog>
+<style>#releaseInfo:not([open]){display:none!important}</style>
+<script>
+(()=>{
+ const button=document.getElementById('releaseState'), info=document.getElementById('releaseInfo'), status=document.getElementById('updateStatus')
+ button.onclick=()=>info.showModal()
+ async function check(){
+  try{
+   const r=await fetch('../version.json',{cache:'no-store',signal:AbortSignal.timeout(8000)})
+   const {version,checked,state}=await r.json()
+   if(!/^v\d+\.\d+\.\d+$/.test(version))throw Error()
+   const current=location.pathname.split('/').at(-2)
+   if(current!==version){
+    button.textContent='Update '+version
+    setTimeout(()=>location.replace('../'+version+'/'+location.pathname.split('/').pop()+location.hash),3500)
+    return
+   }
+   const late=Date.now()/1000-checked>9000
+   button.textContent=version+(state==='ok'&&!late?' ✓':' · Info')
+   status.textContent='Installiert '+version+' · '+(late?'Prüfung überfällig':({ok:'Aktuell',error:'Update fehlgeschlagen, bisherige Version bleibt aktiv',hold:'Automatische Updates pausiert',initial:'Erste Prüfung steht aus'})[state])+' · '+new Date(checked*1000).toLocaleString('de-DE')
+  }catch{button.textContent='Update prüfen';status.textContent='Lokaler Update-Status nicht erreichbar.'}
+ }
+ check();setInterval(check,60000)
+})()
+</script>
+</html>

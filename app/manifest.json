@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "version": "v4.3.0",
+  "files": {
+    "index.html": "269a98e2d80347f71c1e64b3b46af1eb852df535ef54d93a7f63dd0a1a6ec32a",
+    "europa.html": "c843bafa75d7d5fba85f86444538f4232ad1b1bedeeb0a48980213a48e3baf0c",
+    "nachrichten.html": "d87b5dc11f65cff484fcf6216ab73928f11def5a2c58de6ec0b18d3a2707b0ca",
+    "de.py": "c37b765a9f1bc74075a65a91c946843803c4ab4d99f33a0d5a059e6bbf0c88a2",
+    "eu.py": "400fbdd251a5a3c72e95c143b330a0f14f61e62a22315e68730dee046a73eb53",
+    "news.py": "58c2b66cb64126c4e1d19fe78405f619767689230ff31dc0577a1ed0e5b53829"
+  }
+}

@@ -1,0 +1,85 @@
+# TTN Stromnetz Live HA
+
+**Deutschland · Europa · Nachrichten** — ein lokales Stromnetz-Dashboard für Home Assistant mit automatischen GitHub-Updates.
+
+[Stabile Versionen](https://github.com/starbase64/TTN-Stromnetz-Live-HA/releases) · [Quellen](#quellen) · [Android-App](https://github.com/starbase64/TTN-Stromnetz-DE-Live)
+
+Die Grundidee für die Deutschlandansicht stammt von **Mikhail Solovev aus Chemnitz**, dem Entwickler von [StromLive DE](https://stromnetz-live.de/). Die Darstellung von **Europe Live Grid** (@europelivegrid) war die visuelle Anregung für die Europakarte. TTN hat daraus ein eigenständiges Web-Dashboard mit lokalen Datendiensten, Themenfiltern und Quellenlinks gebaut. Keine offizielle Anwendung der genannten Anbieter.
+
+## Was wird angezeigt?
+
+- **Deutschland** – Verbrauch, Börsenpreis, Strommix, Netzfrequenz, DWD-Warnungen und wechselnde Karten und Diagramme.
+- **Europa** – bis zu 28 Länder. Land anklicken, um Last, Erzeugung und Preise einzusehen. Das Dreieck startet den Wechsel der Kartenebenen.
+- **Nachrichten** – stündlich aktualisierte Überschriften, Suche und Themenfilter für Steckersolar, Photovoltaik, Stromnetz, Speicher, Markt und Gesetzgebung. Titel führen zum Original. Die automatische Zuordnung ersetzt keine Prüfung des Gesetzesstands.
+
+## Installation
+
+Für Debian 12 oder neuer mit Python ab 3.11, systemd, Git und Home Assistant Container mit einem auf dem Host zugänglichen Konfigurationsverzeichnis. Für Home Assistant OS ist dieses Installationsskript nicht vorgesehen. Alle Befehle auf dem Linux-Host ausführen. Vor dem Installieren den Code und die Update-Hinweise unten prüfen.
+
+```bash
+git clone --depth 1 --branch v4.3.0 https://github.com/starbase64/TTN-Stromnetz-Live-HA.git
+cd TTN-Stromnetz-Live-HA
+sudo python3 -I install.py
+```
+
+Der Installer erkennt den Docker-Container `homeassistant` über dessen Mount `/config`. Bei anderem Namen `--container NAME` oder alternativ `--config /absoluter/pfad/zur/konfiguration` angeben. Kein Leerzeichen im Pfad. Der Container muss die Dateien unter www lesen können.
+
+In Home Assistant unter **Einstellungen → Dashboards** eine Webseite hinzufügen oder die vorhandene Webseitenkarte bearbeiten. Als **Webseitenadresse** verwenden:
+
+```text
+/local/stromnetz-live/index.html
+```
+
+Der separate URL-Name der Seitenleiste kann z. B. `stromnetz-live` bleiben. Kein Versionsparameter nötig. Beim ersten Anlegen von www kann ein Neustart von Home Assistant erforderlich sein. Die Europadaten füllen sich über etwa 25–35 Minuten. Quellen können verzögert oder zeitweise nicht verfügbar sein.
+
+### Umstieg ab 4.2
+
+Der Installer belässt die bisherige Webseite unter `www/stromnetz-de`. Erkennt er dort die Markierungsdatei `.news42`, stoppt und deaktiviert er die aktiven alten Timer stromnetz-de, stromnetz-europa und stromnetz-news. Er speichert deren Namen unter `/usr/local/lib/ttn-stromnetz/previous-timers`. Der neue Datenspeicher startet leer. Den bestehenden Menüeintrag nur einmal auf die oben genannte Webseitenadresse umstellen. Den Installer nicht erneut als Updater verwenden.
+
+## Automatische Updates
+
+Ein separater Timer prüft stündlich das [aktuelle stabile GitHub-Release](https://github.com/starbase64/TTN-Stromnetz-Live-HA/releases/latest). Ein Commit auf main reicht nicht. Die Anwendung lädt nur höhere Versionen im Format vX.Y.Z. Der lokale Manager prüft Manifest und SHA-256 der sechs Dateien, Python-Syntax und grundlegende HTML-Merkmale. Erst danach schaltet er die Versionsdatei atomar um. Eine offene Ansicht prüft diese Datei minütlich und lädt sich mit derselben Rubrik neu. Auf die Versionsanzeige klicken, um Status und Quellen zu sehen.
+
+Die Installation aktiviert diese Updates automatisch. Sie vertraut den Herausgebern dieses GitHub-Repositories. Prüfsummen aus dem Release sind keine unabhängigen Signaturen. Updates enthalten JavaScript im Home-Assistant-Webkontext und Python-Code für den eingeschränkten Dienstbenutzer. Keine Zugangsdaten eintragen. Dateien unter /local können ohne Anmeldung erreichbar sein. Wer automatische Updates ausschalten will, nutzt `sudo systemctl disable --now ttn-stromnetz-update.timer`. Laufende Prüfungen können noch abschließen.
+
+Die Datendienste laufen als eigener Benutzer ohne Docker-Zugriff. Sie schreiben lokale JSON-Dateien. Es wird kein zusätzlicher Netzwerkport geöffnet. Die Dienstverwaltung, der Starter und der Updater bleiben bei automatischen Updates unverändert. Neue Installer-Formate erfordern eine manuelle Migration. Alte Versionen bleiben auf der Platte. Bei Laufzeitfehlern nach einem erfolgreichen Wechsel muss die Rückkehr manuell ausgelöst werden.
+
+```bash
+systemctl list-timers 'ttn-stromnetz-*'
+sudo journalctl -u ttn-stromnetz-update.service -n 25 --no-pager
+sudo systemctl start ttn-stromnetz-update.service
+```
+
+Nach mindestens einem Update mit `sudo systemctl start ttn-stromnetz-rollback.service` auf die vorherige Version zurückgehen und Updates pausieren. Mit `sudo systemctl start ttn-stromnetz-resume.service` fortsetzen. Einen deaktivierten Timer zusätzlich mit `sudo systemctl enable --now ttn-stromnetz-update.timer` einschalten.
+
+### Bei Bedarf zurück zur alten 4.2-Installation
+
+Nur für übernommene Installationen mit gesicherten alten Timern. Zuerst die neuen vier Timer und Dienste anhalten. Danach die alten Timer aktivieren und die Webseite wieder auf `/local/stromnetz-de/index.html?v=42` setzen.
+
+```bash
+sudo systemctl disable --now ttn-stromnetz-{de,eu,news,update}.timer
+sudo systemctl stop ttn-stromnetz-{de,eu,news,update}.service
+sudo xargs -r systemctl enable --now < /usr/local/lib/ttn-stromnetz/previous-timers
+```
+
+## Quellen
+
+| Anbieter | Verwendung |
+|---|---|
+| [StromLive DE](https://stromnetz-live.de/) · [Daten](https://stromnetz-live.de/api/live) · [Methodik](https://stromnetz-live.de/info) | Grundidee und Zusatzdaten zu Regelzonen, Pumpspeichern, Prognosen und Gas. Diese Schnittstelle kann sich ändern. |
+| [Fraunhofer ISE Energy-Charts](https://www.energy-charts.info/) · [API](https://api.energy-charts.info/) | Öffentliche Nettoerzeugung, Last, Frequenz, physikalische Flüsse, Handel und Day-Ahead-Preise. Daten gruppiert, Einheiten umgerechnet und Länder aggregiert. |
+| [ENTSO-E](https://transparency.entsoe.eu/) · [Bundesnetzagentur / SMARD](https://www.smard.de/) | Vorgelagerte Strommarktdaten über die genannten Dienste. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) soweit im Datensatz ausgewiesen. |
+| [DWD](https://www.dwd.de/DWD/warnungen/warnapp/json/warnings.json) | Wetterwarnungen für Deutschland. |
+| [GIE](https://www.gie.eu/) · [ENTSOG](https://www.entsog.eu/) | Gasinfrastruktur über StromLive DE. |
+| [deutschlandGeoJSON](https://github.com/isellsoap/deutschlandGeoJSON) / DIVA-GIS · [Natural Earth](https://www.naturalearthdata.com/) | Vereinfachte Kartengrenzen für Deutschland und Europa. |
+| [pv magazine](https://www.pv-magazine.de/feed/) · [Solarserver](https://www.solarserver.de/feed/) · [Balkon.Solar](https://balkon.solar/feed/) · [Erneuerbare Energien](https://www.erneuerbareenergien.de/rss_feed/ere-rss-feed-meldungen) · [Bundesnetzagentur](https://www.bundesnetzagentur.de/DE/Service/RSSNewsfeed/rssnewsfeed_node.html) | RSS-Meldungen einschließlich Pressemitteilungen und Großer Beschlusskammer Energie. Rechte bei den jeweiligen Herausgebern. |
+
+Zeitangaben in Europe/Berlin. Die Länderwerte können verschiedene Messzeiten haben. Preiszonen sind teilweise nur stellvertretend für ein Land. Für einige Preisreihen gestattet der Anbieter nur private und interne Nutzung. Das öffentliche Repository enthält Programmcode, keine laufend abgerufenen Marktdaten oder Nachrichtenarchive. Vor öffentlicher Anzeige oder Weiterverwendung die jeweiligen Nutzungsbedingungen prüfen.
+
+## Neue Version veröffentlichen
+
+In app/ die sechs Dateien bearbeiten. Versionsbeschriftungen anpassen. Im Projektverzeichnis beispielsweise `python3 prepare.py v4.3.1` ausführen und die ausgegebene Zeile aufbewahren. Mit `python3 test_update.py` prüfen, Änderungen inklusive app/manifest.json committen und auf diesem Commit ein stabiles Release mit genau diesem Tag erstellen. Die Zeile `Manifest-SHA256: …` unverändert und ohne Markdown als eigene Zeile in die Releasebeschreibung einfügen. Veröffentlichte Tags unverändert lassen.
+
+## English
+
+TTN Stromnetz Live HA is an independent German-language electricity dashboard inspired by Mikhail Solovev's StromLive DE and Europe Live Grid. Home Assistant displays a local webpage. Debian systemd jobs refresh grid data, headlines and stable GitHub releases. The source table above documents providers and map credits. Installation enables automatic code updates from this repository. Only use it if you trust its maintainers. Market data may be restricted to private use.
