@@ -1,6 +1,6 @@
 # TTN Stromnetz Live HA
 
-**Deutschland · Europa · Nachrichten** — ein lokales Stromnetz-Dashboard für Home Assistant mit automatischen GitHub-Updates.
+**Deutschland · Europa · Nachrichten · Wetter** — ein lokales Stromnetz-Dashboard für Home Assistant mit automatischen GitHub-Updates.
 
 [Stabile Versionen](https://github.com/starbase64/TTN-Stromnetz-Live-HA/releases) · [Quellen](#quellen) · [Android-App](https://github.com/starbase64/TTN-Stromnetz-DE-Live)
 
@@ -12,12 +12,16 @@ Die Grundidee für die Deutschlandansicht stammt von **Mikhail Solovev aus Chemn
 - **Europa** – bis zu 28 Länder. Land anklicken, um Last, Erzeugung und Preise einzusehen. Das Dreieck startet den Wechsel der Kartenebenen.
 - **Nachrichten** – stündlich aktualisierte Überschriften, Suche und Themenfilter für Steckersolar, Photovoltaik, Stromnetz, Speicher, Markt und Gesetzgebung. Titel führen zum Original. Die automatische Zuordnung ersetzt keine Prüfung des Gesetzesstands.
 
+- **Wetter** – 84 Orte in 43 Ländern. Die Karte zeigt das Modellwetter eines Referenzorts je Land. Land anklicken und, wo vorhanden, weitere Städte vergleichen. Ebenen für Temperatur und Wettersymbole, Wolken, Niederschlag, Wind und Sonnenstrahlung. Der Verlauf zeigt die nächsten 24 Stunden in Berliner Zeit. Niederschlag und Schnee beziehen sich auf die letzten 15 Minuten, die Globalstrahlung auf die letzte volle Stunde. Kein Niederschlagsradar.
+
+Der Europa-Dienst holt Wetterdaten in vier Gruppen etwa alle 30 Minuten. Nach dem Update ab v4.3.0 dauert es bei erreichbarer API etwa vier Minuten, bis alle Gruppen geladen sind. Messzeiten und Verfügbarkeit können voneinander abweichen.
+
 ## Installation
 
 Für Debian 12 oder neuer mit Python ab 3.11, systemd, Git und Home Assistant Container mit einem auf dem Host zugänglichen Konfigurationsverzeichnis. Für Home Assistant OS ist dieses Installationsskript nicht vorgesehen. Alle Befehle auf dem Linux-Host ausführen. Vor dem Installieren den Code und die Update-Hinweise unten prüfen.
 
 ```bash
-git clone --depth 1 --branch v4.3.0 https://github.com/starbase64/TTN-Stromnetz-Live-HA.git
+git clone --depth 1 --branch v4.4.0 https://github.com/starbase64/TTN-Stromnetz-Live-HA.git
 cd TTN-Stromnetz-Live-HA
 sudo python3 -I install.py
 ```
@@ -69,6 +73,7 @@ sudo xargs -r systemctl enable --now < /usr/local/lib/ttn-stromnetz/previous-tim
 | [StromLive DE](https://stromnetz-live.de/) · [Daten](https://stromnetz-live.de/api/live) · [Methodik](https://stromnetz-live.de/info) | Grundidee und Zusatzdaten zu Regelzonen, Pumpspeichern, Prognosen und Gas. Diese Schnittstelle kann sich ändern. |
 | [Fraunhofer ISE Energy-Charts](https://www.energy-charts.info/) · [API](https://api.energy-charts.info/) | Öffentliche Nettoerzeugung, Last, Frequenz, physikalische Flüsse, Handel und Day-Ahead-Preise. Daten gruppiert, Einheiten umgerechnet und Länder aggregiert. |
 | [ENTSO-E](https://transparency.entsoe.eu/) · [Bundesnetzagentur / SMARD](https://www.smard.de/) | Vorgelagerte Strommarktdaten über die genannten Dienste. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) soweit im Datensatz ausgewiesen. |
+| [Open-Meteo](https://open-meteo.com/) · [Forecast API](https://open-meteo.com/en/docs) | Wettermodelle und Vorhersage, gruppiert, gerundet und visualisiert. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Die kostenlose API ist für [nicht kommerzielle Nutzung](https://open-meteo.com/en/terms) vorgesehen. |
 | [DWD](https://www.dwd.de/DWD/warnungen/warnapp/json/warnings.json) | Wetterwarnungen für Deutschland. |
 | [GIE](https://www.gie.eu/) · [ENTSOG](https://www.entsog.eu/) | Gasinfrastruktur über StromLive DE. |
 | [deutschlandGeoJSON](https://github.com/isellsoap/deutschlandGeoJSON) / DIVA-GIS · [Natural Earth](https://www.naturalearthdata.com/) | Vereinfachte Kartengrenzen für Deutschland und Europa. |
@@ -78,7 +83,7 @@ Zeitangaben in Europe/Berlin. Die Länderwerte können verschiedene Messzeiten h
 
 ## Neue Version veröffentlichen
 
-In app/ die sechs Dateien bearbeiten. Versionsbeschriftungen anpassen. Im Projektverzeichnis beispielsweise `python3 prepare.py v4.3.1` ausführen und die ausgegebene Zeile aufbewahren. Mit `python3 test_update.py` prüfen, Änderungen inklusive app/manifest.json committen und auf diesem Commit ein stabiles Release mit genau diesem Tag erstellen. Die Zeile `Manifest-SHA256: …` unverändert und ohne Markdown als eigene Zeile in die Releasebeschreibung einfügen. Veröffentlichte Tags unverändert lassen.
+In app/ die sechs Dateien bearbeiten. Versionsbeschriftungen anpassen. Im Projektverzeichnis beispielsweise `python3 prepare.py v4.4.1` ausführen und die ausgegebene Zeile aufbewahren. Mit `python3 test_update.py` prüfen, Änderungen inklusive app/manifest.json committen und auf diesem Commit ein stabiles Release mit genau diesem Tag erstellen. Die Zeile `Manifest-SHA256: …` unverändert und ohne Markdown als eigene Zeile in die Releasebeschreibung einfügen. Veröffentlichte Tags unverändert lassen.
 
 ## English
 

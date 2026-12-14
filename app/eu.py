@@ -72,4 +72,110 @@ def run():
         write_json(state,hist)
     if d:write_json(p,d)
     print('Europa',sum('g' in v for v in d.values()),'Länder im Cache')
-if __name__=='__main__':run()
+import urllib.parse,urllib.error
+places="""de Berlin 52.52 13.41 Hamburg 53.55 9.99 Köln 50.94 6.96 München 48.14 11.58 Frankfurt 50.11 8.68
+fr Paris 48.86 2.35 Marseille 43.3 5.37 Bordeaux 44.84 -0.58
+it Rom 41.9 12.5 Mailand 45.46 9.19 Palermo 38.12 13.36
+es Madrid 40.42 -3.7 Barcelona 41.39 2.17 Sevilla 37.39 -5.99
+pt Lissabon 38.72 -9.14 Porto 41.15 -8.61
+uk London 51.51 -0.13 Edinburgh 55.95 -3.19 Manchester 53.48 -2.24
+ie Dublin 53.35 -6.26 Cork 51.9 -8.47
+nl Amsterdam 52.37 4.9 Rotterdam 51.92 4.48
+be Brüssel 50.85 4.35 Antwerpen 51.22 4.4
+at Wien 48.21 16.37 Innsbruck 47.27 11.4
+ch Bern 46.95 7.45 Zürich 47.38 8.54 Genf 46.2 6.14
+pl Warschau 52.23 21.01 Krakau 50.06 19.94 Danzig 54.35 18.65
+cz Prag 50.08 14.43 Brünn 49.2 16.61
+sk Bratislava 48.15 17.11 Košice 48.72 21.26
+hu Budapest 47.5 19.04 Debrecen 47.53 21.63
+dk Kopenhagen 55.68 12.57 Aarhus 56.16 10.2
+no Oslo 59.91 10.75 Bergen 60.39 5.32 Tromsø 69.65 18.96
+se Stockholm 59.33 18.07 Göteborg 57.71 11.97 Kiruna 67.86 20.23
+fi Helsinki 60.17 24.94 Rovaniemi 66.5 25.73
+ee Tallinn 59.44 24.75 Tartu 58.38 26.73
+lv Riga 56.95 24.11 Liepāja 56.51 21.01
+lt Vilnius 54.69 25.28 Klaipėda 55.71 21.13
+ro Bukarest 44.43 26.1 Cluj 46.77 23.59
+bg Sofia 42.7 23.32 Warna 43.21 27.91
+gr Athen 37.98 23.73 Thessaloniki 40.64 22.94
+si Ljubljana 46.05 14.51 Maribor 46.56 15.65
+hr Zagreb 45.81 15.98 Split 43.51 16.44
+rs Belgrad 44.81 20.46 Niš 43.32 21.9
+lu Luxemburg 49.61 6.13
+is Reykjavík 64.15 -21.94
+ba Sarajevo 43.86 18.41
+me Podgorica 42.44 19.26
+al Tirana 41.33 19.82
+mk Skopje 42 21.43
+ua Kyjiw 50.45 30.52 Lwiw 49.84 24.03
+md Chișinău 47.01 28.86
+by Minsk 53.9 27.57
+tr Ankara 39.93 32.86 Istanbul 41.01 28.98
+xk Pristina 42.66 21.16
+ru Moskau 55.75 37.62
+ad Andorra 42.51 1.52
+li Vaduz 47.14 9.52
+mt Valletta 35.9 14.51"""
+def locations():
+    for line in places.splitlines():
+        c,*parts=line.split()
+        for i in range(0,len(parts),3):
+            yield c,*parts[i:i+3]
+
+def forecast(group):
+    params=dict(latitude=','.join(x[2] for x in group),longitude=','.join(x[3] for x in group),
+        current='temperature_2m,apparent_temperature,weather_code,cloud_cover,wind_speed_10m,relative_humidity_2m,precipitation,snowfall,is_day',
+        hourly='temperature_2m,weather_code,precipitation_probability,wind_speed_10m,shortwave_radiation',
+        timeformat='unixtime',forecast_hours=26)
+    req=urllib.request.Request('https://api.open-meteo.com/v1/forecast?'+urllib.parse.urlencode(params,safe=','),headers={'User-Agent':'TTN-Stromnetz-HA/4.4'})
+    with urllib.request.urlopen(req,timeout=36) as res:
+        data=json.loads(res.read(2000000))
+    if isinstance(data,dict):data=[data]
+    if len(data)!=len(group):raise ValueError('Unvollständige Wetterantwort')
+    return data
+
+def weather():
+    # One request per invocation. Keep energy requests on their own schedule.
+    cache=Path('wetter.json')
+    try:
+        db=json.loads(cache.read_text())
+    except (OSError,ValueError):
+        db={}
+    now=int(time.time())
+    if now<db.get('retry',0):return
+    points=list(locations())
+    groups=[points[i:i+24] for i in range(0,len(points),24)]
+    due=db.setdefault('due',{})
+    i=min(range(len(groups)),key=lambda i:due.get(str(i),0))
+    if due.get(str(i),0)>now:return
+    try:
+        result=forecast(groups[i])
+        entries={}
+        for (c,city,lat,lon),r in zip(groups[i],result):
+            current=r['current']
+            hourly=r['hourly']
+            if not isinstance(current['time'],int) or abs(current['time']-now)>10800:continue
+            if not isinstance(current.get('temperature_2m'),(int,float)):continue
+            fields='temperature_2m apparent_temperature weather_code cloud_cover wind_speed_10m relative_humidity_2m precipitation snowfall is_day interval time'.split()
+            cur={k:current.get(k) for k in fields}
+            hours=list(zip(*(hourly[k] for k in 'time temperature_2m weather_code precipitation_probability wind_speed_10m shortwave_radiation'.split())))
+            if not all(v is None or isinstance(v,(float,int)) and math.isfinite(v) for row in [list(cur.values()),*hours] for v in row):continue
+            entries[city]=dict(cur=cur,hours=hours)
+        if not entries:raise ValueError('Keine aktuellen Wetterdaten')
+        db.setdefault('data',{}).update(entries)
+        due[str(i)]=now+1800
+        print('Wetter',len(entries),'Orte aktualisiert')
+    except Exception as e:
+        print('Wetter:',str(e),file=sys.stderr)
+        due[str(i)]=now+300
+        if isinstance(e,urllib.error.HTTPError) and e.code==429:
+            wait=e.headers.get('Retry-After','')
+            db['retry']=now+max(1800,int(wait) if wait.isdigit() else 0)
+    with tempfile.NamedTemporaryFile('w',dir='.',delete=False) as tmp:
+        json.dump(db,tmp,allow_nan=False,separators=(',',':'))
+    os.chmod(tmp.name,0o644)
+    os.replace(tmp.name,cache)
+
+if __name__=='__main__':
+    try: run()
+    finally: weather()
