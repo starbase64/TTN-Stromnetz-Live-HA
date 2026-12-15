@@ -126,3 +126,11 @@ Die Erweiterung verwendet nur Inaktivitätsstatus und lokale Einstellungen. Sie 
 ### Wetter im Browser
 
 Die öffentliche Europa-Seite bringt den letzten Wetterstand direkt mit. Beim erneuten Öffnen verwendet sie auch neuere, im Browser gespeicherte Werte. Sind einzelne Orte noch nicht verfügbar oder mindestens eine Stunde alt, fragt der Browser die fehlenden Wetterdaten direkt bei [Open-Meteo](https://open-meteo.com/) ab. Vorrang hat das ausgewählte Land. Bei einem Ausfall bleiben Daten bis zu zwei Stunden sichtbar. Die Seite kennzeichnet ältere Werte und versucht es erneut. Sie benötigt keine Standortfreigabe. Beim Direktabruf erhält Open-Meteo die IP-Adresse und die Koordinaten der hinterlegten Modellorte. Die lokale Home-Assistant-Version verwendet weiterhin ihren eigenen Datendienst.
+
+### Direkte Aktualisierung der deutschen Webansicht
+
+Bei sichtbarer Seite prüft der Browser alle fünf Minuten den veröffentlichten Datenstand. Sind die Warnungen mindestens zehn Minuten alt, fragt er den [Deutschen Wetterdienst](https://www.dwd.de/) direkt ab. Nach 30 Minuten ohne aktuellen Stand wird keine Entwarnung angezeigt. Die Zahl umfasst aktive Meldungen ab Stufe 2.
+
+Bei mehr als 20 Minuten seit dem letzten Abruf von Last und Erzeugung, Grenzflüssen oder Handel nutzt der Browser für die jeweilige Gruppe [Bundesnetzagentur | SMARD.de](https://www.smard.de/home/datennutzung) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Für den Börsenpreis geschieht das bei fehlender aktueller Viertelstunde. Viertelstundenenergie in MWh geteilt durch 250 ergibt GW, €/MWh geteilt durch 10 ergibt ct/kWh. Die Erneuerbarenquote bezieht sich auf die Summe der dargestellten Erzeugung. Last und Erzeugung können je nach Datenquelle voneinander abweichen.
+
+Die Direktabfragen übermitteln die IP-Adresse an die jeweilige Quelle. Der Browser speichert erfolgreiche Ersatzwerte lokal und verwendet sie für höchstens 24 Stunden nach Abruf erneut. Ältere Messungen überschreiben keine neueren. Netzfrequenz und Speicher bleiben Momentaufnahmen des veröffentlichten Datenstands.

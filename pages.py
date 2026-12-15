@@ -137,6 +137,16 @@ def build():
         if name=='index':
             left=html.index("['Zusatzdaten über")+1
             html=html[:left]+html[html.index("'Speicher · Deutschland",left):]
+            start=html.index('async function refresh(){')
+            html=html[:start]+(root/'grid-web.js').read_text()+html[html.index('\n',start):]
+            html=html.replace("bad.includes('DWD')?'Stand prüfen':w.length+' Warnmeldungen'",
+                              "!w?'Keine Daten':bad.includes('DWD')?'Veraltet · '+time(D.wd.v[0]):w.length+(w.length===1?' Meldung · ':' Meldungen · ')+tm(D.wd.v[0])")
+            html=html.replace("let w=warnings();modal(", "let w=warnings();if(!w||now()-D.wd.v[0]>1800)return modal('DWD · Kein aktueller Warnstand',['Bitte die Warnungen direkt auf www.dwd.de prüfen.']);modal(")
+            html=html.replace("'Netzlast · '+time(t)", "'Netzlast · '+(D.gen.direct?'SMARD · ':'')+time(t)")
+            html=html.replace("'DE-LU · '+tm(p[0])", "'DE-LU · '+(D.pr.direct?'SMARD · ':'')+tm(p[0])")
+            html=html.replace("put('ft',(trade?", "put('ft',((trade?D.trade:D.cb)?.direct?'SMARD · ':'')+(trade?")
+            html=html.replace("put('ht',time(t)", "put('ht','Stand · '+time(t)")
+            html=html.replace("Erneuerbarenquoten laut ISE.", "Erneuerbarenquoten laut ISE oder aus SMARD berechnet. Bei verzögertem Seitenaufbau fragt der Browser DWD und Bundesnetzagentur | SMARD.de direkt ab. SMARD (CC BY 4.0) liefert Viertelstundenwerte, hier umgerechnet in GW und ct/kWh.")
         (site/(name+'.html')).write_text(html)
 
 if __name__=='__main__':
