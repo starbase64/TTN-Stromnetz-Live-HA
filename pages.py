@@ -89,6 +89,23 @@ def headlines():
             news.feeds[k][1],headers={'User-Agent':'TTN-Stromnetz-Web/1.0 (+https://github.com/starbase64/TTN-Stromnetz-Live-HA)'}),timeout=15).read(4000001)
         news.run()
 
+def fast_weather(html):
+    coords={name:[lat,lon] for _,name,lat,lon in eu.locations()}
+    def literal(data):
+        return json.dumps(data,allow_nan=False,separators=(',',':')).replace('<',r'\u003c')
+    block=(root/'weather-web.js').read_text().replace('__COORDS__',literal(coords)).replace(
+        '__WXDATA__',literal(read('wetter.json').get('data',{})))
+    start=html.index(' async function read(){',html.index('function weatherView(){'))
+    end=html.index('\n}',start)
+    html=html[:start]+block+html[end:]
+    html=html.replace('<p id="wxmsg"></p>', '<div><span id="wxmsg" role="status"></span> <button hidden id="wxretry">Neu laden</button></div>')
+    left=html.index("  put('wxmsg',")
+    right=html.index('\n',left)
+    html=html[:left]+"""  const stale=!data||needs(city)
+  put('wxmsg',!data?(busy?'Aktuelles Wetter wird geladen …':'Wetter gerade nicht verfügbar. Neuer Versuch automatisch.'):(stale?'Letzter Stand · Aktualisierung ausstehend':''))
+  $('wxretry').hidden=!!data||busy||clock()<limitUntil"""+html[right:]
+    return html.replace('Wetterdaten · <a','Wetterdaten · bei veraltetem Stand Direktabruf bei <a')
+
 def build():
     if not read('daten.json').get('gen'):raise SystemExit('Missing German generation data')
     for f in ('daten.json','europa.json','wetter.json','nachrichten.json'):
@@ -116,6 +133,7 @@ def build():
         html=html.replace("fetch('../","fetch('./").replace('TTN Stromnetz Live · Home Assistant','TTN Stromnetz Live · Web').replace('Update-Status und Quellen','Datenstand und Quellen')
         html=html.replace('Energy-Charts / Fraunhofer ISE · ENTSO-E · SMARD · DWD · StromLive DE · GIE · ENTSOG','<a style="color:#52e0cc" href="https://energy-charts.info/">Energy-Charts.info</a> / Fraunhofer ISE · ENTSO-E · Bundesnetzagentur / SMARD.de · Open-Meteo · <a style="color:#52e0cc" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · gruppiert und gerundet · DWD')
         html=html.replace('Abruf ungefähr minütlich','Momentaufnahme beim Seitenaufbau').replace('f.at(-1)[0]>300','f.at(-1)[0]>3600')
+        if name=='europa':html=fast_weather(html)
         if name=='index':
             left=html.index("['Zusatzdaten über")+1
             html=html[:left]+html[html.index("'Speicher · Deutschland",left):]

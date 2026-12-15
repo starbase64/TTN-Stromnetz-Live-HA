@@ -122,3 +122,7 @@ Für Windows, Linux und macOS bei geöffnetem Browser. Dies ist ein Browser-Voll
 4. Zum Abschalten die Wartezeit auf **Aus** stellen oder die Erweiterung entfernen.
 
 Die Erweiterung verwendet nur Inaktivitätsstatus und lokale Einstellungen. Sie lädt die öffentliche GitHub-Seite in einem separaten Fenster. Die Webseite wird automatisch aktualisiert. Die entpackte Erweiterung selbst bei Änderungen neu herunterladen und auf der Erweiterungsseite neu laden.
+
+### Wetter im Browser
+
+Die öffentliche Europa-Seite bringt den letzten Wetterstand direkt mit. Beim erneuten Öffnen verwendet sie auch neuere, im Browser gespeicherte Werte. Sind einzelne Orte noch nicht verfügbar oder mindestens eine Stunde alt, fragt der Browser die fehlenden Wetterdaten direkt bei [Open-Meteo](https://open-meteo.com/) ab. Vorrang hat das ausgewählte Land. Bei einem Ausfall bleiben Daten bis zu zwei Stunden sichtbar. Die Seite kennzeichnet ältere Werte und versucht es erneut. Sie benötigt keine Standortfreigabe. Beim Direktabruf erhält Open-Meteo die IP-Adresse und die Koordinaten der hinterlegten Modellorte. Die lokale Home-Assistant-Version verwendet weiterhin ihren eigenen Datendienst.
