@@ -43,7 +43,18 @@ def parse(k,a,t):
         if fc:out['fc']=fc[:200]
         return out
     if k=='wd':
-        return [a['time']//1000, sorted([[w['level'],w['regionName'],w['event'],w['start']//1000,w['end']//1000,w.get('state','')] for group in a['warnings'].values() for w in group if w.get('level',0)>=2 and w.get('end',0)>t*1000],reverse=True)]
+        # DWD marine alerts can have an explicit null expiry. A later
+        # complete bulletin, including an empty one, supersedes them.
+        rows=[]
+        for group in a['warnings'].values():
+            for w in group:
+                level,start,end=w['level'],w['start'],w['end']
+                if level<2 or (end is not None and end<=t*1000):
+                    continue
+                rows.append([level,w['regionName'],w['event'],start//1000,
+                             None if end is None else end//1000,w.get('state','')])
+        rows.sort(key=lambda r:(-r[0],r[1]))
+        return [a['time']//1000,rows]
     rows=sorted((stamp(r),r['values']) for r in a['data'] if k=='pr' or stamp(r)<=t)
     if k=='pr':
         return [[s,v['day_ahead_price']/10] for s,v in rows if valid(v.get('day_ahead_price'))]

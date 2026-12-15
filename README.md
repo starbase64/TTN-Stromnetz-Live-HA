@@ -129,7 +129,7 @@ Die öffentliche Europa-Seite bringt den letzten Wetterstand direkt mit. Beim er
 
 ### Direkte Aktualisierung der deutschen Webansicht
 
-Bei sichtbarer Seite prüft der Browser alle fünf Minuten den veröffentlichten Datenstand. Sind die Warnungen mindestens zehn Minuten alt, fragt er den [Deutschen Wetterdienst](https://www.dwd.de/) direkt ab. Nach 30 Minuten ohne aktuellen Stand wird keine Entwarnung angezeigt. Die Zahl umfasst aktive Meldungen ab Stufe 2.
+Bei sichtbarer Seite prüft der Browser alle fünf Minuten den veröffentlichten Datenstand. Sind die Warnungen mindestens fünf Minuten alt, fragt er den [Deutschen Wetterdienst](https://www.dwd.de/) direkt ab. Nach 30 Minuten ohne aktuellen Stand wird keine Entwarnung angezeigt. Die Zahl umfasst aktive Meldungen ab Stufe 2. Warnungen ohne Endzeit erscheinen mit „Ende offen“, bis sie im nächsten aktuellen DWD-Datensatz entfallen oder eine Endzeit erhalten.
 
 Bei mehr als 20 Minuten seit dem letzten Abruf von Last und Erzeugung, Grenzflüssen oder Handel nutzt der Browser für die jeweilige Gruppe [Bundesnetzagentur | SMARD.de](https://www.smard.de/home/datennutzung) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Für den Börsenpreis geschieht das bei fehlender aktueller Viertelstunde. Viertelstundenenergie in MWh geteilt durch 250 ergibt GW, €/MWh geteilt durch 10 ergibt ct/kWh. Die Erneuerbarenquote bezieht sich auf die Summe der dargestellten Erzeugung. Last und Erzeugung können je nach Datenquelle voneinander abweichen.
 

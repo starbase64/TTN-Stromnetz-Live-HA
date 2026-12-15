@@ -54,7 +54,7 @@
   }finally{clearTimeout(timer)}
  }
  async function warningsDirect(){
-  if(checking||now()-lastDwd<270||now()-(D.wd?.v[0]||0)<600)return
+  if(checking||now()-lastDwd<270||now()-(D.wd?.v[0]||0)<300)return
   checking=true;lastDwd=stamp()
   try{
    const text=await request(dwd)
@@ -64,12 +64,12 @@
    const rows=[]
    for(const alerts of Object.values(a.warnings)){
     for(const w of alerts){
-     if(!finite(w.level)||!finite(w.end)||!finite(w.start))throw Error('DWD')
-     if(w.level<2||w.end<=Date.now())continue
-     rows.push([w.level,String(w.regionName),String(w.event),Math.floor(w.start/1000),Math.floor(w.end/1000),String(w.state||'')])
+     if(!finite(w.level)||(w.end!==null&&!finite(w.end))||!finite(w.start))throw Error('DWD')
+     if(w.level<2||(w.end!==null&&w.end<=Date.now()))continue
+     rows.push([w.level,String(w.regionName),String(w.event),Math.floor(w.start/1000),w.end===null?null:Math.floor(w.end/1000),String(w.state||'')])
     }
    }
-   rows.sort((a,b)=>b[0]-a[0])
+   rows.sort((a,b)=>b[0]-a[0]||(a[1]<b[1]?-1:a[1]>b[1]?1:0))
    commit('wd',[Math.floor(a.time/1000),rows])
   }catch{render()}finally{checking=false}
  }
