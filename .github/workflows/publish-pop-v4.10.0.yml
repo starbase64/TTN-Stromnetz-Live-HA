@@ -1,0 +1,41 @@
+name: Publish Stromnetz HA v4.10.0
+on:
+  push:
+    branches: [publish-pop-v4.10.0]
+    paths: ['.github/workflows/publish-pop-v4.10.0.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m unittest test_update
+          python3 prepare.py v4.10.0
+          git diff --exit-code --stat -- app
+          echo '1bab3cc5e1d432c71402b9d34dff156c440b48f844a9fc3d94de8425326d0529  app/manifest.json' | sha256sum -c
+          python3 - <<'PY'
+          import json,glob
+          files=glob.glob('wetterkarten/*.json')
+          assert len(files)==42
+          p=json.load(open('population.json'))
+          for n in (2,5,8):assert sum(v for k,v in p.items() if k.isdigit() and len(k)==n)==p['de']
+          assert sum('pop' in r for f in files for r in json.load(open(f)))==1592
+          PY
+      - name: Check published map and English news before enabling updates
+        run: |
+          for i in {1..55}; do
+            if curl -fsSL --max-time 10 "https://starbase64.github.io/TTN-Stromnetz-Live-HA/wetterkarten/at.json?v=410-$i" -o /tmp/at.json && cmp /tmp/at.json wetterkarten/at.json && curl -fsSL --max-time 10 "https://starbase64.github.io/TTN-Stromnetz-Live-HA/headlines-en.json?v=410-$i" -o /tmp/en.json && python3 -c "import json;assert len(json.load(open('/tmp/en.json'))) > 1"; then exit 0; fi
+            sleep 12
+          done
+          exit 1
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo 'Die Wetterkarte zeigt unter dem Stadtnamen und der Temperatur die Einwohnerzahl des jeweiligen Gebiets. Die Sprachauswahl DE/EN gilt für alle Reiter. Übersetzte Überschriften kommen von GitHub Pages. Originalquellen und Links bleiben unverändert. Ohne Übersetzung erscheint die Originalüberschrift.' > /tmp/notes
+          echo >> /tmp/notes
+          echo "Manifest-SHA256: $(sha256sum app/manifest.json | cut -d' ' -f1)" >> /tmp/notes
+          gh release create v4.10.0 --title 'TTN Stromnetz Live HA 4.10.0' --target 9df2b3bb2862440674e7b1c988ceb7015dbf4e66 --latest -F /tmp/notes
