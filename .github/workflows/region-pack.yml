@@ -1,0 +1,23 @@
+name: Publish regional snapshot
+on:
+  push:
+    branches: [region-pack]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          for f in package/part*; do base64 -d "$f"; done > /tmp/regions.tar.gz
+          echo 'a720e5f1c8cc28c9ca16960780fac51ea463222ff694381b66b64f9564048ada  /tmp/regions.tar.gz' | sha256sum -c
+          git fetch origin regional-data
+          git switch --detach FETCH_HEAD
+          test ! -f bundesgebiet/index.json || exit 0
+          tar xzf /tmp/regions.tar.gz
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f bundesgebiet
+          git commit -qm "Deutschland · Gebiete und Registerstand 20.12.2026"
+          git push origin HEAD:regional-data
