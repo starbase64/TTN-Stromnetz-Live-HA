@@ -131,7 +131,7 @@ def build():
  check();setInterval(check,300000)
 """.replace('VERSION_ID',version)+html[end:]
         html=html.replace("fetch('../","fetch('./").replace('TTN Stromnetz Live · Home Assistant','TTN Stromnetz Live · Web').replace('Update-Status und Quellen','Datenstand und Quellen')
-        html=html.replace('Energy-Charts / Fraunhofer ISE · ENTSO-E · SMARD · DWD · StromLive DE · GIE · ENTSOG','<a style="color:#52e0cc" href="https://energy-charts.info/">Energy-Charts.info</a> / Fraunhofer ISE · ENTSO-E · Bundesnetzagentur / SMARD.de · Open-Meteo · <a style="color:#52e0cc" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · gruppiert und gerundet · DWD')
+        html=html.replace('Energy-Charts / Fraunhofer ISE · ENTSO-E · SMARD · DWD · StromLive DE · GIE · ENTSOG','<a style="color:var(--accent)" href="https://energy-charts.info/">Energy-Charts.info</a> / Fraunhofer ISE · ENTSO-E · Bundesnetzagentur / SMARD.de · Open-Meteo · <a style="color:var(--accent)" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · gruppiert und gerundet · DWD')
         html=html.replace('Abruf ungefähr minütlich','Momentaufnahme beim Seitenaufbau').replace('f.at(-1)[0]>300','f.at(-1)[0]>3600')
         if name=='europa':html=fast_weather(html)
         if name=='index':
