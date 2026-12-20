@@ -18,14 +18,28 @@ jobs:
           set -eu
           sudo apt-get -qq update
           sudo apt-get -qq install -y python3-gdal
-          curl -fsSL --retry 4 https://daten.gdz.bkg.bund.de/produkte/vg/vg250_ebenen_1231/aktuell/vg250_12-31.utm32s.shape.ebenen.zip -o vg.zip
+          curl -fSL --retry 4 --retry-all-errors https://daten.gdz.bkg.bund.de/produkte/vg/vg250_ebenen_1231/aktuell/vg250_12-31.utm32s.shape.ebenen.zip -o vg.zip
           unzip -q vg.zip
-          curl -fsSL --retry 4 https://www.opengeodata.nrw.de/produkte/umwelt_klima/energie/ee/NW-Strom-VWE-Aggregiert_EPSG25832_Excel.xlsx -o nrw.xlsx
-          curl -fsSL --retry 4 https://www.marktstammdatenregister.de/MaStR/Datendownload -o register.html
+          curl -fSL --retry 4 --retry-all-errors https://www.opengeodata.nrw.de/produkte/umwelt_klima/energie/ee/NW-Strom-VWE-Aggregiert_EPSG25832_Excel.xlsx -o nrw.xlsx
+          curl -fSL --retry 4 --retry-all-errors https://www.marktstammdatenregister.de/MaStR/Datendownload -o register.html
           url=$(grep -oE 'https://download.marktstammdatenregister.de/Gesamtdatenexport_[0-9]{8}_[0-9.]+\.zip' register.html | head -1)
           test -n "$url"
           echo "STAMP=$(echo "$url" | cut -d_ -f2 | sed -E 's/(....)(..)(..)/\1-\2-\3/')" >> "$GITHUB_ENV"
-          curl -fsSL --retry 4 "$url" -o mastr.zip
+          echo "$url"
+          size=$(curl -fsSLI --retry 4 --retry-all-errors "$url" | awk 'tolower($1)=="content-length:"{print $2}' | tr -d '\r' | tail -1)
+          test "$size" -gt 1000000000
+          export url size
+          mkdir chunks
+          seq 0 33554432 $((size-1)) | xargs -P 3 -n1 bash -ec '
+            i=$0
+            end=$((i+33554431))
+            if ((end>=size)); then end=$((size-1)); fi
+            f=$(printf "chunks/%010d" "$i")
+            curl -fsSL --retry 5 --retry-all-errors --max-time 180 --range "$i-$end" "$url" -o "$f"
+            test $(stat -c%s "$f") -eq $((end-i+1))
+            echo "$i"'
+          cat chunks/* >mastr.zip
+          rm -r chunks
       - name: Gemeinden und Anlagen zusammenführen
         run: |
           rm -rf bundesgebiet
