@@ -1,0 +1,31 @@
+name: Publish Obsidian and Pearl
+on:
+  push:
+    branches: [release-themes-460]
+    paths: ['.github/workflows/release-themes.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 75fccfc04b841d1d0e085bb043088f129e847ba1
+          persist-credentials: false
+      - run: |
+          set -eu
+          python3 -m unittest
+          python3 prepare.py v4.6.0
+          git diff --exit-code --quiet app
+          echo "a4ddc3750dee067f988a927fbe5bf6ae48c7a750d0cafa899d6df8bdd5d286aa  app/manifest.json" | sha256sum -c -
+          cat > /tmp/notes <<'EOF'
+          **Obsidian** (dunkel) und **Pearl** (hell) stehen für Deutschland, Europa, Nachrichten und Wetter bereit. Mit dem Mond- oder Sonnensymbol in der Kopfzeile wechselst du das Design. Der Browser merkt sich die Auswahl je Website.
+
+          Gilt für die lokale Home-Assistant-Installation und [Stromnetz im Browser](https://starbase64.github.io/TTN-Stromnetz-Live-HA/).
+
+          Manifest-SHA256: a4ddc3750dee067f988a927fbe5bf6ae48c7a750d0cafa899d6df8bdd5d286aa
+          EOF
+          gh release create v4.6.0 --target 75fccfc04b841d1d0e085bb043088f129e847ba1 --latest --title 'Stromnetz Live 4.6.0 · Obsidian & Pearl' -F /tmp/notes
+        env:
+          GH_TOKEN: ${{ github.token }}
