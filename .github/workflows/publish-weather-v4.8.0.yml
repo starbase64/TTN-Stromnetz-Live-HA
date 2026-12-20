@@ -1,0 +1,39 @@
+name: Publish Stromnetz HA v4.8.0
+on:
+  push:
+    branches: [publish-weather-v4.8.0]
+    paths: ['.github/workflows/publish-weather-v4.8.0.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m unittest test_update
+          python3 prepare.py v4.8.0
+          git diff --exit-code --stat -- app
+          echo '16d55fb183f885a1d0eb58a4d6e14829c3b37013562f78063082d386a87818e9  app/manifest.json' | sha256sum -c
+          python3 - <<'PY'
+          import json,glob
+          files=glob.glob('wetterkarten/*.json')
+          assert len(files)==42
+          assert sum(len(json.load(open(f))) for f in files)==1696
+          PY
+      - name: Check published map before enabling updates
+        run: |
+          for i in {1..45}; do
+            if curl -fsSL --max-time 10 "https://starbase64.github.io/TTN-Stromnetz-Live-HA/wetterkarten/at.json?v=48-$i" -o /tmp/at.json && cmp /tmp/at.json wetterkarten/at.json; then exit 0; fi
+            sleep 12
+          done
+          exit 1
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo 'Wetterkarte mit Länderansicht, regionaler Ortssuche und Wetterpunkten. Nachrichten und Wetter füllen den Bildschirm aus. Die Regionalkarten nutzen GitHub Pages sowie Open-Meteo für Wetterdaten und außerhalb Deutschlands für die ergänzende Ortssuche.' > /tmp/notes
+          echo >> /tmp/notes
+          echo "Manifest-SHA256: $(sha256sum app/manifest.json | cut -d' ' -f1)" >> /tmp/notes
+          gh release create v4.8.0 --title 'TTN Stromnetz Live HA 4.8.0' --target 2c396d78e7934d49b094972ffecf6972faf7b9ab --latest -F /tmp/notes
