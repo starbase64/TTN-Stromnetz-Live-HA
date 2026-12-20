@@ -10,10 +10,15 @@ def buttons(html):
     return html[:pos]+'<div class="webActions">'+html[pos:end]+control+'</div>'+html[end:]
 
 def embed(page):
-    s=page.read_text().replace('>4.9</small>','>4.10</small>')
+    s=page.read_text().replace('>4.10</small>','>4.11</small>')
     s=re.sub(r'<!-- tools:begin -->.*?<!-- tools:end -->\n','',s,flags=re.S)
     if 'id="refreshData"' not in s:s=buttons(s)
     if page.stem=='europa':
+        import json
+        from app import eu
+        points={n:[float(y),float(x)] for _,n,y,x in eu.locations()}
+        forecast=(root/'forecast.js').read_text().replace('__POINTS__',json.dumps(points,ensure_ascii=False))
+        s=re.sub(r'// forecast:start.*?// forecast:end',lambda _:'// forecast:start\n'+forecast+' // forecast:end',s,flags=re.S)
         if 'window.refreshTTN=async()=>{await read()' not in s:
             s=s.replace(' renderWeather();read();setInterval(read,60000)'," renderWeather();read();setInterval(read,60000);window.refreshTTN=async()=>{await read();return failed?'Wetterabruf fehlgeschlagen':'Wetterstand geprüft'}")
         s=s.replace("if(!results[0].value)$('status').textContent='Warte auf Europa-Daten · erster Durchlauf ca. 25 min'}","if(!results[0].value){$('status').textContent='Warte auf Europa-Daten · erster Durchlauf ca. 25 min';return 'Europadaten nicht verfügbar'}}")

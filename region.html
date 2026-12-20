@@ -47,6 +47,30 @@ body #regions{box-sizing:border-box;width:min(1480px,98vw);height:min(96dvh,1060
 #regions #rResults:not(:empty){position:absolute;top:100%;right:0;z-index:8;background:var(--panel);width:min(360px,85vw);max-height:50vh;overflow:auto;padding:6px;border:1px solid var(--edge);border-radius:9px}
 #regions #rCrumb{flex:1;min-width:180px}
 #regions #rChoice{max-width:min(100%,310px)}
+@media(min-width:821px){body.wx #regions{width:min(1850px,98vw)}}
+body.wx #regions .rGrid{grid-template-columns:minmax(0,1fr) clamp(340px,31%,510px) clamp(240px,22%,365px)}
+#regions #rPlace{font-size:21px;margin-right:auto}
+#rWeather .big{display:flex;align-items:center;gap:.6em;margin:.6em 0}
+#rWeather .big strong{white-space:nowrap;font-size:clamp(25px,2.1vw,39px)}
+#rWeather .big b,#rWeather .big small,#rMetrics b{display:block}
+#rWeather .big svg{width:3.3em}
+#rMetrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;border-top:1px solid var(--edge);padding:.7em 0;overflow-wrap:anywhere}
+#rMetrics b{font-size:14px}
+@media(min-width:821px) and (max-width:1099px){
+ body.wx #regions .rGrid{grid-template-columns:minmax(0,1fr) 350px;grid-template-rows:minmax(300px,1fr) minmax(160px,.55fr)}
+ body.wx #regions #rWeather{grid-column:2;grid-row:1/3}
+}
+#forecast,#rForecast{container-type:inline-size}
+.fcSelect,.fcCells{display:grid;gap:4px;grid-template-columns:repeat(5,minmax(0,1fr));margin:.6em 0}
+body.wx :is(#forecast,#rForecast) .fcSelect button{display:block;min-height:36px;font:600 clamp(11px,3.35cqw,15px) Arial;padding:4px 0;border:1px solid var(--edge);border-radius:8px;color:var(--ink);background:var(--raised);cursor:pointer}
+body.wx :is(#forecast,#rForecast) .fcSelect button[aria-pressed=true]{color:var(--base);background:var(--accent);border-color:var(--accent)}
+.fcCells>div{border-radius:7px;background:var(--raised);text-align:center;line-height:1.45;padding:5px 0;font-size:clamp(13px,3.55cqw,17px)}
+.fcCells svg{display:block;width:2em;margin:4px auto}
+.fcCells b,.fcCells small{display:block}
+body.wx :is(#forecast,#rForecast) .fcCells small{font-size:clamp(11px,3cqw,14px)}
+.fcCells .fcRain{color:var(--accent)}
+.fcChart{width:100%;display:block}
+@container(max-width:355px){.fcCells{grid-template-columns:repeat(4,1fr)!important}}
 #regions .rHours{display:flex;gap:6px;overflow:auto}
 #regions .rHours div{min-width:75px;border-radius:8px;background:var(--raised);padding:6px;text-align:center}
 @media(max-width:820px){
@@ -75,6 +99,7 @@ body #wsvg .cityTag tspan.residents,body #rMap .cityTag tspan.residents{fill:var
 <div class="rLine rTop"><strong id="rHeading"></strong><div id="rFind"><input type="search" aria-label="Ort oder Kreis suchen" placeholder="Ort, Kreis oder Schlüssel suchen" autocomplete="off"><div id="rResults"></div></div><button id="rUpdate" title="Daten aktualisieren" aria-label="Daten aktualisieren">↻</button><button id="rClose" aria-label="Schließen">✕</button></div>
 <div class="rLine"><div id="rCrumb" class="rLine"></div><select id="rChoice" aria-label="Kartenebene"></select></div>
 <div class="rGrid"><div id="rMap"><svg role="img" aria-label="Regionen"></svg><div class="rLegend"></div></div>
+<div class="rPanel" id="rWeather" hidden><div class="rLine"><strong id="rPlace"></strong><small id="rTime"></small></div><div id="rCurrent"></div><div id="rMetrics"></div><div id="rForecast"></div></div>
 <div class="rPanel"><div id="rLevel"></div><div id="rName"></div><div id="rNote" role="status"></div><div id="rRead"></div><div id="rList"></div></div></div>
 <div class="rHint" id="rSource"></div>
 </div></dialog>
@@ -391,25 +416,31 @@ async function nrw(rev){
   el('rNRW').innerHTML=head('NRW · Hochrechnung')+'<small>'+date(at(a,'posix_timestamp'))+' Uhr · Strommarktmonitoring NRW</small>'+tiles([['Last',num(at(a,'load_val')/1000,2)+' GW'],['Erzeugung',num(at(a,'total_value')/1000,2)+' GW'],['Erneuerbare',num(at(a,'renewables_percent')*100)+' %'],['Erzeugung − Last',num((at(a,'total_value')-at(a,'load_val'))/1000,2)+' GW']])
  }catch{if(rev===revision)el('rNRW').textContent='NRW-Viertelstundenwerte gerade nicht verfügbar.'}
 }
+function weatherPoint(){
+ return focusPoint||(abroad?abroad.selected:byId[current])||window.weatherCapital(abroad?.c||'de')
+}
 function weatherInfo(){
- if(abroad&&!focusPoint&&!abroad.selected)return
- const a=focusPoint||byId[current],d=a&&obs(a)&&wxCache[pointKey(a)]
- if(!a){panel.innerHTML='<p>Ein Bundesland wählen. Die Karte zeigt die Landeshauptstädte mit Temperatur und Einwohnerzahl des Bundeslandes.</p>';return}
- let text='<small>'+ (focusPoint?'Kartenpunkt':a.seatName?esc(a.seatName):'Referenzpunkt')+' · '+num(a.y,4)+'° N · '+num(Math.abs(a.x),4)+'° '+(a.x<0?'W':'O')+'</small>'
- if(d){
-  text+='<br><small>Modellwetter · '+date(d.current.time)+' Uhr</small>'+tiles(fields.map(k=>[weather[k][0],num(d.current[k])+' '+weather[k][1]]))
-  if(d.hourly){
-   text+=head('Nächste 24 Stunden')+'<div class="rHours">'+d.hourly.time.map((t,i)=>'<div><small>'+date(t).slice(-5)+'</small><br><b>'+num(d.hourly.temperature_2m[i])+'°</b><br><small>'+num(d.hourly.precipitation_probability[i])+' %</small></div>').join('')+'</div><small>Temperatur · Niederschlagswahrscheinlichkeit</small>'
-  }
- }else text+='<p>Keine aktuellen Modellwerte für diesen Punkt.</p>'
- panel.innerHTML=text
+ const a=weatherPoint(),d=obs(a)&&wxCache[pointKey(a)],cur=d?.current||a.report?.cur
+ const place=a.seatName||a.n||'Kartenpunkt'
+ const box=el('rWeather')
+ box.style.visibility=''
+ if(box.dataset.location!==pointKey(a))box.scrollTop=0
+ box.dataset.location=pointKey(a)
+ el('rPlace').textContent=place
+ el('rTime').textContent=cur?date(cur.time)+' Uhr':''
+ el('rCurrent').textContent=cur?'':'Keine aktuellen Modellwerte für diesen Punkt.'
+ el('rMetrics').replaceChildren()
+ const h=d?.hourly
+ const hours=h?h.time.map((t,i)=>[t,h.temperature_2m[i],h.weather_code?.[i],h.precipitation_probability[i],h.wind_speed_10m?.[i],h.shortwave_radiation?.[i],h.is_day?.[i]]):a.report?.hours||[]
+ if(cur)window.showLocalWeather({cur,hours},el('rCurrent'),el('rMetrics'))
+ window.displayForecast(el('rForecast'),[a.y,a.x],hours)
 }
 async function weatherRead(rev,force){
- const center=focusPoint||(abroad&&!abroad.selected?null:byId[current])
+ const center=weatherPoint()
  const targets=abroad&&focusPoint?[]:[...areas,...lowerSeats()]
  const missing=[...new Map(targets.map(a=>[pointKey(a),a])).values()].filter(a=>pointKey(a)!==(center&&pointKey(center))&&(force||!obs(a)||Date.now()/1000-obs(a).time>1800))
  const groups=[]
- if(center&&(force||!obs(center)||!wxCache[pointKey(center)]?.hourly||Date.now()/1000-obs(center).time>1800))groups.push([center])
+ if(center&&(force||!center.report)&&(force||!obs(center)||!wxCache[pointKey(center)]?.hourly||Date.now()/1000-obs(center).time>1800))groups.push([center])
  while(missing.length)groups.push(missing.splice(0,20))
  let failed=false
  for(const group of groups){
@@ -417,7 +448,11 @@ async function weatherRead(rev,force){
   if(Date.now()<blocked){failed=true;break}
   note('Modellwetter wird geladen …')
   const q=new URLSearchParams({latitude:group.map(a=>a.y).join(','),longitude:group.map(a=>a.x).join(','),current:fields.join(','),timeformat:'unixtime'})
-  if(group[0]===center){q.set('hourly','temperature_2m,precipitation_probability');q.set('forecast_hours','24')}
+  if(group[0]===center){
+   q.append('hourly','temperature_2m,precipitation_probability,weather_code,wind_speed_10m,shortwave_radiation,is_day')
+   q.set('forecast_hours','27')
+   q.set('current',fields.join(',')+',apparent_temperature,weather_code,snowfall,is_day')
+  }
   try{
    const r=await fetch('https://api.open-meteo.com/v1/forecast?'+q.toString().replaceAll('%2C',','),{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)})
    if(r.status===429)blocked=Date.now()+1000*Math.max(300,+r.headers.get('Retry-After')||0)
@@ -437,6 +472,7 @@ function credits(){
 async function openRegion(id,force=false){
  const rev=++revision
  if(!dlg.open)dlg.showModal()
+ if(wx&&!force)el('rWeather').style.visibility='hidden'
  if(force)for(const k of Object.keys(cache))delete cache[k]
  if(!force){focusPoint=null;selectedPin=null}
  el('rResults').replaceChildren();find.value=''
@@ -490,6 +526,7 @@ async function countryView(c,region=null,point=null,force=false){
  const rev=++revision
  clearSearch()
  if(!dlg.open)dlg.showModal()
+ if(wx&&!force)el('rWeather').style.visibility='hidden'
  const title=countryName(c)
  el('rHeading').textContent='Wetter · '+title
  find.placeholder='Ort in '+title+' suchen'
@@ -538,7 +575,7 @@ async function countryView(c,region=null,point=null,force=false){
    viewport.focus([point.x*6400-span/2,-point.y*10000-span/2,span,span])
   }
   if(!selected&&!point)panel.innerHTML='<p>Region anklicken oder einen Ort suchen.</p>'
-  else weatherInfo()
+  weatherInfo()
   await weatherRead(rev,force)
  }catch{if(rev===revision)note('Laden fehlgeschlagen · bitte erneut versuchen.')}
 }
@@ -617,6 +654,7 @@ dlg.addEventListener('close',()=>{if(!dlg.open){revision++;clearSearch();schedul
 el('rUpdate').onclick=async()=>{const btn=el('rUpdate');btn.disabled=true;try{if(abroad)await countryView(abroad.c,abroad.selected?.id,abroad.point,true);else await openRegion(current,true)}finally{btn.disabled=false}}
 el('rHeading').textContent=wx?'Wetter · Deutschland':'Strom · Deutschland'
 credits()
+if(wx)el('rWeather').hidden=false
 if(wx)window.showWeatherCountry=(c,m)=>{
  mode=['temperature_2m','cloud_cover','precipitation','wind_speed_10m','shortwave_radiation'][m]
  countryView(c)
