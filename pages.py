@@ -107,6 +107,7 @@ def fast_weather(html):
     return html.replace('Wetterdaten · <a','Wetterdaten · bei veraltetem Stand Direktabruf bei <a')
 
 def build():
+    shutil.copytree(root/"wetterkarten",site/"wetterkarten",dirs_exist_ok=True)
     if not read('daten.json').get('gen'):raise SystemExit('Missing German generation data')
     for f in ('daten.json','europa.json','wetter.json','nachrichten.json'):
         shutil.copyfile(f,site/f)

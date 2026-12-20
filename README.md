@@ -16,11 +16,17 @@ Die Regionalkarten laden bei Bedarf vereinfachte Grenzen des BKG und nach Gemein
 
 Der Zweig `regional-data` enthält den Datenimport und die daraus erzeugten JSON-Dateien. Die Seitenveröffentlichung übernimmt den jeweils letzten erfolgreichen Datenstand.
 
+## Wetter in Europa
+
+Auf der Wetterkarte ein Land oder dessen Wettersymbol anklicken. Auch beim Hineinzoomen mit dem Mausrad über einem Land öffnet sich die Detailansicht. Über „Europa“ geht es zurück. In Deutschland sind Bundesländer, Kreise und Gemeinden auswählbar. In den übrigen 42 Ländern stehen vereinfachte Regionsgrenzen und eine Auswahl an Orten bereit. Region wählen und einen Punkt auf der Karte anklicken oder nach einem Ort suchen. Die Länderansicht zeigt Modellwerte am jeweiligen Referenzpunkt, keine Flächenmittelwerte. Die Uhrzeiten beziehen sich auf Berlin.
+
+Die Dateien in `wetterkarten` enthalten vereinfachte Grenzen aus [Natural Earth Admin 1](https://www.naturalearthdata.com/) 5.1.1 und eine bearbeitete Auswahl aus [GeoNames cities5000](https://download.geonames.org/export/dump/) unter [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Die Grenzen sind zur Orientierung gedacht und können von aktuellen Verwaltungsgrenzen abweichen. Russland ist auf den europäischen Ausschnitt begrenzt. Außerhalb Deutschlands ergänzt die Online-Ortssuche die lokale Auswahl und übermittelt Suchtext und Land an Open-Meteo. Karten und Ortswetter werden bei Bedarf über GitHub Pages bzw. Open-Meteo geladen.
+
 ## Obsidian und Pearl
 
 Der Schalter mit Mond oder Sonne zeigt das aktuelle Design. Ein Klick wechselt zwischen **Obsidian** (dunkel) und **Pearl** (hell). Die Startauswahl folgt dem System. Die manuelle Auswahl gilt für alle Rubriken und den Bildschirmschoner und bleibt im jeweiligen Browser pro Website gespeichert. Die öffentliche Seite und die lokale HA-Seite können unabhängig eingestellt werden.
 
-Die gemeinsame Vorlage `theme.html` wird mit `python3 prepare.py v4.7.0` vor der Prüfsummenberechnung in alle drei HTML-Dateien eingebettet.
+Die gemeinsame Vorlage `theme.html` wird mit `python3 prepare.py v4.8.0` vor der Prüfsummenberechnung in alle drei HTML-Dateien eingebettet.
 
 ## Was wird angezeigt?
 
@@ -37,7 +43,7 @@ Der Europa-Dienst holt Wetterdaten in vier Gruppen etwa alle 30 Minuten. Nach de
 Für Debian 12 oder neuer mit Python ab 3.11, systemd, Git und Home Assistant Container mit einem auf dem Host zugänglichen Konfigurationsverzeichnis. Für Home Assistant OS ist dieses Installationsskript nicht vorgesehen. Alle Befehle auf dem Linux-Host ausführen. Vor dem Installieren den Code und die Update-Hinweise unten prüfen.
 
 ```bash
-git clone --depth 1 --branch v4.7.0 https://github.com/starbase64/TTN-Stromnetz-Live-HA.git
+git clone --depth 1 --branch v4.8.0 https://github.com/starbase64/TTN-Stromnetz-Live-HA.git
 cd TTN-Stromnetz-Live-HA
 sudo python3 -I install.py
 ```

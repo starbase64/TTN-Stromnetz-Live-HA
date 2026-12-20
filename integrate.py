@@ -10,7 +10,7 @@ def buttons(html):
     return html[:pos]+'<div class="webActions">'+html[pos:end]+control+'</div>'+html[end:]
 
 def embed(page):
-    s=page.read_text().replace('>4.6</small>','>4.7</small>')
+    s=page.read_text().replace('>4.7</small>','>4.8</small>')
     s=re.sub(r'<!-- tools:begin -->.*?<!-- tools:end -->\n','',s,flags=re.S)
     if 'id="refreshData"' not in s:s=buttons(s)
     if page.stem=='europa':

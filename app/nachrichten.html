@@ -89,9 +89,53 @@ body #wsvg .code{fill:var(--ink)}
 @media(min-width:1101px){body main:has(> #map){gap:.54em;padding:.7em}}
 @media(max-width:520px){header #themeSwitch{order:2}header #saverOpen,header #releaseState{order:3}header #stamp{display:none}header:has(#stamp) time{flex:1;text-align:right}header:has(#stamp) #themeSwitch{margin-right:12%}}
 @media(min-width:1091px) and (max-height:820px) and (min-aspect-ratio:6/5){body main:has(> .map){gap:.45em;padding:.5em;grid-template-rows:auto minmax(116px,1fr) minmax(175px,1.3fr) minmax(282px,2fr) auto}}
+/* Shared dashboard frame. Keep long feeds and forecasts inside their own columns. */
+html body main{width:100%;max-width:none;min-height:100dvh;margin:0;padding:clamp(7px,.7vw,15px)!important}
+html body{font-size:clamp(13px,1vw,18px)}
+html body main>header{margin:0;min-height:3.85em}
+html body.wx main,html body main:has(#filters){max-width:none;margin:0;display:flex;flex-direction:column;gap:.65em}
+main:has(#filters)>.row,main:has(#filters)>.tools{margin:0}
+main:has(#filters)>section{flex:1}
+body.wx #weather{flex:1;min-width:0}
+body.wx #weather .wmap{min-height:0}
+body.wx #weather #wdetail>section{flex-shrink:0}
+body.wx #wdetail #forecast{flex:1 0 auto}
+@media(min-width:851px) and (min-height:540px){
+ html body.wx main,html body main:has(#filters){height:100dvh}
+ body.wx #weather{min-height:0;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+ body.wx #wsvg{min-height:0}
+ body.wx #wdetail{min-height:0;overflow:auto;overscroll-behavior:contain}
+ body.wx #curve{height:clamp(105px,17vh,240px)}
+ main:has(#filters)>section{min-height:0;grid-template-rows:minmax(0,1fr)}
+ main:has(#filters) article,main:has(#filters) aside{min-height:0;align-self:stretch;overflow:auto;overscroll-behavior:contain}
+ main:has(#filters) article h3{position:sticky;top:0;z-index:1}
+ main:has(#filters) aside>div:last-child{margin:0}
+}
+@media(min-width:851px) and (max-height:900px){
+ #weather #wdetail{gap:.52em;font-size:.95em}
+ #weather #wdetail section{padding:.65em}
+ #weather #wdetail .big{margin:.35em 0}
+ #weather #wdetail .big svg{width:4em}
+ #weather #wdetail .big strong{font-size:2.55em}
+ #weather #metrics{gap:.45em;padding-top:.45em}
+ #weather #hours{grid-template-columns:repeat(6,1fr)}
+ #weather #hours div{padding:.25em .1em}
+ #weather #hours svg{width:1.9em}
+ #weather #cities{margin:0}
+ #weather #curve{height:14vh}
+}
+@media(max-width:850px){
+ body.wx #weather{display:flex;flex-direction:column}
+ body.wx #wsvg{min-height:min(112vw,65dvh)}
+}
+@media(min-width:1101px) and (max-height:755px){
+ html body main:has(>.map){height:100dvh;grid-template-rows:auto minmax(110px,1fr) minmax(164px,1.3fr) minmax(250px,2fr) auto}
+ html body:not(.wx) main:has(>#map){gap:.38em;grid-template-rows:auto auto auto minmax(214px,1fr) auto auto}
+ body:not(.wx) main:has(>#map) section,body:not(.wx) main:has(>#map) article{padding:.64em}
+}
 </style>
 <!-- theme:end -->
-<main><header><h1><svg viewBox="0 0 46 32"><path d="M1 17H10L16 5L23 28L30 1L36 17H45" stroke="var(--accent)" stroke-width="3.5" stroke-linejoin="round" fill="none"/></svg>Stromnetz <small style="font-size:.53em">4.7</small></h1><nav><button onclick="de()">DE</button><button onclick="location.replace('europa.html')">Europa</button><button class="on">Nachrichten</button><button id="weatherButton" onclick="location.replace('europa.html?view=wetter#wetter')">Wetter</button></nav><span id="status">Stündlicher Abruf</span><div class="webActions"><button type="button" id="themeSwitch" aria-label="Design wechseln"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><g class="dayIcon"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><path class="nightIcon" d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z"/></svg><span></span></button><button type="button" id="refreshData" title="Daten aktualisieren" aria-label="Daten aktualisieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8.3 8.3 0 1 0-.8 6M20 4v6h-6"/></svg></button></div><button id="saverOpen">Bildschirmschoner</button><button id="releaseState" style="font-size:.77em" title="Update-Status und Quellen">GitHub</button></header>
+<main><header><h1><svg viewBox="0 0 46 32"><path d="M1 17H10L16 5L23 28L30 1L36 17H45" stroke="var(--accent)" stroke-width="3.5" stroke-linejoin="round" fill="none"/></svg>Stromnetz <small style="font-size:.53em">4.8</small></h1><nav><button onclick="de()">DE</button><button onclick="location.replace('europa.html')">Europa</button><button class="on">Nachrichten</button><button id="weatherButton" onclick="location.replace('europa.html?view=wetter#wetter')">Wetter</button></nav><span id="status">Stündlicher Abruf</span><div class="webActions"><button type="button" id="themeSwitch" aria-label="Design wechseln"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><g class="dayIcon"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><path class="nightIcon" d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z"/></svg><span></span></button><button type="button" id="refreshData" title="Daten aktualisieren" aria-label="Daten aktualisieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8.3 8.3 0 1 0-.8 6M20 4v6h-6"/></svg></button></div><button id="saverOpen">Bildschirmschoner</button><button id="releaseState" style="font-size:.77em" title="Update-Status und Quellen">GitHub</button></header>
 <div class="row"><h2>Energie-Nachrichten</h2><input id="q" type="search" aria-label="Meldungen suchen" placeholder="Titel oder Quelle suchen …"></div>
 <div class="tools" id="filters"></div><div id="warning" role="status"></div>
 <section><article><h3>Neueste Meldungen <span id="count"></span></h3><div id="list"><p>Nachrichten werden geladen …</p></div><button hidden id="more">Weitere Meldungen laden</button></article>
