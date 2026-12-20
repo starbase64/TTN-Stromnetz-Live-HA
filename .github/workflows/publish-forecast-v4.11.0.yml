@@ -1,0 +1,26 @@
+name: Publish Stromnetz HA v4.11.0
+on:
+  push:
+    branches: [publish-forecast-v4.11.0]
+    paths: ['.github/workflows/publish-forecast-v4.11.0.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m unittest test_update
+          python3 prepare.py v4.11.0
+          git diff --exit-code --stat -- app
+          echo '29fa499a531fc501aab97a8112b3e479689f26c879d00ffc4387414e9c9bd1ea  app/manifest.json' | sha256sum -c
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo 'Wetter für die nächsten 8 oder 24 Stunden sowie 3, 7 oder 14 Tage ab morgen. Die Länderauswahl rechts wechselt den Wetterort. Ein Klick in die Karte öffnet die Landesansicht mit Wetter zwischen Karte und Gebietsliste.' > /tmp/notes
+          echo >> /tmp/notes
+          echo "Manifest-SHA256: $(sha256sum app/manifest.json | cut -d' ' -f1)" >> /tmp/notes
+          gh release create v4.11.0 --title 'TTN Stromnetz Live HA 4.11.0' --target bbd895c508ff3c470b12e16faca7ba3ff2243d9e --latest -F /tmp/notes
