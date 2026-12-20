@@ -155,7 +155,14 @@
     for(const k of ['wd','gen','fr','cb','trade','pr','sites','gasDE','fleet'])merge(k,snapshot[k])
    }catch{}
   }
-  render();warningsDirect();grid()
+  render();await Promise.all([warningsDirect(),grid()])
+ }
+ window.refreshTTN=async()=>{
+  lastStatic=0
+  if(now()-lastDwd>60)lastDwd=0
+  if(now()-lastGrid>300)lastGrid=0
+  await refresh()
+  return updating||checking?'Direktabruf läuft …':'Deutschland · Datenstand geprüft'
  }
  restore()
  if(D.wd||D.gen)render()

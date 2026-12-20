@@ -147,6 +147,20 @@ def build():
             html=html.replace("put('ft',(trade?", "put('ft',((trade?D.trade:D.cb)?.direct?'SMARD · ':'')+(trade?")
             html=html.replace("put('ht',time(t)", "put('ht','Stand · '+time(t)")
             html=html.replace("Erneuerbarenquoten laut ISE.", "Erneuerbarenquoten laut ISE oder aus SMARD berechnet. Bei verzögertem Seitenaufbau fragt der Browser DWD und Bundesnetzagentur | SMARD.de direkt ab. SMARD (CC BY 4.0) liefert Viertelstundenwerte, hier umgerechnet in GW und ct/kWh.")
+        if name=='europa':
+            start=html.index('async function refresh(){')
+            html=html[:start]+(root/'europa-web.js').read_text()+html[html.index('function tick()',start):]
+            html=html.replace('let e=Object.values(edges)', 'liveEU.flows(edges,t);let e=Object.values(edges)')
+            html=html.replace("let svg='<svg viewBox=", "if(liveEU.pending())$('status').textContent+=' · Lade nach …'\nlet svg='<svg viewBox=",1)
+            html=html.replace('28 ausgewählte Länder.', '28 ausgewählte Länder. Fehlende und ältere Messwerte werden im Browser schrittweise ergänzt. Quelle: ENTSO-E Transparency Platform über <a href="https://grid.rebase.energy/docs/v1">Rebase Grid</a>. Erzeugung nach Energieträger in GW, erneuerbarer Anteil aus Wind, Sonne, Lauf- und Speicherwasser ohne Pumpspeicher, Biomasse, Geothermie, Meeresenergie und sonstigen Erneuerbaren. Preise ergänzend von Bundesnetzagentur / SMARD.de (CC BY 4.0).')
+            html=html.replace('else{render();refresh();setInterval(refresh,30000)', 'else{window.refreshTTN=()=>refresh(true);render();refresh();setInterval(refresh,30000)')
+        if name=='nachrichten':
+            html=html.replace('draw();refresh();setInterval(refresh,60000)',"window.refreshTTN=async()=>{await refresh();return $('warning').textContent.startsWith('Abruf fehl')?'Abruf fehlgeschlagen':'Nachrichtenstand geprüft'};draw();refresh();setInterval(refresh,60000)")
+        pos=html.index('<button type="button" id="themeSwitch"')
+        end=html.index('</button>',pos)+9
+        control='<button type="button" id="refreshData" title="Daten aktualisieren" aria-label="Daten aktualisieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8.3 8.3 0 1 0-.8 6M20 4v6h-6"/></svg></button>'
+        html=html[:pos]+'<div class="webActions">'+html[pos:end]+control+'</div>'+html[end:]
+        html+='\n'+(root/'refresh-web.html').read_text()
         (site/(name+'.html')).write_text(html)
 
 if __name__=='__main__':

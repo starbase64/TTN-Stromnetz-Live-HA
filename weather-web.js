@@ -69,6 +69,12 @@
    }
   }finally{busy=false;save();renderWeather()}
  }
+ window.refreshTTN=async()=>{
+  if(busy)return 'Wetterabruf läuft …'
+  nextTry=limitUntil
+  await read()
+  return needs(city)?'Wetterdaten noch nicht aktuell':'Wetterstand geprüft'
+ }
  merge(seed);restore()
  read(true);renderWeather()
  setInterval(()=>read(),300000)
