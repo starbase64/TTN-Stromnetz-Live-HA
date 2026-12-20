@@ -62,6 +62,11 @@ body #regions{box-sizing:border-box;width:min(1480px,98vw);height:min(96dvh,1060
  #regions #rCrumb{flex:auto}
  #regions button,#regions select{font-size:13px;padding:7px}
 }
+#wsvg .cityLayer .cityTag,#rMap .cityLayer .cityTag,.cityLayer circle{cursor:pointer}
+body #wsvg .cityTag rect,body #rMap .cityTag rect{fill:var(--panel);fill-opacity:.95;stroke:var(--edge);stroke-width:1}
+body #wsvg .cityTag text,body #rMap .cityTag text{fill:var(--ink);stroke:none;text-anchor:start;pointer-events:none}
+body #wsvg .cityTag tspan,body #rMap .cityTag tspan{fill:var(--accent);font-weight:bold}
+body #wsvg .cityTag:hover rect,body #rMap .cityTag:hover rect{stroke:var(--accent);stroke-width:2}
 </style>
 <dialog id="regions" aria-label="Regionale Karte">
 <div class="rShell">
@@ -79,6 +84,98 @@ const wx=document.body.classList.contains('wx')
 const codes='SH HH NI HB NW HE RP BW BY SL BE BB MV SN ST TH'.split(' ')
 const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const num=(n,p=1)=>Number.isFinite(n)?n.toLocaleString('de-DE',{maximumFractionDigits:p}):'—'
+const seats=__SEATS__
+// Lay out weather labels in screen pixels, independent of the map projection and zoom.
+const measure=document.createElement('canvas').getContext('2d')
+let labelFrame=0
+function scheduleLabels(){
+ if(!wx||labelFrame)return
+ labelFrame=requestAnimationFrame(()=>{
+  labelFrame=0
+  if(dlg.open)drawLabels(svg,regionalLabels(),false)
+  else drawLabels(el('wsvg').querySelector(':scope > svg'),el('wsvg').capitalLabels||[],true)
+ })
+}
+function drawLabels(s,points,europe){
+ if(!s)return
+ const m=s.getScreenCTM(),box=s.getBoundingClientRect(),W=box.width,H=box.height
+ if(!m||!m.a||!W||!H)return
+ const dx=m.e-box.left,dy=m.f-box.top
+ const visible=points.map(p=>({...p,x:p.x*m.a+dx,y:p.y*m.d+dy})).filter(p=>p.x>=0&&p.x<=W&&p.y>=0&&p.y<=H)
+ const size=Math.max(10,Math.min(W<520?10:visible.length>42?12:13,Math.floor(Math.sqrt(W*H/Math.max(1,visible.length*22)))))
+ const step=size+8,rows=Array.from({length:Math.floor((H-4)/step)},(_,i)=>({y:2+(i+.5)*step,gaps:[[3,W-3]]}))
+ if(!rows.length)return
+ // Leave zoom controls and the legend unobstructed.
+ for(const row of rows){
+  if(europe&&row.y<52)row.gaps[0][0]=123
+  if(row.y>H-137)row.gaps[0][1]-=49
+  if(!europe&&row.y>H-45)row.gaps[0][0]=Math.min(260,W*.65)
+ }
+ measure.font='600 '+size+'px Arial'
+ let lines='',dots='',tags=''
+ for(const p of visible){
+  const temp=Number.isFinite(p.temp)?String(Math.round(p.temp))+'°':'–'
+  const text=p.n+'  '+temp
+  const w=Math.ceil(measure.measureText(text).width)+12
+  const attrs=europe?'data-country="'+p.id+'"':p.attr
+  const title='<title>'+esc(p.title||p.n)+' · '+(Number.isFinite(p.temp)?num(p.temp)+' °C':'Temperatur nicht verfügbar')+'</title>'
+  dots+='<circle '+attrs+' cx="'+p.x+'" cy="'+p.y+'" r="3" fill="var(--accent)" stroke="var(--base)" stroke-width="1">'+title+'</circle>'
+  let best=null,score=Infinity
+  for(const row of rows){
+   const delta=row.y-p.y
+   if(delta*delta>=score)continue
+   for(const gap of row.gaps){
+    const [l,r]=gap
+    if(r-l<w)continue
+    for(const dir of [-1,1]){
+     const left=Math.max(l,Math.min(r-w,dir===1?p.x+5:p.x-w-5))
+     const x=Math.min(left+w,Math.max(left,p.x))
+     const cost=(x-p.x)**2+delta*delta+(Math.abs(delta)<step*.57&&Math.abs(x-p.x)<4?1100:0)
+     if(cost<score){score=cost;best={gap,row,left,x}}
+    }
+   }
+  }
+  if(!best)continue
+  const {gap,row,left,x}=best,y=row.y
+  row.gaps.splice(row.gaps.indexOf(gap),1,[gap[0],left-3],[left+w+3,gap[1]])
+  lines+='<path d="M'+p.x+','+p.y+' L'+x+','+y+'" stroke="var(--ink)" stroke-opacity=".58" stroke-width="1" pointer-events="none"/>'
+  tags+='<g '+attrs+' class="cityTag" transform="translate('+left+' '+y+')">'+title+'<rect y="'+(-(step-2)/2)+'" width="'+w+'" height="'+(step-2)+'" rx="4"/><text x="5" y="'+size*.34+'" style="font:600 '+size+'px Arial">'+esc(p.n)+' <tspan>'+temp+'</tspan></text></g>'
+ }
+ let layer=s.querySelector('.cityLayer')
+ if(!layer){layer=document.createElementNS('http://www.w3.org/2000/svg','g');layer.setAttribute('class','cityLayer');s.append(layer)}
+ layer.setAttribute('transform','translate('+(-dx/m.a)+' '+(-dy/m.d)+') scale('+1/m.a+' '+1/m.d+')')
+ layer.innerHTML=lines+dots+tags
+}
+function seatLocation(a){
+ if(!a.seat)return a
+ const [seatName,x,y]=a.seat
+ return {...a,seatName,x,y}
+}
+function lowerSeats(){
+ if(!abroad?.selected||focusPoint)return []
+ return (abroad.selected.districts||[]).map(([n,x,y])=>({n,x,y}))
+}
+function regionalLabels(){
+ if(focusPoint)return []
+ const used=new Set(),places=[]
+ const add=(a,n,attr)=>{
+  if(!n||used.has(pointKey(a)))return
+  used.add(pointKey(a))
+  places.push({x:a.x*6400,y:-a.y*10000,n,temp:obs(a)?.temperature_2m,attr,title:n===a.n?n:n+' · '+a.n})
+ }
+ for(const a of areas){
+  if(abroad?.selected||current.length===8)continue
+  if(a.seatName||current.length===5)add(a,a.seatName||a.n,'data-go="'+a.id+'"')
+ }
+ if(abroad?.selected){
+  const a=abroad.selected
+  for(const t of [{...a,n:a.seatName},...lowerSeats()]){
+   if(t.n)add(t,t.n,'data-town="'+a.id+'" data-x="'+t.x+'" data-y="'+t.y+'" data-label="'+esc(t.n)+'"')
+  }
+ }
+ return places
+}
+
 function pan(host,openLabel){
  host.classList.add('zoomHost')
  let shape,initial,view,drag,block=false
@@ -91,7 +188,7 @@ function pan(host,openLabel){
  function apply(){
   if(!shape||!view)return
   shape.setAttribute('viewBox',view.join(' '))
-  if(host===map)markSize()
+  if(host===map)markSize();scheduleLabels()
  }
  function sync(){
   const s=host.querySelector(':scope > svg')
@@ -159,10 +256,11 @@ const viewport=pan(map)
 function markSize(){
  const scale=svg.getScreenCTM()?.a||1
  if(!scale)return
- svg.querySelectorAll('circle').forEach(p=>p.setAttribute('r',5/scale))
- svg.querySelectorAll('text').forEach(p=>p.setAttribute('font-size',13/scale))
+ svg.querySelectorAll(':scope > circle').forEach(p=>p.setAttribute('r',5/scale))
+ svg.querySelectorAll(':scope > text').forEach(p=>p.setAttribute('font-size',13/scale))
 }
-new ResizeObserver(markSize).observe(map)
+new ResizeObserver(()=>{markSize();scheduleLabels()}).observe(map)
+if(wx)new ResizeObserver(scheduleLabels).observe(el('wsvg'))
 const date=t=>new Date(t*1000).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Berlin'})
 const row=(label,value)=>'<div class="rRow"><span>'+label+'</span><b>'+value+'</b></div>'
 const head=label=>'<div class="rHead">'+label+'</div>'
@@ -172,7 +270,8 @@ const data=async name=>{
  if(cache[name])return cache[name]
  const r=await fetch(root+name+'.json',{cache:'no-cache',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(18000)})
  if(!r.ok)throw Error('Regionaldaten')
- const v=await r.json()
+ let v=await r.json()
+ if(wx&&Array.isArray(v))v=v.map(a=>seats[a.id]?seatLocation({...a,seat:seats[a.id]}):a)
  if(name!=='index'&&!name.startsWith('p'))for(const item of v)byId[item.id]=item
  return cache[name]=v
 }
@@ -186,7 +285,10 @@ function summary(r,k){
 }
 function watts(w){return w>=1e9?num(w/1e9,2)+' GW':w>=1e6?num(w/1e6,2)+' MW':num(w/1e3,2)+' kW'}
 const pointKey=a=>a.y.toFixed(4)+','+a.x.toFixed(4)
-const obs=a=>wxCache[pointKey(a)]?.current
+const obs=a=>{
+ const v=wxCache[pointKey(a)]?.current
+ return v&&Math.abs(Date.now()/1000-v.time)<7200?v:null
+}
 function value(a){
  if(wx)return obs(a)?.[mode]
  const s=summary(a,mode)
@@ -203,7 +305,7 @@ function paint(reset=false){
   const pc=rel===null?0:Math.round(9+82*Math.sqrt(rel))
   const fill=pc?'color-mix(in srgb,var(--accent) '+pc+'%,var(--land))':'var(--land)'
   paths+='<path data-area="'+a.id+'" d="'+a.d+'" fill="'+fill+'"><title>'+esc(a.n)+' · '+fmtVal(v)+'</title></path>'
-  if((areas.length<=22||current==='')&&current.length<8&&!abroad?.selected){
+  if(!wx&&(areas.length<=22||current==='')&&current.length<8&&!abroad?.selected){
    const text=(!current?codes[+a.id-1]:a.n.split(',')[0])
    markers+='<text x="'+a.x*6400+'" y="'+(-a.y*10000)+'">'+esc(text)+'</text>'
   }
@@ -222,14 +324,16 @@ function paint(reset=false){
  svg.innerHTML=paths+markers
  if(reset)viewport.reset([x-pad,y-pad,w+pad*2,h+pad*2])
  else markSize()
+ scheduleLabels()
  map.querySelector('.rLegend').innerHTML=fmtVal(lo)+'<i></i>'+fmtVal(hi)+(wx?' · Modell':' · Bestand')
  if(abroad?.selected){
   const towns=abroad.selected.towns
-  el('rList').innerHTML=head('Orte · Auswahl')+'<small>Weitere Orte suchen oder einen Kartenpunkt wählen.</small>'+towns.map(t=>townButton(t,current)).join('')
+  const lower=lowerSeats()
+  el('rList').innerHTML=(lower.length?head('Verwaltungssitze · Auswahl')+lower.map(a=>townButton([a.n,a.x,a.y],current,Number.isFinite(obs(a)?.temperature_2m)?num(obs(a).temperature_2m)+' °C':'–')).join(''):'')+head('Orte · Auswahl')+'<small>Weitere Orte suchen oder einen Kartenpunkt wählen.</small>'+towns.map(t=>townButton(t,current)).join('')
   return
  }
  const sorted=areas.slice().sort((a,b)=>(value(b)??-Infinity)-(value(a)??-Infinity)||a.n.localeCompare(b.n,'de'))
- el('rList').innerHTML=current.length===8?'':head(abroad?'Regionen':!current?'Bundesländer':current.length===2?'Kreise und kreisfreie Städte':'Städte und Gemeinden')+sorted.map(a=>'<button class="rRow" data-go="'+a.id+'"><span>'+esc(a.n)+(a.kind.includes('Stadt')&&current.length===2?'<small>Stadt</small>':'')+'</span><b>'+fmtVal(value(a))+' ›</b></button>').join('')
+ el('rList').innerHTML=current.length===8?'':head(abroad?'Regionen':!current?'Bundesländer':current.length===2?'Kreise und kreisfreie Städte':'Städte und Gemeinden')+sorted.map(a=>'<button class="rRow" data-go="'+a.id+'"><span>'+esc(a.n)+(wx&&a.seatName&&a.seatName!==a.n?'<small>'+esc(a.seatName)+'</small>':'')+(a.kind.includes('Stadt')&&current.length===2?'<small>Stadt</small>':'')+'</span><b>'+fmtVal(value(a))+' ›</b></button>').join('')
 }
 function powerInfo(){
  const a=byId[current]
@@ -276,9 +380,9 @@ async function nrw(rev){
 }
 function weatherInfo(){
  if(abroad&&!focusPoint&&!abroad.selected)return
- const a=focusPoint||byId[current],d=a&&wxCache[pointKey(a)]
- if(!a){panel.innerHTML='<p>Ein Bundesland wählen. Pro Gebiet wird ein Referenzpunkt dargestellt.</p>';return}
- let text='<small>'+ (focusPoint?'Kartenpunkt':'Referenzpunkt')+' · '+num(a.y,4)+'° N · '+num(Math.abs(a.x),4)+'° '+(a.x<0?'W':'O')+'</small>'
+ const a=focusPoint||byId[current],d=a&&obs(a)&&wxCache[pointKey(a)]
+ if(!a){panel.innerHTML='<p>Ein Bundesland wählen. Die Karte zeigt die Landeshauptstädte mit Temperatur.</p>';return}
+ let text='<small>'+ (focusPoint?'Kartenpunkt':a.seatName?esc(a.seatName):'Referenzpunkt')+' · '+num(a.y,4)+'° N · '+num(Math.abs(a.x),4)+'° '+(a.x<0?'W':'O')+'</small>'
  if(d){
   text+='<br><small>Modellwetter · '+date(d.current.time)+' Uhr</small>'+tiles(fields.map(k=>[weather[k][0],num(d.current[k])+' '+weather[k][1]]))
   if(d.hourly){
@@ -289,9 +393,10 @@ function weatherInfo(){
 }
 async function weatherRead(rev,force){
  const center=focusPoint||(abroad&&!abroad.selected?null:byId[current])
- const missing=(abroad&&focusPoint?[]:areas).filter(a=>pointKey(a)!==(center&&pointKey(center))&&(force||!obs(a)||Date.now()/1000-obs(a).time>1800))
+ const targets=abroad&&focusPoint?[]:[...areas,...lowerSeats()]
+ const missing=[...new Map(targets.map(a=>[pointKey(a),a])).values()].filter(a=>pointKey(a)!==(center&&pointKey(center))&&(force||!obs(a)||Date.now()/1000-obs(a).time>1800))
  const groups=[]
- if(center&&(force||!wxCache[pointKey(center)]?.hourly||Date.now()/1000-obs(center).time>1800))groups.push([center])
+ if(center&&(force||!obs(center)||!wxCache[pointKey(center)]?.hourly||Date.now()/1000-obs(center).time>1800))groups.push([center])
  while(missing.length)groups.push(missing.splice(0,20))
  let failed=false
  for(const group of groups){
@@ -311,10 +416,10 @@ async function weatherRead(rev,force){
    paint();weatherInfo()
   }catch{failed=true}
  }
- if(revision===rev)note(failed?'Wetterabruf unvollständig · grau ohne Daten':current.length===8?'Auf die Karte klicken, um einen Wetterpunkt zu wählen.':'Modellwerte am jeweiligen Referenzpunkt')
+ if(revision===rev)note(failed?'Wetterabruf unvollständig · grau ohne Daten':current.length===8?'Auf die Karte klicken, um einen Wetterpunkt zu wählen.':'Beschriftungen in °C · Zum Entzerren hineinzoomen')
 }
 function credits(){
- el('rSource').innerHTML='Grenzen vereinfacht · © <a href="https://www.bkg.bund.de" target="_blank" rel="noopener">BKG</a> 2026 · <a href="https://www.govdata.de/dl-de/by-2-0" target="_blank" rel="noopener">dl-de/by-2-0</a> · <a target="_blank" rel="noopener" href="https://sgx.geodatenzentrum.de/web_public/gdz/datenquellen/datenquellen_vg_nuts.pdf">Datenquellen</a> · '+(wx?'<a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a> · CC BY 4.0 · Modellraster, keine Hausmessung':'Bundesnetzagentur · <a href="https://www.marktstammdatenregister.de/MaStR/Datendownload" target="_blank" rel="noopener">MaStR</a> (dl-de/by-2-0) · nach Gemeindeschlüssel aggregiert, ohne nicht zuordenbare Standorte · LANUK NRW · Verbrauchswerte gerundet')
+ el('rSource').innerHTML='Grenzen vereinfacht · Verwaltungssitze und Ortslagen · © <a href="https://www.bkg.bund.de" target="_blank" rel="noopener">BKG</a> 2026 · <a href="https://www.govdata.de/dl-de/by-2-0" target="_blank" rel="noopener">dl-de/by-2-0</a> · <a target="_blank" rel="noopener" href="https://sgx.geodatenzentrum.de/web_public/gdz/datenquellen/datenquellen_vg_nuts.pdf">Datenquellen</a> · '+(wx?'<a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a> · CC BY 4.0 · Modellraster, keine Hausmessung':'Bundesnetzagentur · <a href="https://www.marktstammdatenregister.de/MaStR/Datendownload" target="_blank" rel="noopener">MaStR</a> (dl-de/by-2-0) · nach Gemeindeschlüssel aggregiert, ohne nicht zuordenbare Standorte · LANUK NRW · Verbrauchswerte gerundet')
 }
 async function openRegion(id,force=false){
  const rev=++revision
@@ -377,7 +482,7 @@ async function countryView(c,region=null,point=null,force=false){
  find.setAttribute('aria-label',find.placeholder)
  find.disabled=true
  abroad={c,list:[],selected:null,point:null}
- el('rSource').innerHTML='Vereinfachte Regionen · Natural Earth 5.1.1 · Orte aus <a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a> (Auswahl, bearbeitet) · Wetter und Ortssuche über <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · Modellwerte · Uhrzeiten in Berliner Zeit'
+ el('rSource').innerHTML='Vereinfachte Regionen · Natural Earth 5.1.1 · Verwaltungssitze nach Wikidata und GeoNames, soweit zugeordnet · Orte aus <a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a> (Auswahl, bearbeitet) · Wetter und Ortssuche über <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · Modellwerte · Uhrzeiten in Berliner Zeit'
  const key='world-'+c
  if(!force){
   panel.replaceChildren();el('rList').replaceChildren();svg.replaceChildren()
@@ -390,12 +495,13 @@ async function countryView(c,region=null,point=null,force=false){
    const response=await fetch(new URL('../wetterkarten/'+c+'.json',root),{cache:'no-cache',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(18000)})
    if(!response.ok)throw Error()
    const rows=await response.json()
-   cache[key]=rows.map((r,i)=>({...r,id:c+String(i).padStart(3,'0'),kind:'Region'}))
+   cache[key]=rows.map((r,i)=>seatLocation({...r,id:c+String(i).padStart(3,'0'),kind:'Region'}))
   }
   if(revision!==rev)return
   const list=cache[key]
   const selected=list.find(r=>r.id===region)
-  const box=[0,1,2,3].map(i=>Math[i<2?'min':'max'](...list.map(r=>r.box[i])))
+  const frame=c==='nl'?list.filter(a=>a.x>0):list
+  const box=[0,1,2,3].map(i=>Math[i<2?'min':'max'](...frame.map(r=>r.box[i])))
   if(point){
    box[0]=Math.min(box[0],point.x*6400);box[2]=Math.max(box[2],point.x*6400)
    box[1]=Math.min(box[1],-point.y*10000);box[3]=Math.max(box[3],-point.y*10000)
@@ -492,7 +598,7 @@ dlg.addEventListener('click',e=>{
 })
 choice.onchange=()=>{mode=choice.value;selectedPin=null;paint();if(!wx)powerInfo()}
 el('rClose').onclick=()=>dlg.close()
-dlg.addEventListener('close',()=>{if(!dlg.open){revision++;clearSearch()}})
+dlg.addEventListener('close',()=>{if(!dlg.open){revision++;clearSearch();scheduleLabels()}})
 el('rUpdate').onclick=async()=>{const btn=el('rUpdate');btn.disabled=true;try{if(abroad)await countryView(abroad.c,abroad.selected?.id,abroad.point,true);else await openRegion(current,true)}finally{btn.disabled=false}}
 el('rHeading').textContent=wx?'Wetter · Deutschland':'Strom · Deutschland'
 credits()

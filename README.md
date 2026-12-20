@@ -16,6 +16,12 @@ Die Regionalkarten laden bei Bedarf vereinfachte Grenzen des BKG und nach Gemein
 
 Der Zweig `regional-data` enthält den Datenimport und die daraus erzeugten JSON-Dateien. Die Seitenveröffentlichung übernimmt den jeweils letzten erfolgreichen Datenstand.
 
+## Temperaturen an Verwaltungssitzen
+
+Europa zeigt die Temperaturen der 43 Hauptstädte in °C. Beim Hineinzoomen werden die Ortsnamen neu angeordnet. Ein Strich bedeutet, dass kein aktueller Wert vorliegt. In Deutschland stammen die Zuordnungen aus dem Verwaltungssitz-Schlüssel SDV_ARS und die Ortskoordinaten aus VG250_PK (© BKG 2026, Daten verändert, [dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0), [Datenquellen](https://sgx.geodatenzentrum.de/web_public/gdz/datenquellen/datenquellen_vg_nuts.pdf)). Ein außerhalb des Kreises gelegener Sitz und die gleichnamige kreisfreie Stadt können sich eine Markierung teilen.
+
+Außerhalb Deutschlands verwenden die Regionalkarten zugeordnete Hauptorte und Verwaltungssitze aus [Wikidata](https://www.wikidata.org/wiki/Property:P36) und [GeoNames](https://www.geonames.org/) (CC BY 4.0, bearbeitet). Die Verwaltungsebenen variieren je nach Land. Ohne eindeutige Zuordnung bleibt der Referenzpunkt für die Flächenfarbe erhalten. Bei wenig Platz zeigt die Karte beim Zoomen weitere Namen. Die Temperaturen sind Open-Meteo-Modellwerte am jeweiligen Ort.
+
 ## Wetter in Europa
 
 Auf der Wetterkarte ein Land oder dessen Wettersymbol anklicken. Auch beim Hineinzoomen mit dem Mausrad über einem Land öffnet sich die Detailansicht. Über „Europa“ geht es zurück. In Deutschland sind Bundesländer, Kreise und Gemeinden auswählbar. In den übrigen 42 Ländern stehen vereinfachte Regionsgrenzen und eine Auswahl an Orten bereit. Region wählen und einen Punkt auf der Karte anklicken oder nach einem Ort suchen. Die Länderansicht zeigt Modellwerte am jeweiligen Referenzpunkt, keine Flächenmittelwerte. Die Uhrzeiten beziehen sich auf Berlin.
@@ -26,7 +32,7 @@ Die Dateien in `wetterkarten` enthalten vereinfachte Grenzen aus [Natural Earth 
 
 Der Schalter mit Mond oder Sonne zeigt das aktuelle Design. Ein Klick wechselt zwischen **Obsidian** (dunkel) und **Pearl** (hell). Die Startauswahl folgt dem System. Die manuelle Auswahl gilt für alle Rubriken und den Bildschirmschoner und bleibt im jeweiligen Browser pro Website gespeichert. Die öffentliche Seite und die lokale HA-Seite können unabhängig eingestellt werden.
 
-Die gemeinsame Vorlage `theme.html` wird mit `python3 prepare.py v4.8.0` vor der Prüfsummenberechnung in alle drei HTML-Dateien eingebettet.
+Die gemeinsame Vorlage `theme.html` wird mit `python3 prepare.py v4.9.0` vor der Prüfsummenberechnung in alle drei HTML-Dateien eingebettet.
 
 ## Was wird angezeigt?
 
@@ -43,7 +49,7 @@ Der Europa-Dienst holt Wetterdaten in vier Gruppen etwa alle 30 Minuten. Nach de
 Für Debian 12 oder neuer mit Python ab 3.11, systemd, Git und Home Assistant Container mit einem auf dem Host zugänglichen Konfigurationsverzeichnis. Für Home Assistant OS ist dieses Installationsskript nicht vorgesehen. Alle Befehle auf dem Linux-Host ausführen. Vor dem Installieren den Code und die Update-Hinweise unten prüfen.
 
 ```bash
-git clone --depth 1 --branch v4.8.0 https://github.com/starbase64/TTN-Stromnetz-Live-HA.git
+git clone --depth 1 --branch v4.9.0 https://github.com/starbase64/TTN-Stromnetz-Live-HA.git
 cd TTN-Stromnetz-Live-HA
 sudo python3 -I install.py
 ```
