@@ -1,0 +1,41 @@
+name: Publish Stromnetz HA v4.9.0
+on:
+  push:
+    branches: [publish-weather-v4.9.0]
+    paths: ['.github/workflows/publish-weather-v4.9.0.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m unittest test_update
+          python3 prepare.py v4.9.0
+          git diff --exit-code --stat -- app
+          echo 'b319e0125900eafa3c6d8dcb8ebcef37fe34761d8fa8720d81d83d91183a6f1f  app/manifest.json' | sha256sum -c
+          python3 - <<'PY'
+          import json,glob
+          files=glob.glob('wetterkarten/*.json')
+          assert len(files)==42
+          seats=json.load(open('verwaltung.json'))
+          assert len(seats)==416 and seats['05382'][0]=='Siegburg'
+          assert sum('seat' in r for f in files for r in json.load(open(f)))==1628
+          PY
+      - name: Check published map before enabling updates
+        run: |
+          for i in {1..45}; do
+            if curl -fsSL --max-time 10 "https://starbase64.github.io/TTN-Stromnetz-Live-HA/wetterkarten/at.json?v=49-$i" -o /tmp/at.json && cmp /tmp/at.json wetterkarten/at.json; then exit 0; fi
+            sleep 12
+          done
+          exit 1
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo 'Hauptstädte und Temperaturen auf der Wetterkarte. In Deutschland zeigen die Detailkarten die 16 Landeshauptstädte und die Verwaltungssitze der 400 Kreise und kreisfreien Städte. Weitere europäische Regionen nach Datenverfügbarkeit. Verwaltungssitze nach BKG, GeoNames und Wikidata. Wetterdaten von Open-Meteo.' > /tmp/notes
+          echo >> /tmp/notes
+          echo "Manifest-SHA256: $(sha256sum app/manifest.json | cut -d' ' -f1)" >> /tmp/notes
+          gh release create v4.9.0 --title 'TTN Stromnetz Live HA 4.9.0' --target 33ec1c7708e75c5595795092cc1c4ddf2e0be830 --latest -F /tmp/notes
