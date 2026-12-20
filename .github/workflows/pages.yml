@@ -27,6 +27,16 @@ jobs:
           key: public-grid-v1-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: public-grid-v1-
       - run: python3 -u pages.py
+      - uses: actions/checkout@v4
+        with:
+          ref: regional-data
+          path: regional-checkout
+          persist-credentials: false
+          sparse-checkout: |
+            bundesgebiet
+      - run: |
+          test -s regional-checkout/bundesgebiet/index.json
+          cp -r regional-checkout/bundesgebiet _site/
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site

@@ -1,10 +1,10 @@
 {
   "format": 1,
-  "version": "v4.6.0",
+  "version": "v4.7.0",
   "files": {
-    "index.html": "75395e02a52d29d5dc520dd222769d5317ecb1c32655c8834139a925fc07e04f",
-    "europa.html": "970be12fc18113cd2fcb605dddd8bc73b33d484af1784466519ac6975b3b23a0",
-    "nachrichten.html": "cab4d0eda94b1c900db27b86c5ea545eacbdcd5ccf1be24420ed7c25103bc6ad",
+    "index.html": "02c63c335619f2ff3199d5e27339598d01184aee7aa5c2d291fea763b6a65559",
+    "europa.html": "193fa7342a1d16f51768c41fcfe9d686374a45c3dea63ef81d06eec627fa3e00",
+    "nachrichten.html": "16c908d7473de32e9542c97bc90b5a857c4efb33adad8db96dfc380ee2e15932",
     "de.py": "560910504b88f030cb8db634919ad6e1a86097682589f25c3204e5d17d967b20",
     "eu.py": "b7c5e72782582648f0528009838600b84a0007ef246b27e4df860e40c28bc897",
     "news.py": "58c2b66cb64126c4e1d19fe78405f619767689230ff31dc0577a1ed0e5b53829"

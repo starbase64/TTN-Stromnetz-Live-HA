@@ -8,11 +8,19 @@
 
 Die Grundidee für die Deutschlandansicht stammt von **Mikhail Solovev aus Chemnitz**, dem Entwickler von [StromLive DE](https://stromnetz-live.de/). Die Darstellung von **Europe Live Grid** (@europelivegrid) war die visuelle Anregung für die Europakarte. TTN hat daraus ein eigenständiges Web-Dashboard mit lokalen Datendiensten, Themenfiltern und Quellenlinks gebaut. Keine offizielle Anwendung der genannten Anbieter.
 
+## Regionalansicht und Bedienung
+
+Ein Bundesland anklicken oder über „Regionen“ bzw. „Deutschland“ einsteigen. Die Suche findet Länder, Kreise und Gemeinden nach Name oder amtlichem Schlüssel. Mit dem Mausrad am Zeiger zoomen, mit gedrückter Maustaste verschieben oder die Tasten +, − und ⤢ nutzen. Der Pfeil am Designschalter liest den Datenstand der aktiven Rubrik neu ein. In Home Assistant liefern die lokalen Dienste die Hauptdaten weiterhin im gewohnten Takt.
+
+Die Regionalkarten laden bei Bedarf vereinfachte Grenzen des BKG und nach Gemeindeschlüssel zugeordnete Bestandsdaten des Marktstammdatenregisters von GitHub Pages. Der Registerstand ist in der Ansicht angegeben. Installierte Bruttoleistung ist keine momentane Erzeugung. Standorte ab 1 MW mit veröffentlichten Koordinaten erscheinen einzeln. Für NRW gibt es zusätzlich Jahresverbrauchsdaten des LANUK und eine aktuelle Hochrechnung von Strommarktmonitoring NRW. Die Wetteransicht fragt Open-Meteo mit den Koordinaten der Referenzpunkte oder des angeklickten Kartenpunktes ab. Diese Zusatzfunktionen benötigen Internetzugang.
+
+Der Zweig `regional-data` enthält den Datenimport und die daraus erzeugten JSON-Dateien. Die Seitenveröffentlichung übernimmt den jeweils letzten erfolgreichen Datenstand.
+
 ## Obsidian und Pearl
 
 Der Schalter mit Mond oder Sonne zeigt das aktuelle Design. Ein Klick wechselt zwischen **Obsidian** (dunkel) und **Pearl** (hell). Die Startauswahl folgt dem System. Die manuelle Auswahl gilt für alle Rubriken und den Bildschirmschoner und bleibt im jeweiligen Browser pro Website gespeichert. Die öffentliche Seite und die lokale HA-Seite können unabhängig eingestellt werden.
 
-Die gemeinsame Vorlage `theme.html` wird mit `python3 prepare.py v4.6.0` vor der Prüfsummenberechnung in alle drei HTML-Dateien eingebettet.
+Die gemeinsame Vorlage `theme.html` wird mit `python3 prepare.py v4.7.0` vor der Prüfsummenberechnung in alle drei HTML-Dateien eingebettet.
 
 ## Was wird angezeigt?
 
@@ -29,7 +37,7 @@ Der Europa-Dienst holt Wetterdaten in vier Gruppen etwa alle 30 Minuten. Nach de
 Für Debian 12 oder neuer mit Python ab 3.11, systemd, Git und Home Assistant Container mit einem auf dem Host zugänglichen Konfigurationsverzeichnis. Für Home Assistant OS ist dieses Installationsskript nicht vorgesehen. Alle Befehle auf dem Linux-Host ausführen. Vor dem Installieren den Code und die Update-Hinweise unten prüfen.
 
 ```bash
-git clone --depth 1 --branch v4.6.0 https://github.com/starbase64/TTN-Stromnetz-Live-HA.git
+git clone --depth 1 --branch v4.7.0 https://github.com/starbase64/TTN-Stromnetz-Live-HA.git
 cd TTN-Stromnetz-Live-HA
 sudo python3 -I install.py
 ```

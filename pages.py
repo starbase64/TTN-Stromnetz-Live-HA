@@ -156,11 +156,6 @@ def build():
             html=html.replace('else{render();refresh();setInterval(refresh,30000)', 'else{window.refreshTTN=()=>refresh(true);render();refresh();setInterval(refresh,30000)')
         if name=='nachrichten':
             html=html.replace('draw();refresh();setInterval(refresh,60000)',"window.refreshTTN=async()=>{await refresh();return $('warning').textContent.startsWith('Abruf fehl')?'Abruf fehlgeschlagen':'Nachrichtenstand geprüft'};draw();refresh();setInterval(refresh,60000)")
-        pos=html.index('<button type="button" id="themeSwitch"')
-        end=html.index('</button>',pos)+9
-        control='<button type="button" id="refreshData" title="Daten aktualisieren" aria-label="Daten aktualisieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8.3 8.3 0 1 0-.8 6M20 4v6h-6"/></svg></button>'
-        html=html[:pos]+'<div class="webActions">'+html[pos:end]+control+'</div>'+html[end:]
-        html+='\n'+(root/'refresh-web.html').read_text()
         (site/(name+'.html')).write_text(html)
 
 if __name__=='__main__':

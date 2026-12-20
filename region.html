@@ -1,0 +1,381 @@
+<style>
+.zoomHost{overflow:hidden;isolation:isolate;touch-action:none;cursor:grab}
+.zoomHost.dragging,.zoomHost.dragging *{cursor:grabbing!important;user-select:none}
+.zoomHost>.zoomTools{position:absolute;z-index:3;inset:auto 8px 8px auto;display:grid;gap:4px}
+body .zoomTools button,body .regOpen{background:var(--panel);color:var(--accent);border:1px solid var(--edge);font:bold 20px/1 Arial;width:36px;height:36px;display:grid;place-items:center;padding:0;border-radius:9px;box-shadow:0 2px 6px var(--shadow)}
+body .regOpen{font:600 13px/1 Arial;position:absolute;top:7px;left:8px;z-index:3;width:auto;padding:0 12px}
+.zoomHost button:hover,#regions button:hover{background:var(--tint)}
+.saving .zoomHost button{display:none!important}
+#atlas [data-code]{cursor:pointer}
+#atlas [data-code]:hover,#regions path[data-area]:hover{fill:var(--gold);stroke:var(--ink)}
+#atlas #flows :not([data-plant]){pointer-events:none}
+#atlas #flows [data-plant],#atlas #flows [data-plant] *{pointer-events:auto}
+body #regions{box-sizing:border-box;width:min(1480px,98vw);height:min(96dvh,1060px);max-width:98vw;max-height:96dvh;margin:auto;padding:0;overflow:auto;color:var(--ink);background:var(--base);border:1px solid var(--edge);border-radius:16px;font:15px/1.35 Arial,sans-serif}
+#regions::backdrop{background:#02101ccc;backdrop-filter:blur(4px)}
+#regions *{box-sizing:border-box}
+#regions .rShell{display:flex;flex-direction:column;min-height:100%;height:100%;gap:12px;padding:14px}
+#regions .rLine{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+#regions .rTop{padding-bottom:10px;border-bottom:1px solid var(--edge)}
+#regions button,#regions select,#regions input{background:var(--panel);border:1px solid var(--edge);color:var(--ink);border-radius:9px;padding:8px 11px;font:inherit;min-height:36px;max-width:100%}
+#regions button{cursor:pointer;color:var(--accent)}
+#regions button:hover,#regions button.on{background:var(--tint);color:var(--ink)}
+#regions .rTop strong{font-size:18px;margin-right:auto}
+#regions .rTop input{width:min(285px,48vw)}
+#regions .rGrid{display:grid;grid-template-columns: minmax(0,1fr) clamp(315px,32%,440px);gap:14px;min-height:0;flex:1}
+#regions .rPanel,#regions #rMap{border:1px solid var(--edge);border-radius:13px;background:var(--panel);min-width:0}
+#regions .rPanel{overflow:auto;padding:15px}
+#regions #rMap{position:relative;background:radial-gradient(ellipse,var(--glow),var(--sea) 85%)}
+#rMap>svg{position:absolute;inset:0;width:100%;height:100%}
+#rMap [data-area],#rMap [data-pin]{cursor:pointer}
+#rMap [data-area]{stroke:var(--coast);stroke-width:1;vector-effect:non-scaling-stroke;fill-rule:evenodd}
+#rMap text{paint-order:stroke;stroke-width:3px;vector-effect:non-scaling-stroke;stroke:var(--panel);fill:var(--ink);font-weight:bold;text-anchor:middle;pointer-events:none}
+#regions #rLevel{font-size:12px;letter-spacing:1.4px;color:var(--gold);text-transform:uppercase}
+#regions #rName{font-weight:bold;font-size:25px;line-height:1.12;margin:5px 0 12px;overflow-wrap:anywhere}
+#regions .rTiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:10px 0}
+#regions .rTiles div{background:var(--raised);border-radius:9px;padding:10px;font-size:12px;color:var(--soft)}
+#regions .rTiles b{display:block;color:var(--ink);font-size:18px;margin-top:3px}
+#regions .rRow{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;width:100%;margin-top:5px;font-size:14px}
+#regions .rRow b{white-space:nowrap;color:var(--ink)}
+#regions .rRow small{display:block}
+#regions .rHint,#regions small{font-size:12px;color:var(--soft);line-height:1.45}
+#regions a,#regions #rNote{color:var(--accent)}
+#regions #rNote{font-size:13px}
+#regions .rLegend{position:absolute;bottom:10px;left:10px;max-width:calc(100% - 65px);font-size:12px;background:var(--panel);padding:7px 10px;border-radius:8px;border:1px solid var(--edge);pointer-events:none}
+#regions .rLegend i{display:inline-block;width:62px;background:linear-gradient(90deg,var(--land),var(--accent));height:8px;margin:0 5px}
+#regions .rHead{margin:14px 0 6px;font-weight:bold}
+#regions #rFind{position:relative}
+#regions #rResults:not(:empty){position:absolute;top:100%;right:0;z-index:8;background:var(--panel);width:min(360px,85vw);max-height:50vh;overflow:auto;padding:6px;border:1px solid var(--edge);border-radius:9px}
+#regions #rCrumb{flex:1;min-width:180px}
+#regions #rChoice{max-width:min(100%,310px)}
+#regions .rHours{display:flex;gap:6px;overflow:auto}
+#regions .rHours div{min-width:75px;border-radius:8px;background:var(--raised);padding:6px;text-align:center}
+@media(max-width:820px){
+ body #regions{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0}
+ #regions .rShell{height:auto;gap:8px;padding:9px}
+ #regions .rGrid{display:flex;flex-direction:column;gap:8px}
+ #regions #rMap{height:clamp(310px,46dvh,570px)}
+ #regions .rPanel{overflow:visible}
+ #regions #rFind{order:6;width:100%}
+ #regions .rTop input,#regions #rChoice{width:100%;max-width:100%}
+ #regions .rTop{padding-bottom:5px}
+ #regions .rTop strong{font-size:15px}
+ #regions #rCrumb{flex:auto}
+ #regions button,#regions select{font-size:13px;padding:7px}
+}
+</style>
+<dialog id="regions" aria-label="Regionale Karte">
+<div class="rShell">
+<div class="rLine rTop"><strong id="rHeading"></strong><div id="rFind"><input type="search" aria-label="Ort oder Kreis suchen" placeholder="Ort, Kreis oder Schlüssel suchen" autocomplete="off"><div id="rResults"></div></div><button id="rUpdate" title="Daten aktualisieren" aria-label="Daten aktualisieren">↻</button><button id="rClose" aria-label="Schließen">✕</button></div>
+<div class="rLine"><div id="rCrumb" class="rLine"></div><select id="rChoice" aria-label="Kartenebene"></select></div>
+<div class="rGrid"><div id="rMap"><svg role="img" aria-label="Regionen"></svg><div class="rLegend"></div></div>
+<div class="rPanel"><div id="rLevel"></div><div id="rName"></div><div id="rNote" role="status"></div><div id="rRead"></div><div id="rList"></div></div></div>
+<div class="rHint" id="rSource"></div>
+</div></dialog>
+<script>
+;(()=>{
+'use strict'
+const el=id=>document.getElementById(id),dlg=el('regions'),map=el('rMap'),svg=map.querySelector('svg')
+const wx=document.body.classList.contains('wx')
+const codes='SH HH NI HB NW HE RP BW BY SL BE BB MV SN ST TH'.split(' ')
+const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const num=(n,p=1)=>Number.isFinite(n)?n.toLocaleString('de-DE',{maximumFractionDigits:p}):'—'
+function pan(host,openLabel){
+ host.classList.add('zoomHost')
+ let shape,initial,view,drag,block=false
+ const tools=document.createElement('div')
+ tools.className='zoomTools'
+ tools.innerHTML=['+','−','⤢'].map((x,i)=>'<button type="button" aria-label="'+['Vergrößern','Verkleinern','Kartenausschnitt zurücksetzen'][i]+'" title="'+['Vergrößern','Verkleinern','Ganze Karte'][i]+'">'+x+'</button>').join('')
+ const opener=document.createElement('button')
+ opener.className='regOpen';opener.textContent=openLabel||''
+ opener.onclick=()=>openRegion('')
+ function apply(){
+  if(!shape||!view)return
+  shape.setAttribute('viewBox',view.join(' '))
+  if(host===map)markSize()
+ }
+ function sync(){
+  const s=host.querySelector(':scope > svg')
+  if(s&&shape!==s){
+   shape=s
+   if(!initial&&s.hasAttribute('viewBox'))initial=s.getAttribute('viewBox').split(/[ ,]+/).map(Number)
+   view??=initial?.slice()
+   apply()
+  }
+  if(!tools.parentNode)host.append(tools)
+  if(openLabel&&!opener.parentNode)host.append(opener)
+ }
+ const point=(x,y)=>new DOMPoint(x,y).matrixTransform(shape.getScreenCTM().inverse())
+ function zoom(f,p){
+  if(!view)return
+  const [x,y,w,h]=view
+  f=Math.min(initial[2]/w,Math.max(initial[2]/w/64,f))
+  view=f*w>=initial[2]-.00001?initial.slice():[p.x+(x-p.x)*f,p.y+(y-p.y)*f,w*f,h*f]
+  apply()
+ }
+ tools.onclick=e=>{
+  if(!view)return
+  const i=[...tools.children].indexOf(e.target)
+  if(i===2){view=initial.slice();apply()}
+  else if(i>=0)zoom(i===0?1/1.5:1.5,{x:view[0]+view[2]/2,y:view[1]+view[3]/2})
+ }
+ host.addEventListener('wheel',e=>{
+  if(!view||e.ctrlKey||!e.deltaY)return
+  e.preventDefault()
+  zoom(Math.exp(Math.max(-.55,Math.min(.55,e.deltaY*(e.deltaMode?.23:.0025)))),point(e.clientX,e.clientY))
+ },{passive:false})
+ host.addEventListener('pointerdown',e=>{
+  if(e.target.closest('button')||e.button!==0||!view||!e.isPrimary)return
+  block=false;drag={id:e.pointerId,x:e.clientX,y:e.clientY,v:view.slice(),scale:shape.getScreenCTM().a}
+ })
+ host.addEventListener('pointermove',e=>{
+  if(!drag||drag.id!==e.pointerId)return
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y
+  if(!block&&Math.hypot(dx,dy)<5)return
+  if(!block){block=true;host.setPointerCapture(e.pointerId);host.classList.add('dragging')}
+  const [x,y,w,h]=drag.v
+  const bound=(v,a,b)=>Math.max(a,Math.min(v,b))
+  view=[bound(x-dx/drag.scale,initial[0]-.9*w,initial[0]+initial[2]-.1*w),bound(y-dy/drag.scale,initial[1]-.9*h,initial[1]+initial[3]-.1*h),w,h];apply()
+ })
+ const up=e=>{if(drag?.id===e.pointerId){drag=null;host.classList.remove('dragging');setTimeout(()=>block=false,80)}}
+ for(const name of ['pointerup','pointercancel'])window.addEventListener(name,up,true)
+ host.addEventListener('click',e=>{if(block&&!e.target.closest('button')){e.stopImmediatePropagation();e.preventDefault()}},true)
+ sync();new MutationObserver(sync).observe(host,{childList:true})
+ return {point,reset:b=>{initial=b.slice();view=b.slice();apply()}}
+}
+const power={total:'Erzeugungsleistung',solar:'Photovoltaik gesamt',pv:'Gebäude- und sonstige PV',ground:'Freiflächen-PV',plug:'Balkonkraftwerke',wind:'Windkraft',bio:'Biomasse',hydro:'Wasserkraft',gas:'Erdgas',coal:'Kohle',fuel:'Sonstige Verbrennung',other:'Sonstige Erzeugung',bat:'Batteriespeicher',pump:'Pumpspeicher',storage:'Weitere Speicher'}
+const weather={temperature_2m:['Temperatur','°C',-10,35],precipitation:['Niederschlag','mm',0,4],wind_speed_10m:['Wind','km/h',0,60],cloud_cover:['Bewölkung','%',0,100],shortwave_radiation:['Globalstrahlung','W/m²',0,950],relative_humidity_2m:['Luftfeuchte','%',0,100]}
+const fields=Object.keys(weather),labels=wx?Object.fromEntries(fields.map(k=>[k,weather[k][0]])):power
+const root='https://starbase64.github.io/TTN-Stromnetz-Live-HA/bundesgebiet/'
+const cache={},byId={},wxCache={},choice=el('rChoice'),find=el('rFind').querySelector('input'),panel=el('rRead')
+let revision=0,current='',areas=[],pins=[],index,focusPoint,selectedPin,blocked=0
+let mode=wx?fields[0]:'total'
+const viewport=pan(map)
+function markSize(){
+ const scale=svg.getScreenCTM()?.a||1
+ if(!scale)return
+ svg.querySelectorAll('circle').forEach(p=>p.setAttribute('r',5/scale))
+ svg.querySelectorAll('text').forEach(p=>p.setAttribute('font-size',13/scale))
+}
+new ResizeObserver(markSize).observe(map)
+const date=t=>new Date(t*1000).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Berlin'})
+const row=(label,value)=>'<div class="rRow"><span>'+label+'</span><b>'+value+'</b></div>'
+const head=label=>'<div class="rHead">'+label+'</div>'
+const tiles=entries=>'<div class="rTiles">'+entries.map(([key,v])=>'<div>'+key+'<b>'+v+'</b></div>').join('')+'</div>'
+const note=s=>el('rNote').textContent=s
+const data=async name=>{
+ if(cache[name])return cache[name]
+ const r=await fetch(root+name+'.json',{cache:'no-cache',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(18000)})
+ if(!r.ok)throw Error('Regionaldaten')
+ const v=await r.json()
+ if(name!=='index'&&!name.startsWith('p'))for(const item of v)byId[item.id]=item
+ return cache[name]=v
+}
+const base=code=>code.length===8?code.slice(0,5):code.length===5?code.slice(0,2):''
+const route=c=>[c.slice(0,2),c.slice(0,5),c].filter((x,i,a)=>x&&a.indexOf(x)===i)
+const match=(k,type)=>k==='total'?!['bat','pump','storage'].includes(type):k==='solar'?['pv','ground','plug'].includes(type):k===type
+function summary(r,k){
+ const result=[0,0]
+ for(const [type,values]of Object.entries(r.a||{}))if(match(k,type)){result[0]+=values[0];result[1]+=values[1]}
+ return result
+}
+function watts(w){return w>=1e9?num(w/1e9,2)+' GW':w>=1e6?num(w/1e6,2)+' MW':num(w/1e3,2)+' kW'}
+const pointKey=a=>a.y.toFixed(4)+','+a.x.toFixed(4)
+const obs=a=>wxCache[pointKey(a)]?.current
+function value(a){
+ if(wx)return obs(a)?.[mode]
+ const s=summary(a,mode)
+ return !a.a?null:mode==='plug'?s[0]:s[1]
+}
+const fmtVal=v=>!Number.isFinite(v)?'—':wx?num(v)+' '+weather[mode][1]:mode==='plug'?num(v,0)+' Stk.':watts(v)
+function paint(reset=false){
+ const bounds=byId[current]?.box||[32000,-555000,102000,-468000]
+ const [x,y,x2,y2]=bounds,w=x2-x,h=y2-y,pad=Math.max(w,h)*.07
+ const lo=wx?weather[mode][2]:0,hi=wx?weather[mode][3]:Math.max(1,...areas.map(a=>value(a)||0))
+ let paths='',markers=''
+ for(const a of areas){
+  const v=value(a),rel=Number.isFinite(v)?Math.max(0,Math.min(1,(v-lo)/(hi-lo))):null
+  const pc=rel===null?0:Math.round(9+82*Math.sqrt(rel))
+  const fill=pc?'color-mix(in srgb,var(--accent) '+pc+'%,var(--land))':'var(--land)'
+  paths+='<path data-area="'+a.id+'" d="'+a.d+'" fill="'+fill+'"><title>'+esc(a.n)+' · '+fmtVal(v)+'</title></path>'
+  if((areas.length<=22||current==='')&&current.length<8){
+   const text=(!current?codes[+a.id-1]:a.n.split(',')[0])
+   markers+='<text x="'+a.x*6400+'" y="'+(-a.y*10000)+'">'+esc(text)+'</text>'
+  }
+ }
+ if(!wx)pins.forEach(([key,v,x,y,id],i)=>{
+  if(mode!=='total'&&!match(mode,key))return
+  markers+='<circle data-pin="'+i+'" cx="'+x*6400+'" cy="'+(-y*10000)+'" fill="'+(selectedPin===i?'var(--ink)':'var(--gold)')+'" stroke="var(--base)" stroke-width="1.5" vector-effect="non-scaling-stroke"><title>'+power[key]+' · '+watts(v)+' · '+esc(id)+'</title></circle>'
+ })
+ if(wx&&focusPoint)markers+='<circle cx="'+focusPoint.x*6400+'" cy="'+(-focusPoint.y*10000)+'" fill="var(--gold)" stroke="var(--ink)" stroke-width="2" vector-effect="non-scaling-stroke" pointer-events="none"/>'
+ svg.innerHTML=paths+markers
+ if(reset)viewport.reset([x-pad,y-pad,w+pad*2,h+pad*2])
+ else markSize()
+ map.querySelector('.rLegend').innerHTML=fmtVal(lo)+'<i></i>'+fmtVal(hi)+(wx?' · Modell':' · Bestand')
+ const sorted=areas.slice().sort((a,b)=>(value(b)??-Infinity)-(value(a)??-Infinity)||a.n.localeCompare(b.n,'de'))
+ el('rList').innerHTML=current.length===8?'':head(!current?'Bundesländer':current.length===2?'Kreise und kreisfreie Städte':'Städte und Gemeinden')+sorted.map(a=>'<button class="rRow" data-go="'+a.id+'"><span>'+esc(a.n)+(a.kind.includes('Stadt')&&current.length===2?'<small>Stadt</small>':'')+'</span><b>'+fmtVal(value(a))+' ›</b></button>').join('')
+}
+function powerInfo(){
+ const a=byId[current]
+ if(!a){panel.innerHTML='<p>Bundesland wählen oder nach einem Ort suchen.</p>';return}
+ const [count,w]=summary(a,mode)
+ let text='<div id="rNRW"></div>'+tiles([['Installierte Leistung',a.a?watts(w):'—'],['Einheiten',a.a?num(count,0):'—']])
+ text+='<div class="rHint">'+esc(labels[mode])+' · Bruttoleistung in Betrieb, keine aktuelle Einspeisung. Stand '+index.date.split('-').reverse().join('.')+'</div>'
+ if(a.energy){
+  const [all,ind,ghd,home]=a.energy
+  text+=head('Stromverbrauch 2024 · LANUK')+row('Gesamt',num(all)+' GWh')+row('Industrie',num(ind)+' GWh')+row('Gewerbe, Handel, Dienste',num(ghd)+' GWh')+row('Haushalte',num(home)+' GWh')
+ }
+ if(current.length===8){
+  text+=head('Standorte ab 1 MW')
+  if(!pins.length)text+='<small>Keine zugeordneten Standorte mit veröffentlichten Koordinaten.</small>'
+  for(const [i,[k,v,x,y,id,day]] of pins.entries()){
+   if(mode!=='total'&&!match(mode,k))continue
+   text+='<button data-pin="'+i+'" class="rRow '+(selectedPin===i?'on':'')+'"><span>'+power[k]+'<small>'+esc(id)+'</small></span><b>'+watts(v)+'</b></button>'
+  }
+  if(selectedPin!=null){
+   const [k,v,x,y,id,day]=pins[selectedPin]
+   text=tiles([[power[k],watts(v)],['In Betrieb seit',esc(day||'—')]])+row(esc(id),num(y,4)+'° N · '+num(x,4)+'° O')+text
+  }
+ }
+ text+=head('Bestand nach Technik')+Object.keys(power).filter(k=>a.a?.[k]).map(k=>row(power[k]+' ('+num(a.a[k][0],0)+')',watts(a.a[k][1]))).join('')
+ if(!a.a)text+='<small>Keine eindeutig zugeordneten Einheiten.</small>'
+ const previous=el('rNRW')?.innerHTML
+ panel.innerHTML=text
+ if(current==='05'&&previous)el('rNRW').innerHTML=previous
+}
+async function nrw(rev){
+ const dest=el('rNRW')
+ dest.textContent='Lade NRW-Viertelstundenwerte …'
+ try{
+  const day=n=>new Date(Date.now()+n*86400000).toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'})
+  const url='https://strommarktmonitoring.net/api/v1/total-generation/timeseries?start='+day(-1)+'&end='+day(1)+'&resolution=quarter_hour&electricity_unit=mw'
+  const r=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)})
+  if(!r.ok)throw Error()
+  const {data}=await r.json(),columns=data[0],at=(a,k)=>a[columns.indexOf(k)]
+  const a=data.slice(1).reverse().find(x=>at(x,'posix_timestamp')<=Date.now()/1000&&at(x,'load_val')>0&&at(x,'total_value')>0&&Number.isFinite(at(x,'renewables_percent'))&&x.slice(2,15).every(Number.isFinite)&&at(x,'renewables_value')>0)
+  if(!a)throw Error()
+  if(revision!==rev)return
+  el('rNRW').innerHTML=head('NRW · Hochrechnung')+'<small>'+date(at(a,'posix_timestamp'))+' Uhr · Strommarktmonitoring NRW</small>'+tiles([['Last',num(at(a,'load_val')/1000,2)+' GW'],['Erzeugung',num(at(a,'total_value')/1000,2)+' GW'],['Erneuerbare',num(at(a,'renewables_percent')*100)+' %'],['Erzeugung − Last',num((at(a,'total_value')-at(a,'load_val'))/1000,2)+' GW']])
+ }catch{if(rev===revision)el('rNRW').textContent='NRW-Viertelstundenwerte gerade nicht verfügbar.'}
+}
+function weatherInfo(){
+ const a=focusPoint||byId[current],d=a&&wxCache[pointKey(a)]
+ if(!a){panel.innerHTML='<p>Ein Bundesland wählen. Pro Gebiet wird ein Referenzpunkt dargestellt.</p>';return}
+ let text='<small>'+ (focusPoint?'Kartenpunkt':'Referenzpunkt')+' · '+num(a.y,4)+'° N · '+num(a.x,4)+'° O</small>'
+ if(d){
+  text+='<br><small>Modellwetter · '+date(d.current.time)+' Uhr</small>'+tiles(fields.map(k=>[weather[k][0],num(d.current[k])+' '+weather[k][1]]))
+  if(d.hourly){
+   text+=head('Nächste 24 Stunden')+'<div class="rHours">'+d.hourly.time.map((t,i)=>'<div><small>'+date(t).slice(-5)+'</small><br><b>'+num(d.hourly.temperature_2m[i])+'°</b><br><small>'+num(d.hourly.precipitation_probability[i])+' %</small></div>').join('')+'</div><small>Temperatur · Niederschlagswahrscheinlichkeit</small>'
+  }
+ }else text+='<p>Keine aktuellen Modellwerte für diesen Punkt.</p>'
+ panel.innerHTML=text
+}
+async function weatherRead(rev,force){
+ const center=focusPoint||byId[current]
+ const missing=areas.filter(a=>pointKey(a)!==(center&&pointKey(center))&&(force||!obs(a)||Date.now()/1000-obs(a).time>1800))
+ const groups=[]
+ if(center&&(force||!wxCache[pointKey(center)]?.hourly||Date.now()/1000-obs(center).time>1800))groups.push([center])
+ while(missing.length)groups.push(missing.splice(0,20))
+ let failed=false
+ for(const group of groups){
+  if(revision!==rev||!dlg.open)return
+  if(Date.now()<blocked){failed=true;break}
+  note('Modellwetter wird geladen …')
+  const q=new URLSearchParams({latitude:group.map(a=>a.y).join(','),longitude:group.map(a=>a.x).join(','),current:fields.join(','),timeformat:'unixtime'})
+  if(group[0]===center){q.set('hourly','temperature_2m,precipitation_probability');q.set('forecast_hours','24')}
+  try{
+   const r=await fetch('https://api.open-meteo.com/v1/forecast?'+q.toString().replaceAll('%2C',','),{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)})
+   if(r.status===429)blocked=Date.now()+1000*Math.max(300,+r.headers.get('Retry-After')||0)
+   if(!r.ok)throw Error()
+   const json=await r.json(),rows=Array.isArray(json)?json:[json]
+   if(rows.length!==group.length)throw Error()
+   rows.forEach((v,i)=>{if(Number.isFinite(v.current?.time)&&Number.isFinite(v.current.temperature_2m))wxCache[pointKey(group[i])]=v})
+   if(revision!==rev)return
+   paint();weatherInfo()
+  }catch{failed=true}
+ }
+ if(revision===rev)note(failed?'Wetterabruf unvollständig · grau ohne Daten':current.length===8?'Auf die Karte klicken, um einen Wetterpunkt zu wählen.':'Modellwerte am jeweiligen Referenzpunkt')
+}
+function credits(){
+ el('rSource').innerHTML='Grenzen vereinfacht · © <a href="https://www.bkg.bund.de" target="_blank" rel="noopener">BKG</a> 2026 · <a href="https://www.govdata.de/dl-de/by-2-0" target="_blank" rel="noopener">dl-de/by-2-0</a> · <a target="_blank" rel="noopener" href="https://sgx.geodatenzentrum.de/web_public/gdz/datenquellen/datenquellen_vg_nuts.pdf">Datenquellen</a> · '+(wx?'<a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a> · CC BY 4.0 · Modellraster, keine Hausmessung':'Bundesnetzagentur · <a href="https://www.marktstammdatenregister.de/MaStR/Datendownload" target="_blank" rel="noopener">MaStR</a> (dl-de/by-2-0) · nach Gemeindeschlüssel aggregiert, ohne nicht zuordenbare Standorte · LANUK NRW · Verbrauchswerte gerundet')
+}
+async function openRegion(id,force=false){
+ const rev=++revision
+ if(!dlg.open)dlg.showModal()
+ if(force)for(const k of Object.keys(cache))delete cache[k]
+ if(!force){focusPoint=null;selectedPin=null}
+ el('rResults').replaceChildren();find.value=''
+ note('Regionaldaten werden geladen …')
+ try{
+  const path=route(id)
+  const [idx,states]=await Promise.all([data('index'),data('de'),...path.filter(c=>c.length<8).map(data)])
+  if(rev!==revision)return
+  index=idx
+  const a=byId[id]
+  if(id&&!a)throw Error()
+  areas=!id?states:id.length===8?[a]:cache[id]
+  pins=[]
+  current=id
+  el('rCrumb').innerHTML=['',...path].map(c=>'<button data-go="'+c+'" '+(c===id?'class="on"':'')+'>'+esc(c?byId[c].n:'Deutschland')+'</button>').join(' › ')
+  el('rLevel').textContent=a?a.kind+' · '+id:'Deutschland'
+  el('rName').textContent=a?.n||'16 Bundesländer'
+  el('rRead').replaceChildren()
+  choice.innerHTML=Object.entries(labels).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')
+  choice.value=mode
+  paint(!force);note('')
+  if(!force){dlg.scrollTop=0;el('rList').parentNode.scrollTop=0}
+  if(wx){weatherInfo();await weatherRead(rev,force)}
+  else{
+   if(a?.pins){
+    const siteData=await data('p'+id)
+    if(revision!==rev)return
+    pins=siteData;paint()
+   }
+   powerInfo()
+   if(id==='05')await nrw(rev)
+  }
+ }catch(e){if(rev===revision)note('Gebiet konnte nicht geladen werden. Bitte erneut versuchen.')}
+}
+function search(){
+ const term=find.value.trim().toLocaleLowerCase('de')
+ const results=el('rResults')
+ if(!index||term.length<2){results.replaceChildren();return}
+ const list=index.places.filter(([id,n])=>n.toLocaleLowerCase('de').includes(term)||id.startsWith(term)).sort((a,b)=>a[1].toLowerCase().indexOf(term)-b[1].toLowerCase().indexOf(term)||a[1].length-b[1].length)
+ results.innerHTML=list.slice(0,20).map(([id,n])=>'<button class="rRow" data-go="'+id+'"><span>'+esc(n)+'<small>'+esc(index.places.find(x=>x[0]===base(id))?.[1]||'Deutschland')+' · '+id+'</small></span>›</button>').join('')||'Kein Treffer'
+}
+find.oninput=search
+find.onkeydown=e=>{if(e.key==='Enter')el('rResults').querySelector('button')?.click()}
+dlg.addEventListener('click',e=>{
+ if(!e.target.closest('#rFind'))el('rResults').replaceChildren()
+ const go=e.target.closest('[data-go]'),area=e.target.closest('[data-area]'),pin=e.target.closest('[data-pin]')
+ if(go)return openRegion(go.dataset.go)
+ if(pin){
+  selectedPin=+pin.dataset.pin
+  paint();powerInfo();panel.parentNode.scrollTop=0
+  if(innerWidth<=820)panel.parentNode.scrollIntoView({block:'start'})
+ }else if(area){
+  if(current.length<8)return openRegion(area.dataset.area)
+  if(wx){
+   const p=viewport.point(e.clientX,e.clientY)
+   focusPoint={x:+(p.x/6400).toFixed(5),y:+(-p.y/10000).toFixed(5)}
+   paint();weatherInfo();weatherRead(++revision,false)
+  }
+ }
+})
+choice.onchange=()=>{mode=choice.value;selectedPin=null;paint();if(!wx)powerInfo()}
+el('rClose').onclick=()=>dlg.close()
+dlg.addEventListener('close',()=>{revision++})
+el('rUpdate').onclick=async()=>{const btn=el('rUpdate');btn.disabled=true;try{await openRegion(current,true)}finally{btn.disabled=false}}
+el('rHeading').textContent=wx?'Wetter · Deutschland':'Strom · Deutschland'
+credits()
+const host=wx?el('wsvg'):el('atlas')||el('geo')
+if(host){
+ pan(host,el('atlas')?'Regionen':'Deutschland')
+ host.addEventListener('click',e=>{
+  if(e.target.closest('button'))return
+  const c=e.target.closest('[data-code]')?.dataset.code
+  if(c&&codes.includes(c))openRegion(String(codes.indexOf(c)+1).padStart(2,'0'))
+  if(wx&&e.target.closest('[data-country="de"]')){e.stopImmediatePropagation();openRegion('')}
+ },true)
+}
+})()
+</script>
