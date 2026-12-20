@@ -116,6 +116,7 @@ def build():
     save(site/'version.json',dict(version=version,checked=int(time.time())))
     for name in ('index','europa','nachrichten'):
         html=(root/'app'/(name+'.html')).read_text()
+        html,marker,tools=html.partition('<!-- tools:begin -->')
         start=html.index(' async function check(){',html.index('<dialog id="releaseInfo"'))
         end=html.index('})()',start)
         html=html[:start]+""" async function check(){
@@ -157,7 +158,7 @@ def build():
             html=html.replace('else{render();refresh();setInterval(refresh,30000)', 'else{window.refreshTTN=()=>refresh(true);render();refresh();setInterval(refresh,30000)')
         if name=='nachrichten':
             html=html.replace('draw();refresh();setInterval(refresh,60000)',"window.refreshTTN=async()=>{await refresh();return $('warning').textContent.startsWith('Abruf fehl')?'Abruf fehlgeschlagen':'Nachrichtenstand geprüft'};draw();refresh();setInterval(refresh,60000)")
-        (site/(name+'.html')).write_text(html)
+        (site/(name+'.html')).write_text(html+marker+tools)
 
 if __name__=='__main__':
     if '--offline' not in sys.argv:

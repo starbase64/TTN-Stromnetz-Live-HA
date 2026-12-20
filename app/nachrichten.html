@@ -135,7 +135,7 @@ body.wx #wdetail #forecast{flex:1 0 auto}
 }
 </style>
 <!-- theme:end -->
-<main><header><h1><svg viewBox="0 0 46 32"><path d="M1 17H10L16 5L23 28L30 1L36 17H45" stroke="var(--accent)" stroke-width="3.5" stroke-linejoin="round" fill="none"/></svg>Stromnetz <small style="font-size:.53em">4.9</small></h1><nav><button onclick="de()">DE</button><button onclick="location.replace('europa.html')">Europa</button><button class="on">Nachrichten</button><button id="weatherButton" onclick="location.replace('europa.html?view=wetter#wetter')">Wetter</button></nav><span id="status">Stündlicher Abruf</span><div class="webActions"><button type="button" id="themeSwitch" aria-label="Design wechseln"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><g class="dayIcon"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><path class="nightIcon" d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z"/></svg><span></span></button><button type="button" id="refreshData" title="Daten aktualisieren" aria-label="Daten aktualisieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8.3 8.3 0 1 0-.8 6M20 4v6h-6"/></svg></button></div><button id="saverOpen">Bildschirmschoner</button><button id="releaseState" style="font-size:.77em" title="Update-Status und Quellen">GitHub</button></header>
+<main><header><h1><svg viewBox="0 0 46 32"><path d="M1 17H10L16 5L23 28L30 1L36 17H45" stroke="var(--accent)" stroke-width="3.5" stroke-linejoin="round" fill="none"/></svg>Stromnetz <small style="font-size:.53em">4.10</small></h1><nav><button onclick="de()">DE</button><button onclick="location.replace('europa.html')">Europa</button><button class="on">Nachrichten</button><button id="weatherButton" onclick="location.replace('europa.html?view=wetter#wetter')">Wetter</button></nav><span id="status">Stündlicher Abruf</span><div class="webActions"><button type="button" id="themeSwitch" aria-label="Design wechseln"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><g class="dayIcon"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><path class="nightIcon" d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z"/></svg><span></span></button><button type="button" id="refreshData" title="Daten aktualisieren" aria-label="Daten aktualisieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8.3 8.3 0 1 0-.8 6M20 4v6h-6"/></svg></button></div><button id="saverOpen">Bildschirmschoner</button><button id="releaseState" style="font-size:.77em" title="Update-Status und Quellen">GitHub</button></header>
 <div class="row"><h2>Energie-Nachrichten</h2><input id="q" type="search" aria-label="Meldungen suchen" placeholder="Titel oder Quelle suchen …"></div>
 <div class="tools" id="filters"></div><div id="warning" role="status"></div>
 <section><article><h3>Neueste Meldungen <span id="count"></span></h3><div id="list"><p>Nachrichten werden geladen …</p></div><button hidden id="more">Weitere Meldungen laden</button></article>
@@ -144,21 +144,39 @@ body.wx #wdetail #forecast{flex:1 0 auto}
 <script>
 const $=id=>document.getElementById(id),el=(tag,s)=>{let n=document.createElement(tag);n.textContent=s;return n},fmt=(t,clock=true)=>new Date(t*1000).toLocaleString('de-DE',{timeZone:'Europe/Berlin',day:'2-digit',month:'2-digit',year:'numeric',...(clock?{hour:'2-digit',minute:'2-digit'}:{})})
 function de(){try{localStorage.setItem('stromnetz-region','de')}catch{}location.replace('index.html#de')}
+let english=new Map(),fetching=false,lastEnglish=0
+function headline(x){return document.documentElement.lang==='en'?(english.get(x.title)||x.title):x.title}
+async function loadEnglish(){
+ if(!data||document.documentElement.lang!=='en'||fetching||Date.now()-lastEnglish<60000||data.items.every(x=>english.has(x.title)))return
+ fetching=true;lastEnglish=Date.now()
+ try{
+  const r=await fetch('https://starbase64.github.io/TTN-Stromnetz-Live-HA/headlines-en.json',{cache:'no-cache',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(18000)})
+  if(!r.ok)throw Error()
+  const entries=await r.json()
+  english=new Map(entries.filter(pair=>Array.isArray(pair)&&pair.every(v=>typeof v==='string')))
+  if(document.documentElement.lang==='en')draw()
+ }catch{}finally{fetching=false}
+}
+window.addEventListener('ttnlanguage',()=>{draw();loadEnglish()})
 let data,category='Alle',limit=15,buttons=[]
 for(let name of ['Alle','Steckersolar','Photovoltaik','Stromnetz','Recht & Politik','Speicher','Strommarkt','Energiewende','Behörden']){
- let b=el('button',name);buttons.push(b);$('filters').append(b);b.onclick=()=>{category=name;limit=15;draw()}}
+ let b=el('button',name);b.dataset.category=name;buttons.push(b);$('filters').append(b);b.onclick=()=>{category=name;limit=15;draw()}}
 function item(x,compact=false){
  let a=document.createElement('a'),m=el('div','');m.className='meta'
  let url=new URL(x.url);if(url.protocol!=='https:')return el('span','')
  a.href=url.href;a.target='_blank';a.rel='noopener noreferrer';a.title='Originalbeitrag öffnen · '+url.hostname
  m.append(el('span',data.sources[x.k].name),el('time',fmt(x.t,!['press','gb'].includes(x.k))))
  if(!compact)m.append(el('i',x.tags.includes(category)?category:x.tags[0]))
- a.append(m,el('b',x.title));return a
+ const title=el('b',headline(x))
+ title.setAttribute('data-original','')
+ title.lang=title.textContent===x.title?'de':'en'
+ if(document.documentElement.lang==='en')title.title=english.has(x.title)?'Machine translation · '+x.title:'Original headline · translation unavailable'
+ a.append(m,title);return a
 }
 function draw(){
- buttons.forEach(b=>{b.classList.toggle('on',b.textContent===category);b.setAttribute('aria-pressed',String(b.textContent===category))})
+ buttons.forEach(b=>{b.classList.toggle('on',b.dataset.category===category);b.setAttribute('aria-pressed',String(b.dataset.category===category))})
  if(!data)return
- const q=$('q').value.trim().toLowerCase(),all=data.items.filter(x=>(x.title+' '+data.sources[x.k].name+' '+x.tags.join(' ')).toLowerCase().includes(q))
+ const q=$('q').value.trim().toLowerCase(),all=data.items.filter(x=>(x.title+' '+headline(x)+' '+data.sources[x.k].name+' '+x.tags.join(' ')).toLowerCase().includes(q))
  const hits=all.filter(x=>category==='Alle'||x.tags.includes(category))
  $('count').textContent=hits.length;$('list').replaceChildren(...hits.slice(0,limit).map(x=>item(x)))
  if(!hits.length)$('list').append(el('p','Keine passende Meldung im aktuellen Bestand.'))
@@ -172,8 +190,8 @@ function draw(){
  $('warning').textContent=Date.now()/1000-data.at>4500?'Abruf überfällig · Timer prüfen':Object.values(data.sources).some(s=>!s.ok)?'Einzelne Quellen sind nicht erreichbar. Letzter verfügbarer Stand wird angezeigt.':''
 }
 $('q').oninput=()=>{limit=15;draw()};$('more').onclick=()=>{limit+=15;draw()}
-async function refresh(){try{let r=await fetch('../nachrichten.json',{cache:'no-store',signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error();let d=await r.json();if(data?.at!==d.at){data=d;draw()}else if(Date.now()/1000-d.at>4500)draw();else if($('warning').textContent.startsWith('Abruf fehl'))draw()}catch{$('warning').textContent='Abruf fehlgeschlagen oder erster Abruf läuft noch. Nächste Prüfung in einer Minute.';return 'Abruf fehlgeschlagen'}}
-draw();refresh();setInterval(refresh,60000)
+async function refresh(){try{let r=await fetch('../nachrichten.json',{cache:'no-store',signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error();let d=await r.json();if(data?.at!==d.at){data=d;draw();loadEnglish()}else if(Date.now()/1000-d.at>4500)draw();else if($('warning').textContent.startsWith('Abruf fehl'))draw()}catch{$('warning').textContent='Abruf fehlgeschlagen oder erster Abruf läuft noch. Nächste Prüfung in einer Minute.';return 'Abruf fehlgeschlagen'}}
+draw();refresh();setInterval(refresh,60000);setInterval(loadEnglish,300000)
 </script><style>
 #saverOpen{font-size:.8em;margin-left:.4em;white-space:nowrap}#saverDialog{max-width:min(92vw,480px);padding:22px;border-radius:16px;background:var(--panel);color:var(--ink);border:1px solid var(--edge);line-height:1.55}#saverDialog:not([open]){display:none!important}#saverDialog a{color:var(--accent)}#saverDialog button{margin:4px}#startSaver{background:var(--accent);color:#0b1520;font-weight:bold}
 html.saving,html.saving *{cursor:none!important}html.saving #saverOpen,html.saving #releaseState{display:none}body{overflow-x:clip}main{transition:translate .65s ease-in-out}
@@ -296,6 +314,572 @@ html.saving .webActions{display:none!important}
   }catch{msg.textContent='Abruf fehlgeschlagen · bisherige Daten bleiben erhalten'}
   finally{button.disabled=false;timer=setTimeout(()=>msg.textContent='',4000)}
  }
+})()
+</script>
+<style>
+#languageSwitch{display:inline-flex;align-items:center;font-size:.8em;padding:2px;gap:2px;flex-shrink:0;background:var(--panel);border:1px solid var(--edge);border-radius:8px;cursor:pointer}
+#languageSwitch span{border-radius:5px;padding:.36em .45em;font-weight:600;color:var(--soft)}
+html[lang=de] #languageSwitch span:first-child,html[lang=en] #languageSwitch span:last-child{background:var(--accent);color:var(--base)}
+html.saving #languageSwitch{display:none}
+@media(max-width:520px){header #languageSwitch{order:3}body header #saverOpen{margin-left:0}}
+@media(min-width:961px) and (max-width:1530px){header #ticker,header #date{display:none}}
+@media(min-width:961px) and (max-width:1210px){header #stamp,header #status{display:none}}
+</style>
+<script>
+;(()=>{
+ const key='ttn-language',root=document.documentElement
+ const switcher=document.createElement('button')
+ switcher.id='languageSwitch'
+ switcher.type='button'
+ switcher.innerHTML='<span lang="de">DE</span><span lang="en">EN</span>'
+ document.getElementById('releaseState').before(switcher)
+ const dictionary={
+ "% der Last": "% of demand",
+ "13.12.2026. Angegeben ist die Nennleistung, unabhängig vom laufenden Betrieb.": "13.12.2026. Specified is the rated power, regardless of ongoing operation.",
+ "16 Bundesländer": "16 federal states",
+ "24 Stunden": "24 hours",
+ "28 ausgewählte Länder.": "28 selected countries.",
+ "28 ausgewählte Länder. Jeweils jüngste Meldung der letzten 8 Stunden, Berliner Zeit. Unterschiede der Messzeiten und Abdeckung erlauben keine direkte Bilanz aus Last und Erzeugung. Grau bedeutet fehlende Daten. Einzelne fehlende Energiearten gehen mit 0 in die Summe ein.": "28 selected countries. Recent reporting of the last 8 hours, Berlin time. Differences in measurement times and coverage do not allow for a direct balance of load and generation. Gray means missing data. Individual missing types of energy are included with 0 in the sum.",
+ "Abruf fehl": "Fetch failed",
+ "Abruf fehlgeschlagen": "Could not retrieve data",
+ "Abruf fehlgeschlagen oder erster Abruf läuft noch. Nächste Prüfung in einer Minute.": "Check-up failed or first check-up is still ongoing. Next check-up in a minute.",
+ "Abruf ungefähr minütlich": "Approximately by the minute",
+ "Abruf überfällig": "Retrieval past due",
+ "Abweichung": "Deviation",
+ "Aktualisieren": "Refresh",
+ "Aktualisierung ausstehend": "Update pending",
+ "Aktuell": "Up to date",
+ "Aktuelles Wetter wird geladen …": "Current weather is loaded ...",
+ "Alle": "All",
+ "Alle 8 Sekunden um bis zu 3 Pixel verschieben": "Shift up to 3 pixels every 8 seconds",
+ "Anlagen": "Facilities",
+ "Anleitung": "Instructions",
+ "Ansicht": "View",
+ "Ansichten wechseln": "Rotate views",
+ "Anteil": "Share",
+ "Anteil Erneuerbarer an Erzeugung und Last": "Renewables as a share of generation and demand",
+ "Anteil an Erzeugung": "Share of generation",
+ "Anteil an der Erzeugung": "Share of generation",
+ "April": "April",
+ "Athen": "Athens",
+ "Auf die Karte klicken, um einen Wetterpunkt zu wählen.": "Click on the map to select a weather point.",
+ "August": "August",
+ "Aus": "Off",
+ "Ausfall": "Unavailable",
+ "Ausgeschaltet": "Off",
+ "Auswahl": "Selection",
+ "Auswahl, Namen gekürzt, Lage teils angenähert": "Selection, name shortened, location partly approximated",
+ "Automatisch": "Automatic",
+ "Automatisch bei Inaktivität": "Start when idle",
+ "Automatisch übersetzt": "Machine translated",
+ "Automatische Updates pausiert": "Automatic updates paused",
+ "Balkonkraftwerke": "Balcony solar",
+ "Batterien": "Batteries",
+ "Batteriespeicher": "Battery storage",
+ "Bayern": "Bavaria",
+ "Bedeckt": "Overcast",
+ "Behörden": "Public authorities",
+ "Belgien": "Belgium",
+ "Belgrad": "Belgrade",
+ "Bereit": "Ready",
+ "Berliner Zeit": "Berlin time",
+ "Beschriftungen in °C": "Labels in °C",
+ "Bestand nach Technik": "Capacity by technology",
+ "Betroffene Länder": "Countries concerned",
+ "Bewölkung": "Cloud cover",
+ "Bilanz in GW": "Balance in GW",
+ "Bildschirmschoner": "Screensaver",
+ "Biomasse": "Biomass",
+ "Bitte die Warnungen direkt auf www.dwd.de prüfen.": "Please check the warnings directly on www.dwd.de.",
+ "Braunkohle": "Lignite",
+ "Bruttoleistung in Betrieb, keine aktuelle Einspeisung. Stand": "Gross operating output, no current feed-in",
+ "Brüssel": "Brussels",
+ "Bukarest": "Bucharest",
+ "Bundesland wählen oder nach einem Ort suchen.": "Choose the federal state or search for a place.",
+ "Bundesländer": "Federal states",
+ "Börsenpreis": "Spot price",
+ "CC BY 4.0 soweit ausgewiesen. Karte vereinfacht nach Natural Earth.": "CC BY 4.0 as shown. Map simplified to Natural Earth.",
+ "Darunter Einwohner je Gebiet": "Population of each area below",
+ "Daten": "Data",
+ "Daten & Hinweise ⓘ": "Data & notes ⓘ",
+ "Daten & Methodik": "Data & methodology",
+ "Daten aktualisieren": "Refresh data",
+ "Daten fehlen": "No data",
+ "Daten werden aktualisiert …": "Refreshing data …",
+ "Daten werden geladen …": "Loading data …",
+ "Daten werden geprüft …": "Checking data …",
+ "Datenabruf prüfen": "Checking data retrieval",
+ "Datenquelle pausiert": "Data source paused",
+ "Datenquellen": "Data sources",
+ "Datenstand": "Data as of",
+ "Datenstand geprüft": "Data checked",
+ "Datenstand und Quellen": "Data status and sources",
+ "Datum": "Date",
+ "Day-Ahead": "Day-ahead",
+ "Design wechseln": "Switch theme",
+ "Deutschland": "Germany",
+ "Dezember": "December",
+ "Di": "Tue",
+ "Die Themen werden automatisch zugeordnet. Ein Entwurf oder eine Konsultation ist noch kein geltendes Recht.": "Topics are assigned automatically. Drafts and consultations are not enacted law.",
+ "Diese Ansicht im Vollbild anzeigen. Zum Beenden Maus bewegen, tippen oder eine Taste drücken.": "Show this view in the full screen. Move, tap, or press a button to finish.",
+ "Direktabruf läuft …": "Fetching live data …",
+ "Do": "Thu",
+ "Dänemark": "Denmark",
+ "Ein Bundesland wählen. Die Karte zeigt die Landeshauptstädte mit Temperatur und Einwohnerzahl des Bundeslandes.": "Select a state. Each label shows its capital, local temperature and state population.",
+ "Ein Bundesland wählen. Die Karte zeigt die Landeshauptstädte mit Temperatur.": "Choose a federal state. The map shows the state capitals with temperature.",
+ "Einheiten": "Units",
+ "Einstellungen": "Settings",
+ "Einwohner": "Residents",
+ "Einwohner je Gebiet": "Population per area",
+ "Einwohner je Land": "National population",
+ "Einwohnerzahl": "Population",
+ "Einzelne Quellen sind nicht erreichbar. Letzter verfügbarer Stand wird angezeigt.": "Some feeds are unavailable. Showing the latest available headlines.",
+ "Energie": "Energy",
+ "Energie-Nachrichten": "Energy news",
+ "Energiewende": "Energy transition",
+ "Erdgas": "Natural gas",
+ "Erneuerbar": "Renewable",
+ "Erneuerbare": "Renewables",
+ "Erneuerbare Energien": "Renewable energy",
+ "Erneuerbare in % der Last": "Renewables as % of demand",
+ "Erste Meldungen werden geladen …": "Loading first readings …",
+ "Erste Prüfung steht aus": "Initial check pending",
+ "Erweiterung herunterladen": "Download extension",
+ "Erzeuger": "Producers",
+ "Erzeugung": "Generation",
+ "Erzeugung / Last": "Generation / demand",
+ "Erzeugung gruppiert und in GW umgerechnet. Gas enthält auch Kokereigas. Sonstige umfasst u. a. Pumpspeicher, Abfall und Öl. Wind und Solar zeigen Einzelwerte der letzten bis zu 24 Stunden.": "Production grouped and converted to GW. Gas also contains coke oven gas. Others include pumped storage, waste and oil. Wind and solar show individual values of the last up to 24 hours.",
+ "Erzeugung und Verbrauch": "Generation and demand",
+ "Erzeugung − Last": "Generation − demand",
+ "Erzeugungsleistung": "Generating capacity",
+ "Europa": "Europe",
+ "Europadaten nicht verfügbar": "European data not available",
+ "Europadaten werden schrittweise ergänzt": "European data is gradually being supplemented",
+ "Europakarte": "Map of Europe",
+ "Europäischer Teil": "European part",
+ "Februar": "February",
+ "Fehlend / älter": "Missing/older",
+ "Fehler": "Error",
+ "Fr": "Fri",
+ "Frankreich": "France",
+ "Freiflächen-PV": "Ground-mounted PV",
+ "Frequenz": "Frequency",
+ "Füllstand je Standort": "Fill level by site",
+ "Füllstand und Arbeitsgas": "Level and working gas",
+ "Füllstände": "Fill levels",
+ "Für Ortswetter Land anklicken.": "Click a country for local weather.",
+ "Für diesen Ort fehlen noch Daten. Der erste Abruf erfolgt in Gruppen.": "Data for this location is still missing. The first retrieval takes place in groups.",
+ "GW erzeugt": "GW generated",
+ "Ganze Karte": "Reset view",
+ "Gas": "Gas",
+ "Gasspeicher": "Gas storage",
+ "Gebiet konnte nicht geladen werden. Bitte erneut versuchen.": "Area could not be loaded. Please try again.",
+ "Gebäude- und sonstige PV": "Rooftop and other PV",
+ "Gefühlt": "Feels like",
+ "Gemeinde": "Municipality",
+ "Gemeindefreies Gebiet": "Unincorporated area",
+ "Gesamt": "Total",
+ "Gesamte Ansicht": "Full view",
+ "Gewerbe, Handel, Dienste": "Commerce and services",
+ "Gewitter": "Thunderstorm",
+ "Gilt auch für die normale Ansicht in diesem Browser.": "Also applies to the normal view in this browser.",
+ "Globalstrahlung": "Solar irradiance",
+ "Globalstrahlung¹": "Solar irradiance¹",
+ "Grenzen": "Borders",
+ "Grenzen vereinfacht": "Simplified boundaries",
+ "Großbritannien": "United Kingdom",
+ "Grundidee": "Original concept",
+ "Größter Erzeuger": "Largest producer",
+ "Handel": "Trade",
+ "Handelssaldo": "Trading balance",
+ "Hauptstadt": "Capital",
+ "Hauptstädte": "Capital cities",
+ "Haushalte": "Households",
+ "Haushaltsstrom": "Household electricity",
+ "Hessen": "Hesse",
+ "Hinweise": "Notes",
+ "Hoch": "High",
+ "Hochrechnung": "Estimate",
+ "Hohe Last": "High demand",
+ "Höchste Last": "Peak demand",
+ "Höchste Stufe": "Highest step",
+ "Höchster Anteil": "Highest share",
+ "In Betrieb seit": "In operation since",
+ "Industrie": "Industry",
+ "Installiert": "Installed",
+ "Installierte Leistung": "Installed capacity",
+ "Januar": "January",
+ "Juli": "July",
+ "Juni": "June",
+ "Karte: Natural Earth": "Map: Natural Earth",
+ "Kartenausschnitt zurücksetzen": "Reset zoom",
+ "Kartenebene": "Map layer",
+ "Kartenebenen": "Map layers",
+ "Kartenpunkt": "Map point",
+ "Kein aktueller Modellwert für Deutschland": "No current model value for Germany",
+ "Kein aktueller Warnstand": "No current warning status",
+ "Kein lokaler Treffer": "No local hits",
+ "Keine Aktualisierung": "No update",
+ "Keine Daten": "No data",
+ "Keine Daten verfügbar.": "No data available.",
+ "Keine Messwerte": "No measured values",
+ "Keine Standorte": "No locations",
+ "Keine aktiven Meldungen im Datenstand.": "No active reports in the data status.",
+ "Keine aktuelle Messung": "No current measurement",
+ "Keine aktuellen Modellwerte für diesen Punkt.": "No current model values for this point.",
+ "Keine aktuellen Werte": "No current values",
+ "Keine eindeutig zugeordneten Einheiten.": "No unambiguously assigned units.",
+ "Keine passende Meldung im aktuellen Bestand.": "No matching headlines.",
+ "Keine passenden Meldungen.": "No matching headlines.",
+ "Keine zugeordneten Standorte mit veröffentlichten Koordinaten.": "No assigned locations with published coordinates.",
+ "Kernkraft": "Nuclear",
+ "Klar": "Clear",
+ "Kohle": "Coal",
+ "Kohle, Gas & Last": "Coal, gas & demand",
+ "Kontinentaleuropa": "Continental Europe",
+ "Kopenhagen": "Copenhagen",
+ "Kreis": "District",
+ "Kreise und kreisfreie Städte": "Districts and independent cities",
+ "Kreisfreie Stadt": "Independent city",
+ "Kreisstadt": "District capital",
+ "Kyjiw": "Kyiv",
+ "Lade nach …": "Loading more …",
+ "Laden fehlgeschlagen": "Loading failed",
+ "Land": "Country",
+ "Land anklicken für Ortswetter": "Click a country for local weather",
+ "Land für Details wählen": "Select a country for details",
+ "Landeshauptstädte": "State capitals",
+ "Landkreis": "District",
+ "Last": "Demand",
+ "Letzter Abruf": "Last updated",
+ "Letzter Erfolg": "Last successful update",
+ "Letzter Seitenaufbau": "Last build",
+ "Letzter Stand": "Latest status",
+ "Letzter verfügbarer Stand": "Latest available data",
+ "Lissabon": "Lisbon",
+ "Lokaler Update-Status nicht erreichbar.": "Local update status unavailable.",
+ "Luftfeuchte": "Humidity",
+ "Luxemburg": "Luxembourg",
+ "Länder": "Countries",
+ "Länder werden schrittweise geladen": "Countries are gradually loaded",
+ "Länderdaten werden gesammelt": "Country data is collected",
+ "Ländern": "countries",
+ "Mai": "May",
+ "Max.": "Max.",
+ "Mecklenburg-Vorpommern": "Mecklenburg-Vorpommer",
+ "Meldung": "Headline",
+ "Meldungen": "Headlines",
+ "Meldungen suchen": "Search news",
+ "Messung": "Reading",
+ "Messung DE": "Measurement DE",
+ "Messung aus Deutschland": "Measurement from Germany",
+ "Methodik": "Methodology",
+ "Mi": "Wed",
+ "Min.": "Min.",
+ "Minuten": "minutes",
+ "Mo": "Mon",
+ "Modell": "Model",
+ "Modellraster, keine Hausmessung": "Gridded model data, not a local measurement",
+ "Modellwert": "Model estimate",
+ "Modellwerte": "Model estimates",
+ "Modellwetter": "Modelled weather",
+ "Modellwetter wird geladen …": "Loading weather data …",
+ "Momentaufnahme beim Seitenaufbau": "Instantaneous snapshot of the side structure",
+ "Moskau": "Moscow",
+ "März": "March",
+ "Nach Erzeugung sortiert": "Sorted by generation",
+ "Nachrichten": "News",
+ "Nachrichten werden geladen …": "Loading news …",
+ "Nachrichtenstand geprüft": "News checked",
+ "Nacht": "Night",
+ "Nebel": "Fog",
+ "Nennleistung": "Rated power output",
+ "Netz": "Grid",
+ "Netz / Speicher": "Grid / storage",
+ "Netzfrequenz": "Grid frequency",
+ "Netzlast": "Grid load",
+ "Neu laden": "Reload",
+ "Neueste Meldungen": "Latest headlines",
+ "Niederlande": "Netherlands",
+ "Niedersachsen": "Lower Saxony",
+ "Niederschlag": "Precipitation",
+ "Niederschlagswahrscheinlichkeit": "Chance of precipitation",
+ "Niedrig": "Low",
+ "Noch kein erfolgreicher Abruf": "Not yet a successful call",
+ "Nordrhein-Westfalen": "North Rhine-Westphalia",
+ "Norwegen": "Norway",
+ "November": "November",
+ "Nächste 24 Stunden": "Next 24 hours",
+ "Obsidian aktiv": "Obsidian active",
+ "Oktober": "October",
+ "Onlinesuche nicht verfügbar": "Online search not available",
+ "Originalbeitrag öffnen": "Open original article",
+ "Ort in": "Place in",
+ "Ort oder Kreis suchen": "Search place or district",
+ "Ort, Kreis oder Schlüssel suchen": "Search place, district or code",
+ "Orte": "Places",
+ "Orte aus": "Locations from",
+ "Pearl aktiv": "Pearl active",
+ "Photovoltaik": "Photovoltaics",
+ "Photovoltaik gesamt": "Total PV",
+ "Physikalisch": "Physical",
+ "Physikalischer Saldo": "Physical balance",
+ "Polen": "Poland",
+ "Prag": "Prague",
+ "Preis": "Price",
+ "Preiszone": "Bidding zone",
+ "Prognose": "Forecast",
+ "Prüfung überfällig": "Check overdue",
+ "Pumpspeicher": "Pumped storage",
+ "Quellen": "Sources",
+ "Quellen & Abrufstatus": "Sources & feed status",
+ "Quellen & Hinweise ⓘ": "Sources & notes ⓘ",
+ "Quellen und Updates": "Sources and updates",
+ "Quellen und Updates ↗": "Sources and updates ↗",
+ "Recht & Politik": "Law & policy",
+ "Referenzpunkt": "Reference point",
+ "Regelzonen": "Control zones",
+ "Regen": "Rain",
+ "Regen oder Schnee": "Rain or snow",
+ "Region anklicken oder einen Ort suchen.": "Click on the region or search for a place.",
+ "Regionaldaten": "Regional data",
+ "Regionaldaten werden geladen …": "Regional data are loaded ...",
+ "Regionale Karte": "Regional map",
+ "Regionale Preisorientierung 2026 nach stromnetz-live.de/strompreis-heute": "Regional price orientation 2026 according to stromnetz-live.de/strompreis-heute",
+ "Regionen": "Regions",
+ "Regionen werden geladen …": "Regions are loaded ...",
+ "Retry-After": "Retry-after",
+ "Rheinland-Pfalz": "Rhineland-Palatinate",
+ "Rom": "Rome",
+ "Sa": "Sat",
+ "Sachsen": "Saxony",
+ "Sachsen-Anhalt": "Saxony-Anhalt",
+ "Saldo": "Balance",
+ "Schematisch": "Schematic",
+ "Schließen": "Close",
+ "Schnee": "Snow",
+ "Schweden": "Sweden",
+ "Schweiz": "Switzerland",
+ "Sekunden": "seconds",
+ "September": "September",
+ "So": "Sun",
+ "Solaranteil": "Solar share",
+ "Solarenergie": "Solar energy",
+ "Sollwert 50 Hz": "Target 50 Hz",
+ "Sonnig": "Sunny",
+ "Sonstige": "Other",
+ "Sonstige Erzeugung": "Other generation",
+ "Sonstige Verbrennung": "Other combustion",
+ "Speicher": "Storage",
+ "Spitze zusammen": "Combined peak",
+ "Stadt": "City",
+ "Stand": "As of",
+ "Stand prüfen": "Check status",
+ "Standorte": "Sites",
+ "Standorte ab 1 MW": "Sites from 1 MW",
+ "Standorte nach eigenem Gastag": "Locations by own gas day",
+ "Standorte ›": "Sites ›",
+ "Steckersolar": "Plug-in solar",
+ "Steinkohle": "Hard coal",
+ "Strom": "Electricity",
+ "Stromflüsse": "Power flows",
+ "Stromhandel": "Electricity trading",
+ "Strommarkt": "Electricity market",
+ "Strommix": "Power mix",
+ "Strommix Europa": "European power mix",
+ "Strommix je Land": "Power mix by country",
+ "Stromnetz": "Power grid",
+ "Stromnetz DE": "Power grid DE",
+ "Stromnetz Europa": "European power grid",
+ "Stromnetz und Speicher": "Power grid and storage",
+ "Stromnetz-Bildschirmschoner": "Grid screensaver",
+ "Strompreis": "Electricity price",
+ "Stromverbrauch 2024": "Electricity use in 2024",
+ "Stunde": "hour",
+ "Stunden": "hours",
+ "Städte und Gemeinden": "Cities and municipalities",
+ "Stärkste gemeldete Verbindungen": "Largest reported flows",
+ "Stündlicher Abruf": "Hourly updates",
+ "Stündlicher Nachrichtenabruf. Bei Ausfällen bleiben frühere Meldungen sichtbar. Jeder Titel führt zum Originalbeitrag.": "Feeds refresh hourly. Earlier headlines remain available during outages. Click a headline to open the original article.",
+ "TTN Stromnetz Live": "TTN Stromnetz Live",
+ "Tag": "Day",
+ "Teils bewölkt": "Partly cloudy",
+ "Temperatur": "Temperature",
+ "Temperatur in °C": "Temperature in °C",
+ "Temperatur nicht verfügbar": "Temperature not available",
+ "Thüringen": "Thuringia",
+ "Tiefster Preis um": "Lowest price at",
+ "Timer prüfen": "Check timer",
+ "Titel oder Quelle suchen …": "Search headlines or sources …",
+ "Tschechien": "Czechia",
+ "Turbinen": "Turbines",
+ "Uhr": "",
+ "Uhrzeit": "Time",
+ "Uhrzeiten in Berliner Zeit": "Times in Berlin time",
+ "Unvollständig": "Incomplete",
+ "Unvollständige Wetterdaten": "Incomplete weather data",
+ "Update fehlgeschlagen, bisherige Version bleibt aktiv": "Update failed, previous version remains active",
+ "Update prüfen": "Check for updates",
+ "Update-Status und Quellen": "Update status and sources",
+ "User-Agent": "User agent",
+ "Veraltet": "Out of date",
+ "Verbrauch": "Demand",
+ "Verbrauch und Erzeugung": "Demand and generation",
+ "Verbrauchswerte gerundet": "Consumption figures rounded",
+ "Vereinfachte Regionen": "Simplified regions",
+ "Vergrößern": "Zoom in",
+ "Verkleinern": "Zoom out",
+ "Verwaltungssitze": "Administrative centres",
+ "Verwaltungssitze nach Wikidata und GeoNames, soweit zugeordnet": "Administrative centres from Wikidata and GeoNames, where available",
+ "Verwaltungssitze und Ortslagen": "Administrative seats and places",
+ "Vollbild": "Fullscreen",
+ "Vollbild blockiert. Die Seite direkt im Browser öffnen und erneut starten.": "Full screen blocked. Open and restart the page directly in the browser.",
+ "Vollbild starten": "Start fullscreen",
+ "Vorhersage fehlt": "Prediction is missing",
+ "W/m² (letzte volle Stunde)": "W/m² (last full hour)",
+ "Wahrscheinlichkeit je Stunde": "Hourly probability",
+ "Waldeck I und II": "Waldeck I and II",
+ "Warnmeldungen": "Warnings",
+ "Warschau": "Warsaw",
+ "Warte auf Europa-Daten": "Waiting for European data",
+ "Wasser": "Hydro",
+ "Wasserkraft": "Hydropower",
+ "Webversion": "Web version",
+ "Weiter": "Next",
+ "Weitere Meldungen laden": "Load more headlines",
+ "Weitere Orte suchen oder einen Kartenpunkt wählen.": "Search for another place or select a point on the map.",
+ "Weitere Speicher": "Other storage",
+ "Weltbank": "World Bank",
+ "Werte": "Values",
+ "Wetter": "Weather",
+ "Wetter gerade nicht verfügbar. Neuer Versuch automatisch.": "Weather unavailable. Retrying automatically.",
+ "Wetter in Europa": "Weather in Europe",
+ "Wetter und Ortssuche über": "Weather and place search via",
+ "Wetterabruf fehlgeschlagen": "Weather update failed",
+ "Wetterabruf läuft …": "Loading weather …",
+ "Wetterabruf unvollständig": "Incomplete weather data",
+ "Wetterdaten": "Weather data",
+ "Wetterdaten noch nicht aktuell": "Weather data not yet current",
+ "Wetterdaten älter als zwei Stunden.": "weather data older than two hours.",
+ "Wetterkarte": "Weather map",
+ "Wetterpunkt": "Weather point",
+ "Wetterstand": "Weather update",
+ "Wetterstand geprüft": "Weather data checked",
+ "Wien": "Vienna",
+ "Wind & Solar": "Wind & solar",
+ "Wind an Land": "Onshore wind",
+ "Wind auf See": "Offshore wind",
+ "Windanteil": "Wind share",
+ "Windkraft": "Wind power",
+ "Wolken": "Clouds",
+ "Zum Entzerren hineinzoomen": "Zoom in to separate labels",
+ "Zuordnung nach Bundesland": "Assignment by federal state",
+ "Zurück": "Back",
+ "Zusatzdaten über stromnetz-live.de/api/live und stromnetz-live.de/info": "Additional data about stromnetz-live.de/api/live and stromnetz-live.de/info",
+ "auf": "on",
+ "bekannt": "known",
+ "bisherige Daten bleiben erhalten": "Previous data is preserved",
+ "bitte erneut versuchen.": "Please try again.",
+ "color-mix(in srgb,": "colour mix (in srgb),",
+ "erster Durchlauf ca. 25 min": "first run approximately 25 min",
+ "fehlend": "missing",
+ "gerundet und visualisiert": "Rounded and Visualized",
+ "grau ohne Daten": "Grey without data",
+ "gruppiert und gerundet": "Grouped and rounded",
+ "installierte Leistung": "installed capacity",
+ "je Gebiet": "per area",
+ "nach Gemeindeschlüssel aggregiert, ohne nicht zuordenbare Standorte": "Aggregated by Municipality Key without non-assignable locations",
+ "nach Kapazität": "by capacity",
+ "neuer Versuch automatisch": "Re-attempt automatically",
+ "noopener noreferrer": "Noopener noreferrer",
+ "suchen": "search",
+ "um": "at",
+ "unterschiedliche Stichtage": "reference dates vary",
+ "use strict": "use strictly strict",
+ "veraltet": "out of date",
+ "verfügbar": "available",
+ "von": "of",
+ "vor": "ago",
+ "zu Obsidian (dunkel) wechseln": "switch to Obsidian (dark)",
+ "zu Pearl (hell) wechseln": "switch to Pearl (light)",
+ "© BKG": "© BKG",
+ "¹ Mittel der letzten vollen Stunde": "¹ Average for the last full hour",
+ "Ältester Stand": "Oldest status",
+ "Öffentliche Erzeugung": "Public generation",
+ "Öffentliche Nettoerzeugung, Anteile nach Leistung gewichtet. Speicher zeigen Ausspeisung. Pfeile zeigen physikalische Flüsse nach der neuesten verfügbaren Meldung je Länderpaar. Keine Windwetter-Simulation.": "Public net generation, shares weighted by power. Storage shows off-takes. Arrows show physical flows according to the latest available message per pair of countries. No wind weather simulation.",
+ "Ökostrom": "Renewable energy",
+ "Ökostromprognose": "Renewables forecast",
+ "Österreich": "Austria",
+ "Übersicht": "Overview",
+ "über": "via",
+ "← Export": "← Exports",
+ "→ Export aus DE": "Export from DE",
+ "→ Import nach DE": "Imported to DE"
+}
+ const de=new Intl.DisplayNames('de',{type:'region'}),en=new Intl.DisplayNames('en',{type:'region'})
+ for(const code of 'FR ES IT GB IE PT NL BE AT CH CZ SK PL DK NO SE FI EE LV LT HU RO BG GR SI HR RS LU IS BA ME AL MK UA MD BY TR XK RU AD LI MT'.split(' '))dictionary[de.of(code)]=en.of(code)
+ const keys=Object.keys(dictionary).sort((a,b)=>b.length-a.length)
+ const regex=new RegExp('(?<![\\p{L}])(?:'+keys.map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')(?![\\p{L}])','gu')
+ window.ttnText=s=>root.lang==='en'?s.replace(regex,k=>dictionary[k]):s
+ const memory=new WeakMap()
+ const skip='style,script,noscript,#languageSwitch,[data-original],.meta span,#sources div'
+ function localize(node,field){
+  const value=field?node.getAttribute(field):node.nodeValue
+  if(!value||!value.trim())return
+  const prev=memory.get(node)||{}
+  const original=prev[field]?.rendered===value?prev[field].original:value
+  let rendered=original
+  if(root.lang==='en'){
+   rendered=window.ttnText(original)
+   if(!field&&!node.parentElement.closest('.popLine,.residents,.cityTag'))rendered=rendered.replace(/(\d),(\d+)(?=\s*(?:°|%|Hz|GW|MW|kW|ct|€|km|mm|W\/))/g,'$1.$2')
+   if(!field&&node.parentElement?.matches('.popLine,.residents'))rendered=rendered.replace(/\.(?=\d{3}\b)/g,',')
+  }
+  prev[field]={original,rendered};memory.set(node,prev)
+  if(rendered===value)return
+  if(field)node.setAttribute(field,rendered)
+  else node.nodeValue=rendered
+ }
+ const attrs=['title','aria-label','placeholder','label']
+ function walk(n){
+  if(n.nodeType===3){
+   if(n.parentElement&&!n.parentElement.closest(skip))localize(n,'')
+   return
+  }
+  if(n.nodeType!==1||n.matches('script,style,noscript,[data-original],#languageSwitch'))return
+  if(n.tagName==='OPTION'&&!n.hasAttribute('value'))n.value=n.textContent
+  for(const a of attrs)if(n.hasAttribute(a))localize(n,a)
+  for(const child of n.childNodes)walk(child)
+ }
+ const observer=new MutationObserver(records=>{
+  if(root.lang!=='en')return
+  observer.disconnect()
+  for(const r of records){
+   if(r.type==='childList')r.addedNodes.forEach(walk)
+   else if(r.type==='characterData')walk(r.target)
+   else if(!r.target.closest(skip))localize(r.target,r.attributeName)
+  }
+  observe()
+ })
+ const observe=()=>observer.observe(root,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:attrs})
+ function apply(lang){
+  observer.disconnect()
+  root.lang=lang==='en'?'en':'de'
+  switcher.title=switcher.ariaLabel=root.lang==='de'?'Sprache wechseln · English':'Switch language · Deutsch'
+  switcher.setAttribute('aria-pressed',String(root.lang==='en'))
+  window.dispatchEvent(new Event('ttnlanguage'))
+  walk(document.body)
+  if(document.querySelector('title'))walk(document.querySelector('title'))
+  observe()
+ }
+ switcher.onclick=()=>{
+  const next=root.lang==='en'?'de':'en'
+  try{localStorage.setItem(key,next)}catch{}
+  apply(next)
+ }
+ window.addEventListener('storage',e=>{if(e.key===key)apply(e.newValue)})
+ let choice='de'
+ try{choice=localStorage.getItem(key)||choice}catch{}
+ apply(choice)
 })()
 </script>
 <!-- tools:end -->

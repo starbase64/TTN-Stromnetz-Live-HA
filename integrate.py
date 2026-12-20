@@ -10,7 +10,7 @@ def buttons(html):
     return html[:pos]+'<div class="webActions">'+html[pos:end]+control+'</div>'+html[end:]
 
 def embed(page):
-    s=page.read_text().replace('>4.8</small>','>4.9</small>')
+    s=page.read_text().replace('>4.9</small>','>4.10</small>')
     s=re.sub(r'<!-- tools:begin -->.*?<!-- tools:end -->\n','',s,flags=re.S)
     if 'id="refreshData"' not in s:s=buttons(s)
     if page.stem=='europa':
@@ -24,5 +24,7 @@ def embed(page):
     add='<script>if(!window.refreshTTN)window.refreshTTN=()=>refresh()</script>\n'+(root/'refresh-web.html').read_text()
     if page.stem!='nachrichten':
         seats=(root/'verwaltung.json').read_text().strip() if page.stem=='europa' else '{}'
-        add+=(root/'region.html').read_text().replace('__SEATS__',seats)
+        people=(root/'population.json').read_text().strip() if page.stem=='europa' else '{}'
+        add+=(root/'region.html').read_text().replace('__SEATS__',seats).replace('__POPULATION__',people)
+    add+=(root/'language.html').read_text().replace('__ENGLISH__',(root/'en.json').read_text())
     page.write_text(s.replace('</html>','<!-- tools:begin -->'+add+'<!-- tools:end -->\n</html>'))

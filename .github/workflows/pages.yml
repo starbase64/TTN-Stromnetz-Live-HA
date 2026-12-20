@@ -27,6 +27,28 @@ jobs:
           key: public-grid-v1-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: public-grid-v1-
       - run: python3 -u pages.py
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/cache@v4
+        with:
+          path: .translation
+          key: de-en-1-3-v1
+      - name: Translate public headlines on the runner
+        id: translation
+        continue-on-error: true
+        run: |
+          set -eu
+          if [ ! -f .translation/translate-de_en-1_3/model/model.bin ]; then
+            curl -fsSL --retry 2 --max-time 80 https://argos-net.com/v1/translate-de_en-1_3.argosmodel -o /tmp/de-en.zip
+            echo "becc2b0011f8249fcb89be9ecb75ba0d876b1fab93c28ee6ff0420936897d637  /tmp/de-en.zip" | sha256sum -c
+            unzip -oq /tmp/de-en.zip -d .translation
+          fi
+          python3 -m pip install --quiet ctranslate2==4.9.4 sentencepiece==0.2.3
+          python3 translate_news.py .translation/translate-de_en-1_3
+      - name: Reuse cached translations if the model is unavailable
+        if: steps.translation.outcome == 'failure'
+        run: python3 translate_news.py
       - uses: actions/checkout@v4
         with:
           ref: regional-data
