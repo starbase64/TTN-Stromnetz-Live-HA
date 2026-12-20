@@ -1,0 +1,26 @@
+name: Publish Stromnetz HA v4.7.0
+on:
+  push:
+    branches: [publish-regions-v4.7.0]
+    paths: ['.github/workflows/publish-regions-v4.7.0.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m unittest test_update
+          python3 prepare.py v4.7.0
+          git diff --exit-code --stat -- app
+          echo 'd7b689682a752f3b45a1b843720409216a6590b4fb12b5b4baf8e7395e0bbe1d  app/manifest.json' | sha256sum -c
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo 'Strom und Wetter für alle 16 Bundesländer, Kreise und Gemeinden. Ortssuche, Zoom am Mauszeiger, Verschieben und Zoomtasten. Aktualisieren neben der Designauswahl liest die Daten der aktiven Rubrik neu. Die Regionalkarten benötigen Internetzugang zu GitHub Pages, für Wetter auch zu Open-Meteo. Installierte Leistung laut Marktstammdatenregister, lokale Messwerte nur nach Verfügbarkeit.' > /tmp/notes
+          echo >> /tmp/notes
+          echo "Manifest-SHA256: $(sha256sum app/manifest.json | cut -d' ' -f1)" >> /tmp/notes
+          gh release create v4.7.0 --title 'TTN Stromnetz Live HA 4.7.0' --target d195eac0d5eeb9968f5405bffb7708a9a21742b4 --latest -F /tmp/notes
