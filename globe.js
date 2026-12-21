@@ -541,7 +541,7 @@
   const gauge=()=>['W','Q','WT'].includes(key)
   const soil=()=>key==='gws'||key==='rtzsm'
   // Country centres denote exchanges, not the physical routing of cables.
-  const nodes={qld:[148,-23],nsw:[147,-32],vic:[144,-37],sa1:[137,-33],tas:[147,-42],de:[10,51],fr:[2,46],es:[-4,40],it:[12,43],uk:[-2,53],ie:[-8,53],pt:[-8,39],nl:[5,52],be:[4.5,50.7],at:[14,47.5],ch:[8,47],cz:[15.5,50],sk:[19,49],pl:[19,52],dk:[10,56],no:[9,61],se:[16,61],fi:[26,63],ee:[25,59],lv:[25,57],lt:[24,55],hu:[19,47],ro:[25,46],bg:[25,43],gr:[22,39],si:[14.8,46],hr:[16,45],rs:[21,44],ma:[-6,33],ua:[31,49],tr:[35,39],ba:[18,44],me:[19,42.7],mk:[22,41.6],al:[20,41],md:[28,47],lu:[6,49.8]}
+  const nodes={qld:[148,-23],nsw:[147,-32],vic:[144,-37],sa1:[137,-33],tas:[147,-42],de:[10,51],fr:[2,46],es:[-4,40],it:[12,43],uk:[-2,53],ie:[-8,53],pt:[-8,39],nl:[5,52],be:[4.5,50.7],at:[14,47.5],ch:[8,47],cz:[15.5,50],sk:[19,49],pl:[19,52],dk:[10,56],no:[9,61],se:[16,61],fi:[26,63],ee:[25,59],lv:[25,57],lt:[24,55],hu:[19,47],ro:[25,46],bg:[25,43],gr:[22,39],si:[14.8,46],hr:[16,45],rs:[21,44],ad:[1.52,42.5],ma:[-6,33],ua:[31,49],tr:[35,39],ba:[18,44],me:[19,42.7],mk:[22,41.6],al:[20,41],md:[28,47],lu:[6,49.8]}
   const ocean=()=>['currents','sst','oceanMix'].includes(key)
   const nodeNames={},realm={}
   function region(country,rows){
@@ -575,7 +575,7 @@
   const nativeGrid=location.hostname==='appassets.androidplatform.net'
   const haGrid=!!id('updateStatus')&&/\/v\d+\.\d+\.\d+\//.test(location.pathname)
   const gridCache='ttn-grid-426'
-  const feeds=['Energy-Charts GE','SO UPS','PJM','NYISO','BC Hydro','NS Power','ONS','CAMMESA','IESO','EIA-930','HEPCO','Kyuden','Transpower','Elexon']
+  const feeds=['REE','Energy-Charts GE','SO UPS','PJM','NYISO','BC Hydro','NS Power','ONS','CAMMESA','IESO','EIA-930','HEPCO','Kyuden','Transpower','Elexon']
   function validReport(r){
    if(!Array.isArray(r)||!Number.isFinite(r[0])||r[0]<=0||r[0]>120||!Array.isArray(r[1])||!Array.isArray(r[2]))return
    const fresh=t=>Number.isFinite(t)&&t<=now()&&now()-t<3600*r[0]
@@ -1371,7 +1371,7 @@
   }
   picker.onchange=()=>{pauseSpin();choose(picker.value)}
   sample.onclick=()=>{if(now()-sampleAt>=5){load(true);sample.disabled=true;setTimeout(()=>sample.disabled=false,5000)}}
-  id('refreshData').addEventListener('click',()=>{last='';seaCache=null;savedLayer=null;load()})
+  id('refreshData').addEventListener('click',()=>{last='';seaCache=null;savedLayer=null;gridChecked=0;load()})
   window.addEventListener('ttnlanguage',()=>{language();load()})
   setInterval(()=>{if(!document.hidden&&orbit()&&!dragging)earthUpdate()},5000)
   setInterval(()=>{if(!document.hidden&&(orbit()||gauge()))load(true)},900000)

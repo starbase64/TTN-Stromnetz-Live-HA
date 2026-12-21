@@ -9,7 +9,11 @@ def local_grid():
     except Exception:remote={}
     def one(item):
         name,(fn,ttl,delay)=item
-        if name=='EIA-930':return # Avoid downloading the large archive onto HA.
+        if name=='EIA-930':
+            key=os.getenv('EIA_API_KEY','').strip()
+            if not key:return
+            fn=lambda:eia_api(key)
+            delay=3600
         try:
             last=max(newest(remote.get(name,[0,[],[]])[1:]),newest(db.get(name,[0,[],[]])[1:]))
             if 0<=time.time()-last<max(1800,delay):return

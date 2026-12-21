@@ -46,3 +46,8 @@ class Exchanges(TestCase):
     def test_eastern_missing(self):
         with patch.object(g,'get',return_value='{"Flows":[{"Id":764,"NumValue":null}]}'):
             self.assertEqual(g.eastern()[0],[])
+
+    def test_morocco(self):
+        src=[dict(ts="2026-12-21 16:40",expMar=-91,impMar=0),dict(ts="2026-12-21 16:45",expMar=0,impMar=7)]
+        with patch.object(g,'get',return_value=('null('+json.dumps(dict(valoresHorariosGeneracion=src))+');').encode()),patch.object(g.time,'time',return_value=g.ts('2026-12-21T15:46Z')):
+            self.assertEqual(g.ree()[0],[['es','ma',-7,g.ts('2026-12-21T15:45Z')]])

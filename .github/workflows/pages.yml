@@ -31,7 +31,7 @@ jobs:
           python-version: '3.12'
       - name: Build dashboard and compact weather frames in parallel
         env:
-          EIA_SECRET: ${{ secrets.EIA_API_KEY }}
+          EIA_SECRET: ${{ secrets.EIAAPIKey || secrets.EIA_API_KEY }}
         run: |
           (unset EIA_SECRET; python3 -u pages.py) &
           dashboard=$!

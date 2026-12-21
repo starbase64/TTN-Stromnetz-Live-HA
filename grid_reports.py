@@ -95,6 +95,25 @@ def eia_api(key):
         if any(len(x)>=30 for x in samples.values()):return aggregate(samples)
     raise ValueError('incomplete EIA hours')
 
+def ree():
+    zone=ZoneInfo('Europe/Madrid')
+    day=dt.datetime.now(zone).date()
+    raw=get('https://demanda.ree.es/WSvisionaMovilesPeninsulaRest/resources/demandaGeneracionPeninsula?curva=DEMANDAAU&fecha='+day.isoformat()).decode().strip().rstrip(';')
+    if not raw.startswith('null(') or not raw.endswith(')'):raise ValueError('REE wrapper')
+    latest={}
+    for row in json.loads(raw[5:-1])['valoresHorariosGeneracion']:
+        stamp=row['ts']
+        try:
+            local=dt.datetime.strptime(stamp.replace('A','').replace('B',''),'%Y-%m-%d %H:%M')
+        except ValueError:continue
+        t=int(local.replace(tzinfo=zone,fold=int('B' in stamp)).timestamp())
+        if not 0<=time.time()-t<14400:continue
+        for suffix,other in [('Mar','ma'),('And','ad'),('Por','pt'),('Fra','fr')]:
+            ex,im=row.get('exp'+suffix),row.get('imp'+suffix)
+            if all(isinstance(v,(int,float)) and math.isfinite(v) for v in [ex,im]) and ex<=0<=im and t>latest.get(other,[0])[-1]:
+                latest[other]=['es',other,-ex-im,t]
+    return list(latest.values()),[]
+
 def caucasus():
     end=int(time.time())
     d=json.loads(get(f'https://api.energy-charts.info/v2/cbpf?country=ge&start={end-28800}&end={end}'))
@@ -234,7 +253,7 @@ def pjm():
         except Exception as e:print('PJM',node,type(e).__name__)
     return edges,[]
 
-providers={'Energy-Charts GE':(caucasus,8,1800),'SO UPS':(eastern,6,1800),'PJM':(pjm,4,0),'NYISO':(new_york,4,0),'BC Hydro':(bc,4,0),'NS Power':(nova,4,0),'ONS':(brazil,8,0),'CAMMESA':(argentina,8,0),'IESO':(ontario,8,0),'EIA-930':(usa,120,21600),
+providers={'REE':(ree,4,0),'Energy-Charts GE':(caucasus,8,1800),'SO UPS':(eastern,6,1800),'PJM':(pjm,4,0),'NYISO':(new_york,4,0),'BC Hydro':(bc,4,0),'NS Power':(nova,4,0),'ONS':(brazil,8,0),'CAMMESA':(argentina,8,0),'IESO':(ontario,8,0),'EIA-930':(usa,120,21600),
            'HEPCO':(lambda:japan(False),72,3600),'Kyuden':(lambda:japan(True),72,1800),'Transpower':(nz,8,0),'Elexon':(britain,2,0)}
 
 def newest(data):
