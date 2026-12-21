@@ -1,0 +1,27 @@
+name: Publish Stromnetz HA v4.33.0
+on:
+  push:
+    branches: [publish-weather-v4.33.0]
+    paths: ['.github/workflows/publish-weather-v4.33.0.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m unittest test_update test_manual_update test_grid_reports test_frequency test_data_quality
+          python3 prepare.py v4.33.0
+          git diff --exit-code --stat -- app
+          echo '9360fe6589b90cd877348b721f0df2c6555330c22abdfd0b2a36724bcd13cd38  app/manifest.json' | sha256sum -c
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo 'Größere Weltkarte mit seitlicher Bedienung. Schließen bleibt beim Scrollen im Infobereich oben. Meer zeigt automatisch HYCOM-Strömung, Temperatur und ECMWF-Wellenhöhe.' > /tmp/notes
+          echo >> /tmp/notes
+          echo "Manifest-SHA256: $(sha256sum app/manifest.json | cut -d' ' -f1)" >> /tmp/notes
+          gh release create v4.33.0 --title 'TTN Stromnetz Live HA 4.33.0' --target b90d8f4b53060ba0ef349aacb96cd3619c7968d2 --latest -F /tmp/notes
+
