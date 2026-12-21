@@ -6,11 +6,11 @@ html=Path('app/europa.html').read_text()
 if os.getenv('CHECK_DEPLOYED'):
  for _ in range(40):
   html=urllib.request.urlopen('https://starbase64.github.io/TTN-Stromnetz-Live-HA/europa.html?test='+str(int(time.time())),timeout=15).read().decode()
-  if 'const gpuEarth=' in html:break
+  if 'id="categoryMenu"' in html:break
   time.sleep(15)
 probe="""
  window.inspectQuality=()=>({cx,zoom,gl:gpuEarth.active(),img:texture.get('marble')?.width,lines:zonePaths?.length,
-  data:!!nightImage&&!!atlas.length,base:base.width,ink:ink.width,canvas:gpuEarth.surface.width,W,H,R})
+  data:!!nightImage&&!!atlas.length,base:base.width,baseHeight:base.height,ink:ink.width,canvas:gpuEarth.surface.width,W,H,R})
  window.testView=(z,lon,lat)=>{pauseSpin();zoom=z;cx=lon;cy=lat;camera();earthUpdate()}
  window.bench=async()=>{
   const results=[];spinning=true;clearTimeout(spinTimer)
@@ -43,7 +43,8 @@ with sync_playwright() as pw:
   p.wait_for_function("inspectQuality().lines>0&&inspectQuality().img===4096",timeout=30000)
   q=p.evaluate('inspectQuality()')
   assert q['gl']==gpu and q['ink']>=q['W']
-  assert (q['canvas'] if gpu else q['base'])>=(q['W']*.95 if gpu else 520)
+  if gpu:assert q['canvas']>=q['W']*.95
+  else:assert q['base']*q['baseHeight']>=min(440000,q['W']*q['H'])
   p.wait_for_function('inspectQuality().cx!=='+str(q['cx']))
   p.evaluate('testView(0,20,39)')
   p.wait_for_timeout(700)

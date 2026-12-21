@@ -24,12 +24,14 @@ with sync_playwright() as pw:
   p.goto('https://localhost/europa.html#wetter');p.wait_for_timeout(500)
   print(errors,p.locator('#envTools').count(),p.evaluate('document.body.scrollWidth'))
   for key in ['W','gws','lights','starlink','dust','']:
-   p.select_option('#envTools select',key,timeout=2000)
+   p.click('#optionsToggle') if p.is_hidden('#mapOptions') else None
+   p.select_option('#mapOptions select',key,timeout=2000)
+   p.click('#optionsToggle')
    if key=='dust':p.click('#envTools button')
    p.wait_for_timeout(350)
    if key in ['W','gws']:p.locator('#wsvg').click()
    print(key,p.locator('#envTools span').text_content(),p.locator('#envTools output').text_content(),errors[:2])
   p.click('#languageSwitch',timeout=2000)
-  print(p.locator('#envTools option').first.text_content())
+  print(p.locator('#mapOptions option').first.text_content())
   assert not errors,errors
   p.close()

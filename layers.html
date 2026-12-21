@@ -12,7 +12,11 @@ body.wx #wmodes,body.wx #rChoice,body.wx #rMap .rLegend,body.wx #wlegend{display
 #mapBar{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:3px 0}
 body.wx :is(#mapBar,#mapTime) :is(button,select){background:var(--panel);color:var(--ink);border:1px solid var(--edge);border-radius:8px;cursor:pointer;font:600 13px Arial;padding:6px 9px;min-height:33px;min-width:32px}
 body.wx :is(#mapBar,#mapTime) button:is(:hover,[aria-pressed=true]){background:var(--tint);border-color:var(--accent);color:var(--accent)}
-body.wx #mapBar select{max-width:calc(100% - 85px);color:var(--accent)}
+body.wx #mapBar select{max-width:100%;color:var(--accent);box-sizing:border-box}
+#mapChoices{display:flex;gap:5px;max-width:100%;min-width:0}
+body.wx #mapChoices select{min-width:0;flex:1 1 auto;padding-inline:5px}
+body.wx #mapBar select[hidden],#envTools:has(button[hidden]):has(span:empty):has(output:empty){display:none}
+@media(max-width:540px){body.wx #mapChoices select{font-size:12px;padding-inline:2px}}
 #mapBar #mapOptions{position:absolute;z-index:10;left:0;top:100%;margin-top:4px;padding:12px;width:min(290px,100%);max-height:55dvh;overflow:auto;box-sizing:border-box;background:var(--panel);border:1px solid var(--edge);border-radius:10px;box-shadow:0 6px 22px var(--shadow)}
 #mapOptions label{display:flex;align-items:center;gap:8px;padding:6px 0;cursor:pointer}
 body.wx #mapOptions input{accent-color:var(--accent);min-height:18px;margin:0;width:18px;height:18px;padding:0}
@@ -91,7 +95,7 @@ body.wx #ticker b{min-width:45px}
  const ui=(tag,html)=>{
   const div=document.createElement('div');div.id=tag;div.dataset.original='';div.innerHTML=html;return div
  }
- const bar=ui('mapBar','<select id="layerMenu"></select><button id="optionsToggle" aria-expanded="false" aria-controls="mapOptions">☷</button><button id="townToggle">Aa</button><div id="mapScale"></div><div id="mapOptions" hidden></div>')
+ const bar=ui('mapBar','<div id="mapChoices"><select id="categoryMenu"></select><select id="layerMenu"></select><select id="subMenu" hidden></select></div><button id="optionsToggle" aria-expanded="false" aria-controls="mapOptions">☷</button><button id="townToggle">Aa</button><div id="mapScale"></div><div id="mapOptions" hidden></div>')
  const time=ui('mapTime','<div class="readout"><output></output><span id="mapStatus"></span></div><input id="mapScrub" type="range" min="0" value="0" step="1"><div class="transport"><button id="prevFrame">◀</button><button id="playFrames">▶</button><button id="nextFrame">▶</button><button id="nowFrame"></button><select id="rate"><option>1×</option><option>2×</option><option>4×</option><option>8×</option><option>12×</option><option>16×</option><option>20×</option></select><span></span></div>')
  eu.before(bar);id('eTime').append(time)
  const menu=id('layerMenu'),opts=id('mapOptions'),scrub=id('mapScrub'),play=id('playFrames'),status=id('mapStatus'),stamp=time.querySelector('output'),source=time.querySelector('.transport span')
@@ -132,9 +136,7 @@ body.wx #ticker b{min-width:45px}
  const hourly=()=>Array.from({length:37},(_,i)=>[Math.floor(now()/3600)*3600+(i-12)*3600])
  function label(btn,de,eng){btn.title=btn.ariaLabel=tr(de,eng)}
  function options(){
-  menu.replaceChildren()
-  for(const [k,v] of Object.entries(layers))menu.add(new Option(v[+en()],k))
-  menu.value=layer
+  fillMenus()
   label(menu,'Wetterebene','Weather layer');label(id('optionsToggle'),'Ebenen kombinieren','Combine layers')
   label(id('townToggle'),'Ortsnamen und Werte','Place names and values')
   label(scrub,'Zeitpunkt · Berlin','Time · Berlin');label(id('rate'),'Geschwindigkeit','Speed')
@@ -150,6 +152,7 @@ body.wx #ticker b{min-width:45px}
    el.firstChild.onchange=e=>{change(e.target.checked);select(false)}
    opts.append(el)
   }
+  opts.append(extra.picker)
   legend();controls()
  }
  function legend(){
@@ -183,9 +186,52 @@ body.wx #ticker b{min-width:45px}
  document.addEventListener('pointerdown',e=>{if(!bar.contains(e.target))toggle(false)})
  bar.addEventListener('keydown',e=>{if(e.key==='Escape'&&!opts.hidden){e.preventDefault();toggle(false);id('optionsToggle').focus()}})
  id('townToggle').onclick=()=>{labelsChosen=true;visible=!visible;id('townToggle').setAttribute('aria-pressed',String(visible));styleMap()}
- menu.onchange=()=>{pause();layer=menu.value
+ const category=id('categoryMenu'),sub=id('subMenu')
+ // Leaves reference the existing weather and overlay datasets by stable ID.
+ const categories=[
+  ['earth','Erde','Earth',['night','base','sat']],
+  ['weather','Wetter','Weather',['temp','cloud','humidity','pressure','fog','solar']],
+  ['precip','Niederschlag','Precipitation',[
+   ['radars','Regenradar','Rain radar',['radar','de']],'rain',
+   ['snowfall','Schnee','Snow',['snow','height','depth']]]],
+  ['airflow','Wind & Gewitter','Wind & storms',[
+   ['winds','Wind','Wind',['wind','hub','gust']],'flash','storm']],
+  ['air','Licht & Luft','Light & air',['lights','dust',['pm','Feinstaub','Particles',['pm2_5','pm10']]],true],
+  ['water','Wasser & Boden','Water & soil',[
+   ['river','Flüsse · DE','Rivers · DE',['W','Q','WT']],
+   ['sea','Meer','Sea',['sea_surface_temperature','ocean_current_velocity','wave_height']],
+   'gws',['soil','Bodenfeuchte','Soil moisture',['rtzsm','soil_moisture_0_to_1cm']]],true],
+  ['space','Weltraum','Space',['stations',['satellites','Satelliten','Satellites',['starlink','weather','gnss','science']]],true]
+ ]
+ const itemId=item=>typeof item==='string'?item:item[0]
+ function fillMenus(reset=''){
+  const group=categories.find(c=>c[0]===category.value)||categories[0]
+  const row=group[3].find(v=>itemId(v)===menu.value&&reset!=='category')||group[3][0]
+  const children=Array.isArray(row)?row[3]:[]
+  const leaf=(!reset&&children.includes(sub.value)?sub.value:children[0])||itemId(row)
+  const name=v=>Array.isArray(v)?tr(v[1],v[2]):layers[v]?.[+en()]||extra.names.get(v)[+en()]
+  for(const [el,items,value] of [[category,categories,group[0]],[menu,group[3],itemId(row)],[sub,children,leaf]]){
+   if(el!==document.activeElement||el.value!==value||!reset){
+    el.replaceChildren(...items.map(v=>new Option(name(v),itemId(v))))
+    el.value=value
+   }
+   el.hidden=!items.length
+  }
+  label(category,'Kategorie','Category');label(sub,'Unterebene','Sublayer')
+  extra.picker.hidden=!!group[4]
+  return {leaf,overlay:!!group[4]}
+ }
+ function changeMap(reset){
+  pauseSpin();pause()
+  const {leaf,overlay}=fillMenus(reset)
+  layer=overlay?'night':leaf
+  extra.choose(overlay?leaf:'')
   if(!labelsChosen){visible=layer==='base';id('townToggle').setAttribute('aria-pressed',String(visible))}
-  toggle(false);legend();select(true)}
+  toggle(false);legend();select(true)
+ }
+ category.onchange=()=>changeMap('category')
+ menu.onchange=()=>changeMap('layer')
+ sub.onchange=()=>changeMap('')
  function styleMap(){earthUpdate()}
  function select(reset){
   const k=dataSet(),old=seq[pos]?.[0]

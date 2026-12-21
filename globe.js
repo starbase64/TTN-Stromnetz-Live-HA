@@ -108,7 +108,7 @@
  document.addEventListener('visibilitychange',scheduleSpin)
  new MutationObserver(scheduleSpin).observe(document.body,{attributes:true,subtree:true,attributeFilter:['open']})
  new MutationObserver(scheduleSpin).observe(document.body,{attributes:true,attributeFilter:['class']})
- menu.addEventListener('change',pauseSpin)
+
  query.addEventListener('focus',pauseSpin)
  function localize(){
   spinUI()
@@ -764,14 +764,16 @@
    else {detail.textContent=b.desc;if(orbit()){focused=focused===b.index?-1:b.index;earthUpdate()}}
    return true
   }
-  picker.onchange=()=>{pauseSpin();key=picker.value;last='';load()}
+  function choose(value){picker.value=key=value;last='';load()}
+  picker.onchange=()=>{pauseSpin();choose(picker.value)}
   sample.onclick=()=>{if(now()-sampleAt>=5){load(true);sample.disabled=true;setTimeout(()=>sample.disabled=false,5000)}}
   id('refreshData').addEventListener('click',()=>{last='';load()})
   window.addEventListener('ttnlanguage',()=>{language();load()})
   setInterval(()=>{if(!document.hidden&&orbit()&&!dragging)earthUpdate()},5000)
   setInterval(()=>{if(!document.hidden&&(orbit()||gauge()))load(true)},900000)
   language()
-  return {binary,draw,paint,tap,active:()=>!!data}
+  return {binary,draw,paint,tap,active:()=>!!data,picker,choose,
+   names:new Map(groups.flatMap(g=>g[2].map(([k,...names])=>[k,names])))}
  })()
  // Live clocks remain independent of the forecast scrubber.
  let zoneMap,nightImage,nightPromise,zonesBusy=false
@@ -828,7 +830,21 @@
  }
  // The meridian of each badge is fixed even when the camera moves. At a
  // boundary use the clock of the zone immediately to its east.
- let equatorList=[],equatorMinute=-1
+ let equatorList=[],equatorMinute=-1,crossings
+ function snapEquator(lon){
+  if(!zonePaths)return lon
+  if(!crossings){
+   crossings=[]
+   for(const path of zonePaths)for(let i=2;i<path.length;i+=2){
+    const a=path[i-1],b=path[i+1]
+    if((a>0)===(b>0)||Math.abs(path[i]-path[i-2])>180)continue
+    crossings.push(path[i-2]+a/(a-b)*(path[i]-path[i-2]))
+   }
+  }
+  let best=lon,gap=.35
+  for(const x of crossings)if(Math.abs(x-lon)<gap){best=x;gap=Math.abs(x-lon)}
+  return best
+ }
  function equatorAnchors(){
   if(!zoneMap)return []
   if(equatorMinute===clockMinute)return equatorList
@@ -846,18 +862,22 @@
   const seen=new Set()
   equatorList=bands.sort((a,b)=>b.span-a.span).filter(b=>{
    if(seen.has(b.clock.offset))return false
-   seen.add(b.clock.offset);return true
+   seen.add(b.clock.offset);b.lon=snapEquator(b.lon);return true
   })
   return equatorList
  }
  function equatorFields(){
-  const compact=W<520,hw=compact?26:32,hh=compact?15:17
+  const compact=W<520,hh=compact?15:17
   const anchors=[],fields=[]
   const smooth=t=>{t=Math.min(1,Math.max(0,t));return t*t*(3-2*t)}
-  for(const band of equatorAnchors()){
+  const bands=equatorAnchors()
+  for(const band of bands){
    const {lon,clock}=band
    // Resolve density by map scale, never by distance to the viewport centre.
-   if(anchors.some(a=>2*R*Math.sin(Math.abs(wrap(lon-a.lon))*rad/2)<2*hw+8))continue
+   const gap=a=>2*R*Math.sin(Math.abs(wrap(lon-a.lon))*rad/2)
+   let hw=compact?26:32
+   for(const a of bands)if(a!==band)hw=Math.min(hw,Math.max(19,(gap(a)-14)/2))
+   if(anchors.some(a=>gap(a)<hw+a.hw+3))continue
    const d=wrap(lon-cx)*rad
    const x=W/2+R*(flat?d:Math.sin(d)),y=H/2+R*(flat?cy*rad:S*Math.cos(d))
    let fade=flat?1:smooth((Math.PI/2-Math.abs(d))/.32)
@@ -868,9 +888,9 @@
    // in spacing as a higher-priority line crosses the horizon.
    for(const a of anchors){
     if(Math.abs(wrap(lon-a.lon))>90)continue
-    fade*=smooth(Math.max(Math.abs(x-a.x)-2*hw-3,Math.abs(y-a.y)-2*hh-3)/12)
+    fade*=smooth(Math.max(Math.abs(x-a.x)-hw-a.hw-2,Math.abs(y-a.y)-2*hh-2)/10)
    }
-   anchors.push({lon,x,y})
+   anchors.push({lon,x,y,hw})
    if(fade>0)fields.push({lon,x,y,clock,hw,hh,fade})
   }
   return fields
@@ -1300,7 +1320,7 @@
   loadCities();loadNight()
   tile('blue',home+'globe/blue.jpg')
   if(W>=640||innerWidth>=760||devicePixelRatio>1.5)tile('marble',home+'globe/marble.jpg')
-  if(!zonePaths)extra.binary('zone-lines').then(({meta})=>{zonePaths=meta;paintKey='';earthUpdate()}).catch(()=>{})
+  if(!zonePaths)extra.binary('zone-lines').then(({meta})=>{zonePaths=meta;equatorMinute=-1;paintKey='';earthUpdate()}).catch(()=>{})
   json('globe/atlas.json').then(data=>{atlas=data;cityView='';atlasError=false;localize();earthUpdate()}).catch(()=>{atlasError=true;showList()})
   observations()
  }

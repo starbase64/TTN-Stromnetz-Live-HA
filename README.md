@@ -184,7 +184,7 @@ Die Direktabfragen übermitteln die IP-Adresse an die jeweilige Quelle. Der Brow
 
 ### Zusatzebenen im Wetterglobus ab 4.15
 
-Die Auswahl unter der Wetterebene funktioniert auch auf der 2D-Karte. Die Zusatzebene hat einen eigenen Datenstand und folgt nicht der Wetter-Zeitleiste. „×“ kennzeichnet mehrere Punkte. Antippen vergrößert den Ausschnitt, Einzelpunkte zeigen Details. Mit „Aus“ kehren die Ortsbeschriftungen zurück.
+Die Zusatzebenen funktionieren auch auf der 2D-Karte. Die Zusatzebene hat einen eigenen Datenstand und folgt nicht der Wetter-Zeitleiste. „×“ kennzeichnet mehrere Punkte. Antippen vergrößert den Ausschnitt, Einzelpunkte zeigen Details. Mit „Aus“ kehren die Ortsbeschriftungen zurück.
 
 * [WSV PEGELONLINE](https://www.pegelonline.wsv.de/) zeigt Wasserstand relativ zum Pegelnullpunkt, Durchfluss und Wassertemperatur je nach Messstelle an Bundeswasserstraßen. Durchfluss ist keine Fließgeschwindigkeit. Messzeiten stehen am Einzelpunkt.
 * [NASA GRACE / NDMC](https://nasagrace.unl.edu/) liefert wöchentliche Modellperzentile für Grundwasser und Wurzelzone. Ein Perzentil von 10 bedeutet einen sehr niedrigen Wert gegenüber der historischen Verteilung. Dieser Wert gibt weder die Tiefe noch den Füllstand in Prozent an.
@@ -215,3 +215,11 @@ Ab 4.17.1 bleiben die Uhrzeitfelder entlang des Äquators verankert. Jedes Feld 
 In der Satellitenansicht zeichnet WebGL 2 den Globus in der Übersicht mit einer NASA-Blue-Marble-Textur von bis zu 4096 × 2048 Pixeln. Gefilterte Auflösungsstufen reduzieren Flimmern in der Bewegung. Die Zeichenfläche ist auf drei Millionen Pixel begrenzt. Ohne WebGL 2 und beim Heranzoomen zeichnet Canvas die Karte mit bilinearer Filterung.
 
 Die [Vektorlinien der Zeitzonen](https://starbase64.github.io/TTN-Stromnetz-Live-HA/globe/zone-lines.gz) sind für die Anzeige vereinfacht und werden getrennt von der Erdoberfläche gezeichnet. Quelle ist [Timezone Boundary Builder](https://github.com/evansiroky/timezone-boundary-builder), © [OpenStreetMap-Mitwirkende](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Das bisherige Raster bleibt als Ersatz verfügbar.
+
+### Kartenauswahl ab 4.19.0
+
+Das erste Feld wählt eine Kategorie, das zweite die Ebene. Bei mehreren Varianten erscheint ein drittes Feld, etwa bei „Niederschlag → Schnee → Schneehöhe · Modell“. Im Web und in Home Assistant stehen die Felder nebeneinander, in der Android-App ab 1.26 untereinander.
+
+„Erde → Tag und Nacht“ bleibt die Startansicht. Die Kategorien „Licht & Luft“, „Wasser & Boden“ und „Weltraum“ zeigen die gewählte Zusatzebene darüber. Für Kombinationen mit anderen Wetterkarten zuerst die Wetterebene auswählen und im Menü „Ebenen kombinieren“ die Zusatzebene einstellen. Beim Wechsel der Hauptauswahl wird diese Kombination zurückgesetzt.
+
+Die Uhrzeitfelder orientieren sich an den Schnittpunkten der Zeitzonengrenzen mit dem Äquator. Schmale Zonen bekommen kompaktere Felder. Bei zu wenig Platz bleiben einzelne Felder ausgeblendet.
