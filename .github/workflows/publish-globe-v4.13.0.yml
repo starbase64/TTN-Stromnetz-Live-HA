@@ -1,0 +1,26 @@
+name: Publish Stromnetz HA v4.13.0
+on:
+  push:
+    branches: [publish-globe-v4.13.0]
+    paths: ['.github/workflows/publish-globe-v4.13.0.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m unittest test_update
+          python3 prepare.py v4.13.0
+          git diff --exit-code --stat -- app
+          echo '0cc4b8ced38176c14ca496643019841ec5a690dfa9963d7607d0273939592893  app/manifest.json' | sha256sum -c
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo 'Drehbarer Wetterglobus mit Satellit, Gelände und flacher Ansicht, Ortswetter weltweit und METAR-Stationen. Zoom per Mausrad oder Geste, direkter Wechsel in Regionen. Die Grundkarte ist kein Livebild. Regionale Radarprodukte behalten ihre bisherige Abdeckung. Kartendaten werden über GitHub Pages, EOX und Open-Meteo geladen.' > /tmp/notes
+          echo >> /tmp/notes
+          echo "Manifest-SHA256: $(sha256sum app/manifest.json | cut -d' ' -f1)" >> /tmp/notes
+          gh release create v4.13.0 --title 'TTN Stromnetz Live HA 4.13.0' --target eef91c2914884878ccdc691d7f58ee6932da4c08 --latest -F /tmp/notes
