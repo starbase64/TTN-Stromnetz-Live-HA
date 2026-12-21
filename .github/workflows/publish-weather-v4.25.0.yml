@@ -1,0 +1,27 @@
+name: Publish Stromnetz HA v4.25.0
+on:
+  push:
+    branches: [publish-weather-v4.25.0]
+    paths: ['.github/workflows/publish-weather-v4.25.0.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m unittest test_update test_manual_update test_grid_reports
+          python3 prepare.py v4.25.0
+          git diff --exit-code --stat -- app
+          echo '47c50833953fd8e9e191426e7133eb463b2f64ddf0e05902aeedde22b6a6d2d0  app/manifest.json' | sha256sum -c
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo 'Animierte gemessene Netzflüsse mit regionalen Quellen und Messzeiten, Import und Export, Last und Erzeugung, Netzfrequenz, Länderbilanzen und statische Übertragungsnetze. Violette Flüsse sind mindestens eine Stunde alt. EIA-Werte sind zeitverzögert.' > /tmp/notes
+          echo >> /tmp/notes
+          echo "Manifest-SHA256: $(sha256sum app/manifest.json | cut -d' ' -f1)" >> /tmp/notes
+          gh release create v4.25.0 --title 'TTN Stromnetz Live HA 4.25.0' --target f65c1a6ebbf9f16a01f853ebb413c46eff15fb20 --latest -F /tmp/notes
+
