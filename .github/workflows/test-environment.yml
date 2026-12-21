@@ -1,0 +1,16 @@
+name: Environment browser tests
+on:
+  push:
+    branches: [environment-tests]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          pip install -q playwright Pillow
+          python3 -u test_globe_browser.py
