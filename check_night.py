@@ -27,7 +27,7 @@ with sync_playwright() as pw:
         errors=[]
         p.on('pageerror',lambda e: errors.append(str(e)))
         p.route('https://localhost/europa.html*',lambda r:r.fulfill(body=html,content_type='text/html'))
-        p.add_init_script("""window.paths=0;const g=CanvasRenderingContext2D.prototype,old=g.stroke;g.stroke=function(){if(this.getLineDash().length)paths++;old.apply(this,arguments)}""")
+        p.add_init_script("""window.__dashCount=0;const g=CanvasRenderingContext2D.prototype,old=g.stroke;g.stroke=function(){if(this.getLineDash().length)window.__dashCount++;old.apply(this,arguments)}""")
         p.goto('https://localhost/europa.html#wetter',wait_until='domcontentloaded')
         p.wait_for_function('window.dayInfo && dayInfo()[4]')
         p.wait_for_timeout(2100)
@@ -60,12 +60,12 @@ with sync_playwright() as pw:
             assert p.input_value('#mapScrub')!=v
         p.click('#nowFrame')
         for k in ('stations','starlink','weather','gnss','science'):
-            p.evaluate('paths=0')
+            p.evaluate('window.__dashCount=0')
             p.select_option('#envTools select',k)
             p.wait_for_function("document.querySelector('#envTools span').textContent.includes('SGP4')")
             p.wait_for_timeout(950)
-            print('Tracks',k,p.evaluate('paths'))
-            if k in ('stations','starlink'):assert p.evaluate('paths')>0
+            print('Tracks',k,p.evaluate('window.__dashCount'))
+            if k in ('stations','starlink'):assert p.evaluate('window.__dashCount')>0
             if os.getenv('SCREEN') and k=='starlink' and width==390:shot()
         p.click('#optionsToggle')
         assert len(p.locator('#mapOptions input[type=checkbox]').all())>=8
