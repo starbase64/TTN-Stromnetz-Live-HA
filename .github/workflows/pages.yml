@@ -36,6 +36,8 @@ jobs:
           python3 -m pip install -q numpy==2.3.5 pillow==12.1.1 h5py==3.16.0 pyproj==3.8.0 eccodes==2.51.0 pyshp==3.2.0 shapely==2.2.0
           (python3 -m pip install -q sgp4==2.25 && timeout 210 python3 -u environment_data.py) &
           envpid=$!
+          timeout 250 python3 -u infrastructure.py &
+          infrapid=$!
           (python3 -m pip install -q pydap==3.5.11 && timeout 195 python3 ocean.py) &
           oceanpid=$!
           python3 -u earth_data.py &
@@ -43,6 +45,7 @@ jobs:
           timeout 520 python3 -u weather_layers.py || python3 -c 'import weather_layers as w; w.publish()'
           wait "$dashboard"
           wait "$earth"
+          wait "$infrapid" || echo "::warning::Incomplete infrastructure dataset"
           wait "$oceanpid" || echo "::warning::Ocean feed unavailable"
           wait "$envpid" || echo "::warning::Environment datasets incomplete"
           python3 weather_news.py
@@ -77,6 +80,7 @@ jobs:
       - run: |
           test -s regional-checkout/bundesgebiet/index.json
           cp -r regional-checkout/bundesgebiet _site/
+          python3 -u infrastructure.py regional
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
