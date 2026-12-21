@@ -1,0 +1,27 @@
+name: Publish Stromnetz HA v4.23.0
+on:
+  push:
+    branches: [publish-weather-v4.23.0]
+    paths: ['.github/workflows/publish-weather-v4.23.0.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m unittest test_update test_manual_update
+          python3 prepare.py v4.23.0
+          git diff --exit-code --stat -- app
+          echo '804d9f859e8ccce496a51b4c39b46249fd4835e39ed567bc9585ced84111cb56  app/manifest.json' | sha256sum -c
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo 'Der Wetterglobus startet mit animierten Stromflüssen für Europa und das australische NEM. Unter Ozeane stehen Oberflächentemperatur und Strömung einzeln und kombiniert zur Verfügung. Quelle und Modellzeit erscheinen über der Karte. Die bisherigen Wetterebenen bleiben erhalten.' > /tmp/notes
+          echo >> /tmp/notes
+          echo "Manifest-SHA256: $(sha256sum app/manifest.json | cut -d' ' -f1)" >> /tmp/notes
+          gh release create v4.23.0 --title 'TTN Stromnetz Live HA 4.23.0' --target a56646788c6c81147fc413cc1ceadbdfefdffe81 --latest -F /tmp/notes
+
