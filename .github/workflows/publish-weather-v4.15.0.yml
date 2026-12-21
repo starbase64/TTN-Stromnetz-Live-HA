@@ -1,0 +1,26 @@
+name: Publish Stromnetz HA v4.15.0
+on:
+  push:
+    branches: [publish-weather-v4.15.0]
+    paths: ['.github/workflows/publish-weather-v4.15.0.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m unittest test_update
+          python3 prepare.py v4.15.0
+          git diff --exit-code --stat -- app
+          echo 'bb78369b2e40bb9231301ff6b33c194014b8bb597dc13bd83d0815098710802e  app/manifest.json' | sha256sum -c
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo 'Neue Zusatzebenen auf dem Wetterglobus. Nachtlichter als Hinweis auf Lichtverschmutzung (NASA 2012), Pegel und Durchfluss, Grundwasser und Bodenfeuchte, Meer, Staub und Feinstaub sowie fünf Satellitengruppen. Gruppen antippen zum Vergrößern. Modellwerte über „Ausschnitt laden“ abrufen.' > /tmp/notes
+          echo >> /tmp/notes
+          echo "Manifest-SHA256: $(sha256sum app/manifest.json | cut -d' ' -f1)" >> /tmp/notes
+          gh release create v4.15.0 --title 'TTN Stromnetz Live HA 4.15.0' --target dc1e99f4daf5c1cd90953728df415786c3e6310f --latest -F /tmp/notes
