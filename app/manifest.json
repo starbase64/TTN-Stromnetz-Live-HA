@@ -1,12 +1,12 @@
 {
   "format": 1,
-  "version": "v4.26.1",
+  "version": "v4.27.0",
   "files": {
-    "index.html": "820c810935eaef3def7e3f8f22c1f12bac6bc43b666d48fb98d18c2c788107c6",
-    "europa.html": "c3cd1d3eb8fd418384b70f8b29dd87ad4c4af3f3c058c7b4c33ecf21b90318c3",
-    "nachrichten.html": "80500e1a99779af5c4f0f0dd2d112d2dcb3529fc99879e723c8b0319c6770a4e",
-    "de.py": "560910504b88f030cb8db634919ad6e1a86097682589f25c3204e5d17d967b20",
-    "eu.py": "2d716a405318cb5d715b9e897d492fadecfd29ee02d8419f24d40a6b6f0362cd",
+    "index.html": "d83c2474fc9d9314ab1cf6cdae40f1d3817646824dfdd57948007b6f297631c1",
+    "europa.html": "3893bbae7cc17c3f87b66426050db579f1d9f1e6d978cd36bff895f62b931fdb",
+    "nachrichten.html": "55df9fcfec538a1c415a5dbf903c9a647741d70919feb2c68ad17870e0284216",
+    "de.py": "8ffb6700be01a8438bd03e8d6382dcbb5c060951ff1b57cd7c91c6bd4ab22219",
+    "eu.py": "aef40c4a20728482333a1a0212b277d05053b81f64c6abc7ebde3a71bfb7cb91",
     "news.py": "58c2b66cb64126c4e1d19fe78405f619767689230ff31dc0577a1ed0e5b53829"
   }
 }

@@ -125,7 +125,7 @@ def caucasus():
 
 def eastern():
     # SO UPS flowDiagramm IDs and directions per electricitymaps-contrib RU.
-    pairs={764:('RUE','CN'),276:('RUS','MN'),2394:('RUW','KZ'),344:('RUS','KZ'),
+    pairs={764:('RUE','CN'),276:('RUS','MNG'),2394:('RUW','KZ'),344:('RUS','KZ'),
            139:('RUS','RUW'),752:('RUW','GE'),598:('AZ','RUW'),321:('BY','RUW')}
     hour=(dt.datetime.now(UTC)-dt.timedelta(hours=1)).replace(minute=0,second=0,microsecond=0)
     d=json.loads(get(hour.strftime('https://br.so-ups.ru/webapi/api/flowDiagramm/GetData?Date=%Y-%m-%d&Hour=%H')))

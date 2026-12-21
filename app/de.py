@@ -10,6 +10,14 @@ def stamp(r):
     return int(dt.datetime.fromisoformat(r['timestamp']).timestamp())
 def valid(v):
     return isinstance(v,(int,float)) and math.isfinite(v)
+def excursions(data,rows):
+    # Persist the most recent out-of-band samples independently of chart retention.
+    log=data.setdefault('excursions',{})
+    for t,v in rows:
+        if not valid(v) or not 45<v<55:continue
+        for key,hit in [('low',v<49.95),('high',v>50.05),('deep',v<=49.9),('peak',v>=50.1)]:
+            if hit and log.get(key,[0])[0]<t:log[key]=[t,v]
+
 def parse(k,a,t):
     if k=='extra':
         out={}
@@ -124,6 +132,7 @@ def run():
         try:
             values=parse(k,fetch(urls[k]),t)
             if not values: raise ValueError('Keine Daten')
+            if k=='fr':excursions(data,values)
             data[k]=dict(at=t,v=values)
         except Exception as e:print(k,str(e),file=sys.stderr)
     with cf.ThreadPoolExecutor(4) as pool:list(pool.map(read,urls))

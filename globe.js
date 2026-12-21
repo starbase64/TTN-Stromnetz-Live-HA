@@ -520,7 +520,7 @@
    gridViews.style.cssText='max-width:100%;line-height:39px;min-width:0'
    for(const [name,x,y,z] of [[tr('Welt','World'),homeLon,homeLat,0],[tr('Europa','Europe'),11,50,1.8],[tr('Nordamerika','North America'),-98,42,1.35],[tr('Südamerika','South America'),-58,-23,1.45],...[ [tr('Afrika','Africa'),20,0,1],[tr('Asien','Asia'),95,35,1]],[tr('Kaukasus','Caucasus'),43,43,2.4],['Japan',137,38,2.4],[tr('Ozeanien','Oceania'),152,-32,1.35]]){
     const button=document.createElement('button')
-    button.type='button';button.style.marginRight='3px';button.textContent=name;button.onclick=()=>fly(x,y,z)
+    button.type='button';button.style.marginRight='3px';button.textContent=name;button.onclick=()=>{focusCode='';detail.textContent='';fly(x,y,z);panel(true)}
     gridViews.append(button)
    }
   }
@@ -571,7 +571,7 @@
   const clockLabel=t=>date(t)+' Berlin'
   const networkOnly=()=>['highvolt','hvdc','seaPower'].includes(key)
   region('RU',[['RUW',44,55,'Russia · West'],['RUS',89,55,'Siberia'],['RUE',132,49,'Russia · East']])
-  for(const [code,x,y,name] of [['GE',43.5,42,'Georgia'],['AZ',47.5,40,'Azerbaijan'],['AM',45,40,'Armenia'],['CN',126,46,'China · Northeast'],['KZ',67,48,'Kazakhstan'],['MN',104,47,'Mongolia'],['BY',28,54,'Belarus']])region(code,[[code,x,y,name]])
+  for(const [code,x,y,name] of [['GE',43.5,42,'Georgia'],['AZ',47.5,40,'Azerbaijan'],['AM',45,40,'Armenia'],['CN',126,46,'China · Northeast'],['KZ',67,48,'Kazakhstan'],['MNG',104,47,'Mongolia'],['BY',28,54,'Belarus']])region(code,[[code,x,y,name]])
   const nativeGrid=location.hostname==='appassets.androidplatform.net'
   const haGrid=!!id('updateStatus')&&/\/v\d+\.\d+\.\d+\//.test(location.pathname)
   const gridCache='ttn-grid-426'
@@ -655,7 +655,278 @@
    }
    return pendingGrid
   }
+  // Layout in CSS pixels. A short leader keeps displaced values tied to their anchor.
+  let tags=[],outputs=new Map(),atlasIndex,atlasSource
+  function countryName(code){
+   if(atlasSource!==atlas){atlasSource=atlas;atlasIndex=new Map(atlas.map(v=>[v.c,v]))}
+   const v=atlasIndex.get(code.toLowerCase())
+   return v?labels(v):''
+  }
+  function fullName(code){
+   return (['AM','AZ','BY','KZ','GE','PY','UY','CL','MX'].includes(code)?countryName(code):'')||nodeNames[code]||countryName(code)||caption(code)
+  }
+  function power(v){
+   return (Math.abs(v)>=100?Math.round(v).toLocaleString(en()?'en-GB':'de-DE'):Math.abs(v)<.01&&v!==0?'<0.01':pretty(v))+' MW'
+  }
+  const side=id('wdetail'),facts=ui('layerFacts','')
+  side.prepend(facts)
+  let focusCode='',panelKey='',panelData,panelTimer
+  function panel(force=false){
+   const on=!!key
+   side.classList.toggle('context',on)
+   if(!on){panelKey='';side.scrollTop=0;return}
+   const sig=[key,en(),focusCode,detail.textContent,atlas.length,grid()?[Math.round(cx/20),Math.round(cy/20),zoom.toFixed(1)]:[Math.round(cx),Math.round(cy),zoom.toFixed(2),flat]].join('|')
+   if(!force&&sig===panelKey&&panelData===data)return
+   if(facts.contains(document.activeElement)&&document.activeElement.tagName==='SELECT'&&!force)return
+   const same=panelKey.split('|')[0]===key
+   panelKey=sig;panelData=data
+   const saved=same?side.scrollTop:0
+   const scroll=same?facts.querySelector('.values')?.scrollTop:0
+   const opened=same&&facts.querySelector('details')?.open
+   facts.replaceChildren()
+   function el(parent,tag,text){
+    const e=document.createElement(tag);if(text!=null)e.textContent=text;parent.append(e);return e
+   }
+   function card(title){
+    const e=el(facts,'section');el(e,'h2',title);return e
+   }
+   function item(parent,name,value,note,handler){
+    const e=el(parent,handler?'button':'div');e.className='fact'
+    el(e,'span',name);if(value)el(e,'b',value);if(note)el(e,'small',note)
+    if(handler){e.type='button';e.onclick=handler}
+    return e
+   }
+   const title=isInfra()&&filters[infraKey()]&&!key.includes(':')?infraDefs[infraKey()].slice(0,2):extra.names.get(key)
+   const head=card(title?tr(...title):id('worldTitle').textContent)
+   if(detail.textContent)el(head,'p',detail.textContent)
+   if(!data){el(head,'small',message||tr('Lade …','Loading …'));return}
+   const inView=(x,y)=>{const p=screen(x,y);return p&&p[0]>=0&&p[0]<=W&&p[1]>=0&&p[1]<=H}
+   const list=el(head,'div');list.className='values'
+   if(grid()){
+    if(!readings()){
+     const rows=data.filter(r=>r.until>now()&&(!focusCode||r.a===focusCode||r.b===focusCode))
+     rows.sort((a,b)=>Number(inView(...nodes[b.a])&&inView(...nodes[b.b]))-Number(inView(...nodes[a.a])&&inView(...nodes[a.b])))
+     el(head,'small',tr('Pfeil = Nettofluss · ⚡ = Erzeugung des Gebiets · Zeiten in Berlin','Arrow = net flow · ⚡ = area generation · Berlin time'))
+     for(const r of rows){
+      const label=fullName(r.a)+' → '+fullName(r.b)
+      item(list,label,power(r.w*1000),r.provider+' · '+date(r.t),()=>{
+       const [x,y]=nodes[r.a],[u,v]=nodes[r.b]
+       detail.textContent=label+' · '+power(r.w*1000)+' · '+r.provider+' · '+clockLabel(r.t)
+       fly(wrap(x+wrap(u-x)/2),(y+v)/2,Math.min(5,Math.max(1.3,Math.log2(52/Math.max(1,Math.abs(wrap(u-x)),Math.abs(v-y))))))
+      })
+     }
+     if(!rows.length)el(list,'small',tr('Keine gemeldeten Verbindungen','No reported transfers'))
+    }else{
+     for(const r of data){
+      if(r.items.some(i=>i.until<=now()))continue
+      const value=key==='scope'?String(r.items.length):key==='balanceNow'?(r.net>0?'+':'')+power(r.net):r.items[0].label
+      item(list,fullName(r.code),value,key==='scope'||key==='balanceNow'?tr('Älteste Messung ','Oldest sample ')+date(Math.min(...r.items.map(i=>i.t))):r.items.map(i=>i.label+' · '+i.source+' · '+date(i.t)).join(' / '),()=>{detail.textContent=fullName(r.code)+' · '+r.items.map(i=>i.label+' · '+i.source+' · '+clockLabel(i.t)).join(' | ');fly(...nodes[r.code],2)})
+     }
+    }
+    const box=card(tr('Netzdaten nach Gebiet','Regional grid data'))
+    const select=el(box,'select')
+    select.ariaLabel=tr('Gebiet auswählen','Choose area')
+    select.append(new Option(tr('Welt · alle Verbindungen','World · all links'),''))
+    const codes=new Set([...outputs.keys(),...Object.keys(regional).filter(k=>nodes[k])])
+    for(const entry of data)for(const code of [entry.code,entry.a,entry.b])if(code)codes.add(code)
+    for(const code of [...codes].sort((a,b)=>fullName(a).localeCompare(fullName(b))))select.append(new Option(fullName(code),code))
+    select.value=focusCode
+    select.onchange=()=>{focusCode=select.value;detail.textContent='';if(focusCode)fly(...nodes[focusCode],2.2);else fly(homeLon,homeLat,0);panel(true)}
+    facts.prepend(box)
+    const code=focusCode||'de',reg=regional[code]||{},gen=reg.g,load=reg.l,price=reg.p?.find(r=>r[0]<=now()&&now()<r[1])
+    const fresh=t=>t<=now()&&now()-t<28800
+    const g=outputs.get(code)
+    if(!focusCode)el(box,'small',tr('Deutschland im Überblick','Germany at a glance'))
+    if(g&&g.until>now())item(box,tr('Erzeugung','Generation'),power(g.mw),g.source+' · '+clockLabel(g.t))
+    if(load&&fresh(load[0]))item(box,tr('Netzlast','Demand'),power(load[1]*1000),clockLabel(load[0]))
+    if(code==='de'&&(!load||!fresh(load[0]))&&german.gen?.v?.length){
+     const [t,mw]=german.gen.v.at(-1)
+     if(fresh(t))item(box,tr('Netzlast','Demand'),power(mw*1000),clockLabel(t))
+    }
+    if(price)item(box,tr('Börsenpreis','Spot price'),pretty(price[2])+' ct/kWh',date(price[0])+' – '+date(price[1]))
+    if(gen&&fresh(gen[0])){
+     const mix=el(box,'details');mix.open=!!opened
+     el(mix,'summary',tr('Strommix','Energy mix')+' · '+pretty(gen[2])+' % '+tr('erneuerbar','renewable'))
+     const fuels=tr('Wind|Solar|Wasser|Biomasse|Kernkraft|Erdgas|Kohle|Speicher|Sonstige','Wind|Solar|Hydro|Biomass|Nuclear|Gas|Coal|Storage|Other').split('|')
+     gen[1].forEach((v,i)=>item(mix,fuels[i],power(v*1000)))
+     el(mix,'small','Energy-Charts · '+clockLabel(gen[0]))
+    }
+    if(highlights.nuclear?.length&&now()-highlights.nuclear[0][2]<14400){
+     const n=card(tr('Kernkraft · Ontario','Nuclear power · Ontario'))
+     for(const [plant,mw,t] of highlights.nuclear)item(n,plant,power(mw),'IESO · '+clockLabel(t))
+    }
+    if(highlights.pumps?.length&&now()-highlights.pumps[0]<14400){
+     const [t,values]=highlights.pumps,n=card(tr('Pumpspeicher · Einspeisung','Pumped storage · Generation'))
+     el(n,'small','Energy-Charts · '+clockLabel(t))
+     for(const [k,v] of values)item(n,fullName(k),power(v))
+    }
+    if(!readings()){
+     const out=card(tr('Erzeugung nach Gebiet','Generation by area'))
+     const values=el(out,'div');values.className='values'
+     for(const [code,row] of [...outputs].sort((a,b)=>b[1].mw-a[1].mw)){
+      if(row.until>now())item(values,fullName(code),power(row.mw),row.source+' · '+date(row.t),()=>{focusCode=code;detail.textContent='';fly(...nodes[code],2.1);panel(true);side.scrollTop=0})
+     }
+    }
+   }else if(isInfra()){
+    el(head,'small',data.text)
+    if(data.points.length){
+     const rows=data.points.filter(r=>inView(r[0],r[1]))
+     el(list,'small',rows.length.toLocaleString()+' '+tr('im Ausschnitt · bis zu 60 Einträge','in view · up to 60 entries'))
+     for(const r of rows.slice(0,60))item(list,r[2],null,describe(r).split(' · ').slice(1).join(' · '),()=>pinSite(r,true))
+    }else{
+     const lines=[...new Set(targets.map(t=>t.desc).filter(Boolean))]
+     for(const name of lines.slice(0,40))item(list,name)
+     if(!lines.length)el(list,'small',tr('Keine benannten Abschnitte im Ausschnitt','No named segments in view'))
+    }
+   }else if(key==='lights'){
+    el(head,'p',tr('Nächtliche Lichtquellen aus Satellitenaufnahmen von 2012. Die Helligkeit zeigt keine aktuelle Messung am Boden.','Night lights from 2012 satellite images. Brightness is not a current ground measurement.'))
+    el(head,'small',message)
+   }else if(orbit()){
+    el(head,'small',message)
+    for(const [i,row] of data.meta[2].entries()){
+     const pt=position(data,i)
+     if(!pt||!inView(...pt))continue
+     item(list,row[0],null,'NORAD '+row[1]+' · '+coord(...pt),()=>{focused=i;fly(...pt,1.4)})
+     if(list.children.length>=40)break
+    }
+   }else if(ocean()||soil()){
+    const seaData=ocean()?sea(cx,cy):null
+    el(head,'small',message)
+    el(list,'small',tr('Kartenmitte · ','Map centre · ')+coord(cx,cy))
+    if(seaData){
+     item(list,tr('Wassertemperatur','Water temperature'),pretty(seaData[0])+' °C')
+     item(list,tr('Strömung','Current'),pretty(Math.hypot(seaData[1],seaData[2]))+' m/s')
+    }else if(soil()&&percentile(cx,cy)<=100)item(list,tr('Perzentil','Percentile'),String(percentile(cx,cy)))
+    else el(list,'p',tr('Karte für Messwerte antippen','Tap the map for values'))
+   }else if(Array.isArray(data)){
+    el(head,'small',message)
+    for(const v of data.filter(v=>inView(v.x,v.y)).slice(0,50))item(list,v.desc,null,null,()=>fly(v.x,v.y,6))
+   }
+   if(scroll)list.scrollTop=scroll
+   side.scrollTop=saved
+  }
+  new MutationObserver(()=>panel()).observe(detail,{childList:true})
+  function syncPanel(){
+   if(!key||dragging||panelTimer||spinning&&panelData===data)return
+   panelTimer=setTimeout(()=>{panelTimer=0;if(!dragging&&key)panel()},550)
+  }
+  function mapLabels(){
+   if(!visible||dragging)return
+   const small=W<520,limit=Math.max(5,Math.min(75,Math.floor(W*H/(small?12500:16500))))
+   const fg='#ecf7ff',mint='#78f2bd',cyan='#93dcff'
+   const boxes=[[0,0,controlRight,controlBottom],[W-56,H-107,W,H]]
+   const inside=(x,y)=>x>=2&&x<=W-2&&y>=2&&y<=H-2
+   const taken=(a,b,c,d)=>boxes.some(([l,t,r,h])=>a<r+3&&c>l-3&&b<h+3&&d>t-3)
+   brush.save();brush.textAlign='center';brush.textBaseline='middle'
+   brush.font='600 '+(small?10:12)+'px system-ui'
+   const line=small?13:15
+   function tag(x,y,title,value,color,desc,offset=5,point=null){
+    if(!title||!inside(x,y)||tags.length>=limit)return false
+    const w=Math.ceil(Math.max(brush.measureText(title).width,value?brush.measureText(value).width:0))+10
+    const h=(value?2:1)*line+5
+    const gap=offset+3
+    for(const [dx,dy] of [[0,-1],[0,1],[1,0],[-1,0],[1,-1],[-1,1],[-1,-1],[1,1],...(grid()&&!readings()?[[0,-2],[0,2],[1,2],[-1,-2],[1,-2],[-1,2]]:[])]){
+     const u=Math.round(x+dx*(w/2+gap)),v=Math.round(y+dy*(h/2+gap))
+     const a=u-w/2,b=v-h/2,c=a+w,d=b+h
+     if(a<3||c>W-3||b<3||d>H-3||taken(a,b,c,d))continue
+     if(!flat&&Math.hypot(u-W/2,v-H/2)>R+3)continue
+     boxes.push([a,b,c,d])
+     tags.push({a,b,c,d,desc,point})
+     brush.strokeStyle=color;brush.lineWidth=1;brush.beginPath();brush.moveTo(x,y)
+     brush.lineTo(Math.max(a+3,Math.min(c-3,x)),Math.max(b+3,Math.min(d-3,y)));brush.stroke()
+     brush.fillStyle='#061728ec';brush.beginPath();brush.roundRect(a,b,w,h,5);brush.fill()
+     brush.strokeStyle='#bdddf055';brush.stroke()
+     brush.fillStyle=fg;brush.fillText(title,u,v-(value?line/2:0))
+     if(value){brush.fillStyle=color;brush.fillText(value,u,v+line/2)}
+     return true
+    }
+    return false
+   }
+   function dot(x,y,color){
+    brush.fillStyle=color;brush.strokeStyle='#04121e';brush.lineWidth=1.2
+    brush.beginPath();brush.arc(x,y,3.5,0,7);brush.fill();brush.stroke()
+   }
+   if(!data){brush.restore();return}
+   if(grid()&&!readings()){
+    const points=new Map()
+    for(const {a,b} of data)for(const k of [a,b])points.set(k,true)
+    if(key==='powerFlow')for(const k of outputs.keys())points.set(k,true)
+    const list=[]
+    for(const k of points.keys()){
+     const p=screen(...nodes[k])
+     if(!p||!inside(...p))continue
+     const [x,y]=p,g=outputs.get(k),has=g&&g.until>now()
+     const name=fullName(k)
+     const value=has?power(g.mw):''
+     const desc=has?[name,tr('Erzeugung','Generation')+' '+value,g.source,clockLabel(g.t)].join(' · '):name
+     list.push({x,y,name,value,desc,rank:(k===focusCode||!focusCode&&k==='de'?1e6:0)+(has?g.mw:0)})
+     if(R>850)boxes.push([x-3,y-3,x+3,y+3])
+     dot(x,y,has?mint:cyan)
+    }
+    list.sort((a,b)=>b.rank-a.rank)
+    const links=targets.filter(t=>inside(t.x,t.y))
+    function node(t){
+     if(t)tag(t.x,t.y,t.name,t.value?'⚡ '+t.value:'',mint,t.desc)
+    }
+    function link(t){
+     if(t)tag(t.x,t.y,t.route,t.mw,t.color,t.desc,3)
+    }
+    for(let i=0;i<Math.max(list.length,links.length)&&tags.length<limit;i++){
+     if(i%2){link(links[i]);node(list[i])}else{node(list[i]);link(links[i])}
+    }
+    for(const t of list)tags.push({a:t.x-6,b:t.y-6,c:t.x+6,d:t.y+6,desc:t.desc,dot:true})
+   }else if(readings()){
+    for(const t of targets)boxes.push([t.x-t.r,t.y-10,t.x+t.r,t.y+10])
+    for(const t of targets)tag(t.x,t.y,fullName(t.code),'',cyan,t.desc,10)
+   }else if(isInfra()&&data?.points.length){
+    for(const t of targets)boxes.push([t.x-t.r,t.y-t.r,t.x+t.r,t.y+t.r])
+    for(const t of targets){
+     if(tags.length>=limit)break
+     const r=t.pt
+     if(t.rows.length!==1){
+      if(['plants','mastr'].includes(data.name)){
+       const sum=t.rows.reduce((a,r)=>a+(Number.isFinite(r[5])?r[5]:0),0)
+       if(sum>0)tag(t.x,t.y,tr('Nennleistung','Rated power'),power(sum),data.color,tr('Gruppe · ','Group · ')+t.rows.length+' · '+power(sum),t.r)
+      }
+      continue
+     }
+     if(!r[2]||r[2]==='OSM')continue
+     const name=String(r[2]).split(' · ')[0],note=String(r[3]||'')
+     const value=key==='annual'?pretty(r[5])+' TWh · '+note:
+      ['plants','mastr'].includes(data.name)&&Number.isFinite(r[5])?tr('Nennl. ','Rated ')+power(r[5]):
+      note.split(' · ').find(s=>/MW|kW|m³|km\/h| kn/.test(s))||''
+     tag(t.x,t.y,name.length>20?name.slice(0,19)+'…':name,value,data.color,describe(r),t.r,r)
+    }
+   }else if(isInfra()&&data?.paths.length){
+    const used=new Set()
+    for(const t of targets){
+     if(tags.length>=Math.ceil(limit/2))break
+     if(!used.has(t.desc)&&tag(t.x,t.y,String(t.desc).slice(0,24),'',cyan,t.desc,2))used.add(t.desc)
+    }
+   }else if(!world()){
+    for(const t of targets)boxes.push([t.x-t.r,t.y-10,t.x+t.r,t.y+10])
+    if(orbit()||gauge())for(const t of targets){
+     if(t.n===1&&!t.iss)tag(t.x,t.y,t.desc.split(' · ')[0].slice(0,20),'',cyan,t.desc,10)
+     if(tags.length>=limit/2)break
+    }
+   }
+   // Add geographic context even where there are no live measurements.
+   if(!orbit()&&tags.length<limit){
+    const maxGeo=Math.max(2,Math.floor(limit*(grid()?.4:.7)))
+    let count=0
+    for(const v of atlas){
+     if(count>=maxGeo||tags.length>=limit)break
+     if(!v.seat||grid()&&nodes[v.c])continue
+     const p=screen(...(nodes[v.c]||locationOf(v).slice(1)))
+     if(!p||!inside(...p))continue
+     const name=labels(v)
+     if(tag(...p,name,'',cyan,'',1))count++
+    }
+   }
+   brush.restore()
+  }
   function combined(base,reports){
+   outputs=new Map()
    const links=new Map(),values=new Map()
    function add(a,b,mw,t,provider,hours){
     if(!nodes[a]||!nodes[b]||!Number.isFinite(mw)||!Number.isFinite(t)||t>now()||now()-t>=hours*3600)return
@@ -675,6 +946,7 @@
     for(const [code,t,generation,load,hz] of stats){
      if(!nodes[code]||t>now()||now()-t>=hours*3600)continue
      const item={t,source,until:t+hours*3600}
+     if(Number.isFinite(generation)&&t>(outputs.get(code)?.t||0))outputs.set(code,{...item,mw:generation})
      if(key==='hertz'&&Number.isFinite(hz))meter(code).items.push({...item,label:hz.toFixed(3)+' Hz'})
      if(key==='supplyNow'){
       if(Number.isFinite(generation))meter(code).items.push({...item,label:tr('Erzeugung ','Generation ')+pretty(generation)+' MW'})
@@ -713,8 +985,8 @@
     brush.fillStyle='#061728ed';brush.strokeStyle=color;brush.lineWidth=1.3
     brush.beginPath();brush.roundRect(x-r,y-10,r*2,20,7);brush.fill();brush.stroke()
     brush.fillStyle=color;brush.fillText(tag,x,y)
-    const desc=[caption(m.code),balance?net:'',...m.items.map(i=>i.label+' · '+i.source+' · '+clockLabel(i.t))].filter(Boolean).join(' | ')
-    targets.push({x,y,r,desc})
+    const desc=[fullName(m.code),balance?net:'',...m.items.map(i=>i.label+' · '+i.source+' · '+clockLabel(i.t))].filter(Boolean).join(' | ')
+    targets.push({x,y,r,desc,code:m.code})
    }
   }
 
@@ -733,7 +1005,7 @@
    ev:['Ladenetz · DE','Charging · DE','#89ffc2',10,51,3.3],
    roads:['Fernstraßen','Major roads','#ffb96a'],
    railroads:['Schienennetz','Rail network','#82f3de'],
-   stations:['Bahnstationen · Europa','Rail stations · Europe','#89f2c5',9,49,2],
+   railStops:['Bahnstationen · Europa','Rail stations · Europe','#89f2c5',9,49,2],
    trains:['Zugpositionen · Finnland','Train positions · Finland','#fff08a',25,62,3.3],
    ports:['Seehäfen','Ports','#5ce5ff'],
    seanet:['Seewege','Shipping lanes','#61dcff'],
@@ -806,7 +1078,7 @@
    const live=name==='ships'||name==='trains'
    let source=savedLayer?.name===name?savedLayer.source:null
    if(!source||live){
-    const res=await request(home+'globe/infra-'+name+'.gz')
+    const res=await request(home+'globe/infra-'+(name==='railStops'?'stations':name)+'.gz')
     let raw=new Uint8Array(await res.arrayBuffer())
     if(raw[0]===31)raw=new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
     source=JSON.parse(new TextDecoder().decode(raw))
@@ -960,7 +1232,7 @@
     ['bess','Stromspeicher','Power storage',['mastr:bat','mastr:pump','plants:Storage']],
     infraMenu('waterworks'),infraMenu('gasstores')],true],
    ['networks','Infrastruktur','Infrastructure',['PipeSegments',infraMenu('ev'),'rivers'],true],
-   ['rail','Bahn & Straßen','Rail & roads',['railroads','stations','trains','roads'],true],
+   ['rail','Bahn & Straßen','Rail & roads',['railroads','railStops','trains','roads'],true],
    ['shipsAir','Schiff & Flug','Sea & air',['seanet','ports','ships','flights','airports'],true])
   const world=()=>grid()||ocean()||isInfra()
   const heat=palette('362e82 2764c3 0abfce 73dfaa f7e567 ff8b34 df2746')
@@ -999,9 +1271,9 @@
     const size=Math.min(R<350?2.7:4.5,d/4)
     brush.beginPath();brush.moveTo(size,0);brush.lineTo(-size,-size);brush.lineTo(-size,size);brush.closePath()
     brush.fillStyle='#fff';brush.fill();brush.restore()
-    const desc=caption(a)+' → '+caption(b)+' · '+(w<.00001?'<0.01':pretty(w*1000))+' MW · '+provider+' · '+clockLabel(t)+(a==='BRX'||b==='BRX'?tr(' · ∗ virtueller Knoten',' · ∗ virtual node'):'')
+    const desc=fullName(a)+' → '+fullName(b)+' · '+(w<.00001?'<0.01':pretty(w*1000))+' MW · '+provider+' · '+clockLabel(t)+(a==='BRX'||b==='BRX'?tr(' · ∗ virtueller Knoten',' · ∗ virtual node'):'')
     const hit=[.15,.3,.5,.7,.85,f].map(q=>[A[0]+dx*q+.54*dy*q*(1-q),A[1]+dy*q-.54*dx*q*(1-q)])
-    targets.push({x:midX,y:midY,r:12,desc,hit})
+    targets.push({x:midX,y:midY,r:12,desc,hit,route:a.toUpperCase()+' → '+b.toUpperCase(),mw:power(w*1000),color:now()-t>=3600?'#d7baff':'#ffd36e'})
    }
    brush.restore()
   }
@@ -1180,7 +1452,7 @@
     }
     if(token===serial)data=next
    }catch{if(token===serial)message=tr('Keine Daten · erneut aktualisieren','No data · try refreshing')}
-   finally{if(token===serial)earthUpdate()}
+   finally{if(token===serial){panel(true);earthUpdate()}}
   }
   function position(obj,i,instant=now()){
    const [start,n]=obj.meta,k=(instant-start)/60
@@ -1264,10 +1536,12 @@
    brush.restore()
   }
   function draw(){
+   syncPanel()
+   tags=[]
    targets=[]
    if(info.textContent!==message)info.textContent=message
    if(model()&&data&&view!==state())info.textContent+=' · '+tr('Ausschnitt geändert','View changed')
-   if(!data||dragging||soil()||key==='lights')return
+   if(!data||dragging||soil()||key==='lights'){if(key&&!dragging)mapLabels();return}
    if(world()){
     if(isInfra()){
      brush.save()
@@ -1277,7 +1551,7 @@
     }else if(readings())drawMeters(performance.now())
     else if(grid())drawGrid(performance.now())
     else if(key!=='sst')currents(performance.now())
-    animateWorld();return
+    mapLabels();animateWorld();return
    }
    const space=orbit(),items=space?data.meta[2]:data
    if(space&&!position(data,0)){info.textContent=tr('Bahndaten abgelaufen','Orbit predictions expired');return}
@@ -1330,8 +1604,11 @@
     targets.push(b)
    }
    brush.restore()
+   mapLabels()
   }
   function tap(x,y,lon,lat){
+   const label=tags.find(t=>t.desc&&x>=t.a&&x<=t.c&&y>=t.b&&y<=t.d)
+   if(label){if(label.point)pinSite(label.point,false);else detail.textContent=label.desc;return true}
    if(data&&isInfra()&&data.points.length){
     const hit=targets.filter(t=>Math.hypot(x-t.x,y-t.y)<=Math.max(14,t.r)).sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0]
     if(!hit)return false
@@ -1366,7 +1643,7 @@
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&data?.live)load();else animateWorld()})
   function choose(value){
    const old=infraKey()
-   key=value;picker.value=world()?'':value;last='';load()
+   focusCode='';key=value;picker.value=world()?'':value;last='';load();panel(true)
    if(isInfra()&&old!==infraKey()&&!networkOnly()&&!['switchyards','annual'].includes(key))focusLayer()
   }
   picker.onchange=()=>{pauseSpin();choose(picker.value)}
@@ -1376,7 +1653,7 @@
   setInterval(()=>{if(!document.hidden&&orbit()&&!dragging)earthUpdate()},5000)
   setInterval(()=>{if(!document.hidden&&(orbit()||gauge()))load(true)},900000)
   language()
-  return {world,grid,isInfra,infraTitle,binary,draw,paint,tap,active:()=>!!data,picker,choose,
+  return {focusCountry:c=>{if(grid()&&(!c||nodes[c])){focusCode=c;detail.textContent='';panel(true)}},panel,world,grid,isInfra,infraTitle,binary,draw,paint,tap,active:()=>!!data,picker,choose,
    names:new Map([...sharedLayers,...gridLabels,...infraNames,...groups.flatMap(g=>g[2])].map(([k,...names])=>[k,names]))}
  })()
  // Live clocks remain independent of the forecast scrubber.
@@ -1641,7 +1918,7 @@
   boundaries()
   brush.textAlign='center';brush.font='600 12px system-ui'
   if(!dragging)localLegendText()
-  if(visible&&!dragging&&!extra.active()){
+  if(visible&&!dragging&&!extra.active()&&!extra.world()&&['earth','weather','precip','airflow'].includes(category.value)){
    placeLabels()
   }
   zoneLabels()
@@ -1757,7 +2034,7 @@
  }
  let semantic=''
  function country(v){
-  countries.value=v.c;semantic=''
+  extra.focusCountry(v.c);countries.value=v.c;semantic=''
   regions(v,'',true);pick(v);fit(v)
  }
  function area(v){
@@ -1897,7 +2174,7 @@
  eu.addEventListener('wheel',e=>{e.preventDefault();adjust(...point(e),-Math.sign(e.deltaY)*Math.min(.6,Math.abs(e.deltaY)*(e.deltaMode?.12:.003)))},{passive:false})
  id('zoomIn').onclick=()=>adjust(W/2,H/2,.8)
  id('zoomOut').onclick=()=>adjust(W/2,H/2,-.8)
- id('earthHome').onclick=()=>{clearTimeout(settle);serial++;rows=[];towns=[];areaKey=semantic='';selected=marker=station=null;showReport();fly(flat?0:homeLon,flat?0:homeLat,0)}
+ id('earthHome').onclick=()=>{extra.focusCountry('');clearTimeout(settle);serial++;rows=[];towns=[];areaKey=semantic='';selected=marker=station=null;showReport();fly(flat?0:homeLon,flat?0:homeLat,0)}
  id('earthFlat').onclick=e=>{pauseSpin();flat=!flat;spinUI();e.target.textContent=flat?'3D':'2D';if(!zoom)id('earthHome').click();else locate()}
  style.onchange=earthUpdate
  countries.onchange=()=>{const v=atlas.find(a=>a.c===countries.value);if(v)pick(v)}
@@ -1957,6 +2234,77 @@
  article.target=window.Region?'_self':'_blank'
  let pendingReports=null,reports=[],story=0,scrollNews,newsTimer,holdNews=false,fetching=false
  const sourceHosts={'GDACS':'www.gdacs.org','wetter.com':'www.wetter.com','tagesschau':'www.tagesschau.de'}
+ const hzBand=ui('hzBand','<div><small></small><strong></strong><small></small></div><canvas width="380" height="90"></canvas><div></div><div></div>')
+ hzBand.dataset.original=''
+ newsBar.after(hzBand)
+ let regional={},german={},highlights={},tech=[],loadingFacts=false
+ const stampHz=t=>new Date(t*1000).toLocaleString(en()?'en-GB':'de-DE',{timeZone:'Europe/Berlin',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'})
+ const fmtHz=v=>v.toLocaleString(en()?'en-GB':'de-DE',{minimumFractionDigits:4,maximumFractionDigits:4})+' Hz'
+ function drawFrequency(){
+  const [main,spark,low,high]=hzBand.children,rows=german.fr?.v||[]
+  const last=rows.at(-1),log=german.excursions||{}
+  main.firstChild.textContent=tr('Netzfrequenz · Kontinentaleuropa','Grid frequency · Continental Europe')
+  main.children[1].textContent=last?fmtHz(last[1]):'— Hz'
+  main.children[1].style.color=last&&Math.abs(last[1]-50)>.05?'#f4a44b':'var(--accent)'
+  main.lastChild.textContent=last?(now()-last[0]>300?tr('Stand · ','As of '):'')+stampHz(last[0])+' Berlin':tr('Keine Messung','No reading')
+  for(const [el,dir,bound,sign,strong] of [[low,'low',49.95,'↓','deep'],[high,'high',50.05,'↑','peak']]){
+   const r=log[dir]||rows.findLast(a=>dir==='low'?a[1]<bound:a[1]>bound)
+   const title=document.createElement('small'),val=document.createElement('b'),when=document.createElement('small')
+   title.textContent=sign+' '+(dir==='low'?tr('Zuletzt unter ','Last below '):tr('Zuletzt über ','Last above '))+bound.toLocaleString(en()?'en-GB':'de-DE')+' Hz'
+   val.textContent=r?fmtHz(r[1]):'—'
+   when.textContent=r?stampHz(r[0])+' Berlin':tr('Kein Treffer im Verlauf','No recorded event')
+   el.replaceChildren(title,val,when)
+   if(log[strong]){
+    const more=document.createElement('small')
+    more.textContent=sign+' '+fmtHz(log[strong][1])+' · '+stampHz(log[strong][0])
+    el.append(more)
+   }
+  }
+  const ctx=spark.getContext('2d')
+  ctx.clearRect(0,0,380,90)
+  spark.title=tr('Messverlauf · 50 Hz mittig','Recorded frequency · 50 Hz centre')
+  ctx.strokeStyle='#7fa0bd88';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,45);ctx.lineTo(380,45);ctx.stroke()
+  if(rows.length<2)return
+  const spread=Math.max(.05,...rows.map(r=>Math.abs(r[1]-50)))
+  ctx.strokeStyle=getComputedStyle(hzBand).getPropertyValue('--accent').trim()||'#45cdfc'
+  ctx.lineWidth=2;ctx.beginPath()
+  rows.forEach(([t,v],i)=>ctx[i&&t-rows[i-1][0]<10?'lineTo':'moveTo'](380*(t-rows[0][0])/Math.max(1,last[0]-rows[0][0]),45-41*(v-50)/spread))
+  ctx.stroke()
+ }
+ function technical(){
+  const out=[]
+  const add=(source,t,title,ttl=14400)=>{if(t<=now()&&now()-t<ttl)out.push({source,t,title,en:title,technical:true,until:t+ttl})}
+  const n=highlights.nuclear?.[0]
+  if(n)add('IESO',n[2],tr('Ontario · Höchste stündliche Kernkraftleistung der drei erfassten Standorte','Ontario · Highest hourly nuclear output of the three reporting sites')+' · '+n[0]+' '+n[1].toLocaleString(en()?'en-GB':'de-DE')+' MW')
+  if(highlights.pumps?.length){
+   const [t,rows]=highlights.pumps,[[code,v]]=rows
+   const country=atlas.find(a=>a.c===code)
+   if(v>0)add('Energy-Charts',t,tr('Pumpspeicher · Höchste Einspeisung unter '+rows.length+' gemeldeten Ländern','Pumped storage · Highest generation among '+rows.length+' reporting countries')+' · '+(country?labels(country):code.toUpperCase())+' '+Math.round(v).toLocaleString(en()?'en-GB':'de-DE')+' MW')
+  }
+  const gen=german.gen?.v?.at(-1)
+  if(gen)add('DE',gen[0],tr('Erneuerbare Energien · Anteil an der öffentlichen Erzeugung ','Renewable share of public generation ')+gen[2].toLocaleString(en()?'en-GB':'de-DE')+' % · Wind + Solar '+Math.round((gen[4][0]+gen[4][1])*1000).toLocaleString(en()?'en-GB':'de-DE')+' MW',28800)
+  const price=german.pr?.v?.findLast(r=>r[0]<=now())
+  if(price)add('DE-LU',price[0],tr('Börsenstrompreis ','Day-ahead electricity price ')+price[1].toLocaleString(en()?'en-GB':'de-DE')+' ct/kWh',900)
+  tech=out
+ }
+ async function refreshFacts(){
+  if(loadingFacts||document.hidden)return
+  loadingFacts=true
+  const local=/\/v\d+\.\d+\.\d+\//.test(location.pathname)
+  const root=local?'../':home
+  const get=path=>request(path).then(r=>r.json()).catch(()=>null)
+  try{
+   const [d,e,h]=await Promise.all([get(root+'daten.json'),get(root+'europa.json'),get(home+'globe/highlights.json')])
+   if(d)german=d
+   if(e)regional=e
+   if(h)highlights=h
+   drawFrequency();technical();extra.panel(true)
+   if(!scrollNews)showNews()
+  }finally{loadingFacts=false}
+ }
+ window.addEventListener('ttnlanguage',()=>{drawFrequency();technical()})
+ id('refreshData').addEventListener('click',refreshFacts)
+ setInterval(refreshFacts,location.pathname.includes('/v4.')?60000:300000)
  function newsControls(){
   pauseNews.textContent=holdNews?'▶':'Ⅱ'
   pauseNews.title=pauseNews.ariaLabel=holdNews?tr('Meldungen abspielen','Play headlines'):tr('Meldungen anhalten','Pause headlines')
@@ -1965,7 +2313,12 @@
  }
  function showNews(){
   scrollNews?.cancel();scrollNews=null
-  const list=reports.filter(r=>r.t>now()-604800&&r.t<now()+120&&(en()?r.en:r.title))
+  const weather=reports.filter(r=>r.t>now()-604800&&r.t<now()+120&&(en()?r.en:r.title))
+  const facts=tech.filter(r=>r.until>now()),list=[]
+  for(let i=0;i<Math.max(weather.length,facts.length);i++){
+   if(facts.length)list.push(facts[i%facts.length])
+   if(weather[i])list.push(weather[i])
+  }
   story=story%Math.max(1,list.length)
   const r=list[story]
   pauseNews.hidden=!r
@@ -1974,11 +2327,11 @@
    article.textContent=fetching?'…':tr('Keine aktuellen Wettermeldungen','No current weather reports')
    return
   }
-  article.href=r.url
+  if(r.technical)article.removeAttribute('href');else article.href=r.url
   const credit=document.createElement('b'),headline=en()?r.en:r.title
   const day=new Date(r.t*1000).toLocaleDateString(en()?'en-GB':'de-DE',{day:'2-digit',month:'2-digit',timeZone:'Europe/Berlin'})
-  credit.textContent=r.source+' · '+day
-  article.replaceChildren(credit,document.createTextNode(headline+' ↗'))
+  credit.textContent=r.source+' · '+(r.technical?date(r.t)+' Berlin':day)
+  article.replaceChildren(credit,document.createTextNode(headline+(r.technical?'':' ↗')))
   article.title=headline+' · '+r.source
   const width=article.scrollWidth,box=lane.clientWidth
   if(!box)return
@@ -2022,4 +2375,4 @@
  refreshHeadlines()
  id('refreshData').addEventListener('click',refreshHeadlines)
  setInterval(refreshHeadlines,900000)
- localize();initAtlas();earthUpdate()
+ localize();initAtlas();drawFrequency();refreshFacts();earthUpdate()

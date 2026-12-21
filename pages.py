@@ -34,6 +34,7 @@ def update_grid():
     data = read('daten.json')
     europe = read('europa.json')
     attempts = read('attempts.json')
+    from highlights import pumps
     def task(key):
         try:
             raw = de.fetch('https://www.dwd.de/DWD/warnungen/warnapp/json/warnings.json') if key=='wd' else api(queries[key])
@@ -43,6 +44,8 @@ def update_grid():
             values = de.parse(key, raw, now)
             if values:
                 data[key] = dict(v=values,at=now)
+            if key=='fr':de.excursions(data,values)
+            if key=='gen':europe.setdefault('de',{})['pumps']=pumps(raw,now)
             if key in ['gen','cb','pr']:
                 for k in {'gen':'gl','cb':'f','pr':'p'}[key]:
                     val=eu.parse(k,raw,now)
@@ -52,6 +55,12 @@ def update_grid():
     with ThreadPoolExecutor(4) as pool:
         list(pool.map(task,queries))
     de.storage(data,now,public=True)
+    if not data.get('excursionStart'):
+        try:
+            raw=api(f'frequency?start={now-86400}&end={now}')
+            de.excursions(data,((de.stamp(r),r['values'].get('frequency')) for r in raw['data'] if de.stamp(r)<=now))
+            data['excursionStart']=now
+        except Exception as exc:print('Frequency history',type(exc).__name__)
     save('daten.json',data)
     blocked=set()
     def country(c):
@@ -64,6 +73,7 @@ def update_grid():
                 if not raw:
                     europe.get(c,{}).pop(k,None)
                     continue
+                if k=='g':europe.setdefault(c,{})['pumps']=pumps(raw,now)
                 for field in ('gl' if k=='g' else k):
                     val=eu.parse(field,raw,now)
                     if val:europe.setdefault(c,{})[field]=val
@@ -115,6 +125,8 @@ def build():
     if not read('daten.json').get('gen'):raise SystemExit('Missing German generation data')
     for f in ('daten.json','europa.json','wetter.json','nachrichten.json'):
         shutil.copyfile(f,site/f)
+    from highlights import publish as highlights
+    if '--offline' not in sys.argv:highlights(cache,site)
     shutil.make_archive(str(site/'Stromnetz-Bildschirmschoner'),'zip',root/'screensaver')
     version=json.loads((root/'app/manifest.json').read_text())['version']
     save(site/'version.json',dict(version=version,checked=int(time.time())))

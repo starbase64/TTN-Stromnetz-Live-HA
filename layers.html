@@ -120,6 +120,22 @@ body.wx #mapTime #mapScrub{height:30px}
 #mapOptions label{min-height:42px}
 body.wx .wxStack{max-width:100%}
 }
+#hzBand{order:10;display:grid;grid-template-columns:1.15fr 1fr 1fr 1fr;align-items:center;gap:12px;flex:1 0 100%;width:100%;min-width:0;padding:9px 14px;box-sizing:border-box;background:var(--panel);border:1px solid var(--edge);border-radius:11px;font:14px/1.35 system-ui;color:var(--ink);font-variant-numeric:tabular-nums}
+#hzBand>*{min-width:0}#hzBand small,#hzBand b,#hzBand strong{display:block;color:inherit;font-size:inherit}#hzBand small{font-size:.87em;color:var(--soft)}#hzBand strong{font-size:1.5em}#hzBand b{font-size:1.13em}#hzBand canvas{width:100%;height:44px}
+#weather #wdetail.context>:not(#layerFacts),#weather #wdetail:not(.context)>#layerFacts{display:none!important}
+#layerFacts{display:flex;flex-direction:column;gap:9px;min-width:0;line-height:1.35;overflow-wrap:anywhere;font:14px/1.4 system-ui}
+#layerFacts section{display:block;min-width:0;border:1px solid var(--edge);background:var(--panel);border-radius:12px;padding:12px}
+#layerFacts h2{color:var(--ink);font-size:1.12em;margin:0 0 7px;display:block}
+#layerFacts small{display:block;color:var(--soft);font-size:.86em}
+#layerFacts .fact{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;width:100%;gap:2px 6px;padding:8px 0;border:0;border-top:1px solid var(--edge);border-radius:0;text-align:left;background:transparent;color:var(--ink);font:inherit}
+#layerFacts .fact b{color:var(--accent);font-variant-numeric:tabular-nums}#layerFacts .fact small{grid-column:1/-1}
+#layerFacts select{background:var(--panel);color:var(--ink);border:1px solid var(--edge);border-radius:8px;width:100%;padding:8px;font:inherit;margin:5px 0}
+#layerFacts summary{cursor:pointer;color:var(--accent);padding:8px 0}
+#layerFacts .fact:hover{background:var(--tint)}
+#layerFacts .values{max-height:46vh;overflow:auto;overscroll-behavior:contain}
+@media(max-width:770px){#hzBand{grid-template-columns:1fr 1fr;gap:5px 10px;font-size:12px;padding:8px 10px}#hzBand div:nth-child(n+3){border-top:1px solid var(--edge);padding-top:4px}#hzBand small{font-size:11px}#hzBand strong{font-size:17px}#hzBand canvas{height:36px}}
+@media(min-width:1051px){body.wx #weather:has(#wdetail.context){grid-template-columns:minmax(0,1.7fr) minmax(320px,1fr)}}
+#layerFacts{flex-shrink:0}#hzBand div:nth-child(n+3){padding-left:9px;border-left:1px solid var(--edge)}
 </style>
 <script>
 ;(()=>{
@@ -159,7 +175,7 @@ body.wx .wxStack{max-width:100%}
  }
  const grids={ifs:[-180,90,.5,.5,721,361,15],dwd:[1,57,.014,.014,1301,851,1],opera:[-30,75,.05,.05,1901,1001,1],sat:[-29.95,74.95,.1,.1,950,500,4],flash:[1+1/60,56-1/60,1/30,1/30,540,300,4]}
  const root='https://starbase64.github.io/TTN-Stromnetz-Live-HA/maps2/'
- let frames={},host=eu,layer='night',seq=[],pos=0,playing=false,anim=!matchMedia('(prefers-reduced-motion: reduce)').matches,visible=false
+ let frames={},host=eu,layer='night',seq=[],pos=0,playing=false,anim=!matchMedia('(prefers-reduced-motion: reduce)').matches,visible=true
  let labelsChosen=false,showZones=true,showLights=true,showTracks=true
  let revision=0,loaded=null,ready=false,loading=false,opacity=.76,clouds=false,flow=false,shade=false,follow=true
  const memo=new Map(),now=()=>Date.now()/1000
@@ -171,7 +187,7 @@ body.wx .wxStack{max-width:100%}
  function options(){
   fillMenus()
   label(menu,'Wetterebene','Weather layer');label(id('optionsToggle'),'Ebenen kombinieren','Combine layers')
-  label(id('townToggle'),'Ortsnamen und Werte','Place names and values')
+  label(id('townToggle'),'Beschriftungen und Werte','Labels and values')
   label(scrub,'Zeitpunkt · Berlin','Time · Berlin');label(id('rate'),'Geschwindigkeit','Speed')
   label(id('prevFrame'),'Zurück','Previous');label(id('nextFrame'),'Weiter','Next')
   id('prevFrame').textContent='❮';id('nextFrame').textContent='❯';id('nowFrame').textContent=tr('Jetzt','Now')
@@ -270,7 +286,7 @@ body.wx .wxStack{max-width:100%}
   const {leaf,overlay}=fillMenus(reset)
   layer=overlay?'night':leaf
   extra.choose(overlay?leaf:'')
-  if(!labelsChosen){visible=layer==='base';id('townToggle').setAttribute('aria-pressed',String(visible))}
+  if(!labelsChosen){visible=overlay||layer==='base';id('townToggle').setAttribute('aria-pressed',String(visible))}
   toggle(false);legend();select(true)
  }
  category.onchange=()=>changeMap('category')

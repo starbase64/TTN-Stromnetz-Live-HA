@@ -51,3 +51,25 @@ class Exchanges(TestCase):
         src=[dict(ts="2026-12-21 16:40",expMar=-91,impMar=0),dict(ts="2026-12-21 16:45",expMar=0,impMar=7)]
         with patch.object(g,'get',return_value=('null('+json.dumps(dict(valoresHorariosGeneracion=src))+');').encode()),patch.object(g.time,'time',return_value=g.ts('2026-12-21T15:46Z')):
             self.assertEqual(g.ree()[0],[['es','ma',-7,g.ts('2026-12-21T15:45Z')]])
+
+class Highlights(TestCase):
+    def test_frequency(self):
+        from app.de import excursions
+        d={}
+        excursions(d,[(12,49.94),(11,50.063),(13,49.95),(9,50.05),(14,50.0)])
+        excursions(d,[(1,49.932),(2,50.11)])
+        self.assertEqual(d['excursions'],{'low':[12,49.94],'high':[11,50.063],'peak':[2,50.11]})
+
+    def test_pumped_only(self):
+        from highlights import pumps
+        data=dict(unit='MW',data=[dict(timestamp='2026-01-01T00:00Z',values=dict(hydro_pumped_storage=12,battery=50,hydro_pumped_storage_consumption=-40))])
+        self.assertEqual(pumps(data,1767225601),[[1767225600,12]])
+        self.assertEqual(pumps(data,1767325601),[])
+
+    def test_ontario(self):
+        from highlights import ontario
+        units=[f'{p}-G{i}' for p in ['BRUCEA','BRUCEB','DARLINGTON','PICKERINGB'] for i in range(1,5)]
+        def xml(names):
+            return '<Report><Date>2026-01-01</Date>'+''.join(f'<Generator><GeneratorName>{n}</GeneratorName><FuelType>NUCLEAR</FuelType><Outputs><Output><Hour>1</Hour><EnergyMW>200</EnergyMW></Output></Outputs></Generator>' for n in names)+'</Report>'
+        self.assertEqual(ontario(xml(units))[0],['Bruce',1600,1767247200])
+        self.assertEqual(ontario(xml(units[:-1])),[])
