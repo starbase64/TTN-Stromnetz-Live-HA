@@ -53,6 +53,26 @@ def atlas():
     write('atlas',sorted(countries.values(),key=lambda v:-v['p']))
     f=local('blue.jpg','https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=BlueMarble_ShadedRelief_Bathymetry&STYLES=&SRS=EPSG:4326&BBOX=-180,-90,180,90&WIDTH=2048&HEIGHT=1024&FORMAT=image/jpeg')
     shutil.copy(f,out/f.name)
+def city_index():
+    """Only GeoNames populated places supply populations for map labels."""
+    source=local('towns.zip','https://download.geonames.org/export/dump/cities5000.zip')
+    packs=[]
+    with zipfile.ZipFile(source) as z, z.open('cities5000.txt') as stream:
+        for line in stream:
+            a=line.decode().split('\t')
+            if a[6]!='P' or a[7] in ('PPLX','PPLH','PPLQ','PPLW'):continue
+            lon,lat=float(a[5]),float(a[4])
+            pop=int(a[14] or 0)
+            code=a[8].lower()
+            rank={'PPLC':2,'PPLA':1}.get(a[7],0)
+            if not code or not (-180<=lon<=180 and -90<=lat<=90):continue
+            packs.append([a[1],round(lon,5),round(lat,5),max(0,pop),'uk' if code=='gb' else code,rank])
+    if len(packs)<10000:raise ValueError('incomplete GeoNames export')
+    packs.sort(key=lambda t:-t[3])
+    data=json.dumps(packs,separators=(',',':'),ensure_ascii=False).encode()
+    (out/'cities.gz').write_bytes(gzip.compress(data,compresslevel=5,mtime=0))
+    print('GeoNames cities',len(packs),[t for t in packs if t[5]==2 and t[4] in ('us','ru','ca','jp')])
+
 def stations():
     base='https://aviationweather.gov/data/cache/'
     meta={r['id']:r for r in json.loads(gzip.decompress(get(base+'stations.cache.json.gz')))}
@@ -80,5 +100,6 @@ if __name__=='__main__':
         atlas()
         shutil.copytree(out,cache/'atlas2',ignore=shutil.ignore_patterns('stations.json'),dirs_exist_ok=True)
     else:shutil.copytree(cache/'atlas2',out,dirs_exist_ok=True)
+    city_index()
     from local_stations import build
     build()
