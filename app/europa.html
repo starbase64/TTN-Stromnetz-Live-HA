@@ -150,7 +150,7 @@ body.wx #wdetail #forecast{flex:1 0 auto}
 }
 </style>
 <!-- theme:end -->
-<main><header><h1><span style="color:var(--c)">∿</span> Stromnetz <small style="font-size:.53em">4.23.0</small></h1><nav><button onclick="goDE()">DE</button><button class="on">Europa</button><button id="newsbtn" onclick="location.replace('nachrichten.html')">Nachrichten</button><button id="weatherButton" onclick="location.replace('europa.html?view=wetter#wetter')">Wetter</button></nav><span id="ticker"></span><small id="stamp"></small><time id="clock"></time><div class="webActions"><button type="button" id="themeSwitch" aria-label="Design wechseln"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><g class="dayIcon"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><path class="nightIcon" d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z"/></svg><span></span></button><button type="button" id="refreshData" title="Daten aktualisieren" aria-label="Daten aktualisieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8.3 8.3 0 1 0-.8 6M20 4v6h-6"/></svg></button></div><button id="saverOpen">Bildschirmschoner</button><button id="releaseState" style="font-size:.77em" title="Update-Status und Quellen">GitHub</button></header>
+<main><header><h1><span style="color:var(--c)">∿</span> Stromnetz <small style="font-size:.53em">4.24.0</small></h1><nav><button onclick="goDE()">DE</button><button class="on">Europa</button><button id="newsbtn" onclick="location.replace('nachrichten.html')">Nachrichten</button><button id="weatherButton" onclick="location.replace('europa.html?view=wetter#wetter')">Wetter</button></nav><span id="ticker"></span><small id="stamp"></small><time id="clock"></time><div class="webActions"><button type="button" id="themeSwitch" aria-label="Design wechseln"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><g class="dayIcon"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><path class="nightIcon" d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z"/></svg><span></span></button><button type="button" id="refreshData" title="Daten aktualisieren" aria-label="Daten aktualisieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8.3 8.3 0 1 0-.8 6M20 4v6h-6"/></svg></button></div><button id="saverOpen">Bildschirmschoner</button><button id="releaseState" style="font-size:.77em" title="Update-Status und Quellen">GitHub</button></header>
 <section id="map"><nav id="tabs"></nav><div class="row"><small id="unit"></small><small id="low"></small><div id="scale"></div><small id="high"></small></div><div id="geo"></div><small id="status">Erste Meldungen werden geladen …</small><h2>Stromflüsse <small>Stärkste gemeldete Verbindungen</small></h2><div id="flows">—</div></section>
 <div id="k"></div><section id="mix"><h2>Strommix Europa <small id="coverage"></small></h2><div id="all" class="bar"></div><div id="legend"></div></section>
 <section id="rank"><h2>Strommix je Land <span><button id="prev">‹</button> <small id="pg"></small> <button id="next">›</button></span></h2><div id="rows"></div><small>Nach Erzeugung sortiert · Land für Details wählen</small></section>
@@ -699,6 +699,14 @@ body #wsvg .cityTag:hover rect,body #rMap .cityTag:hover rect{stroke:var(--accen
 body #wsvg .cityTag tspan.residents,body #rMap .cityTag tspan.residents{fill:var(--ink);opacity:.91}
 .popLine{display:block;color:var(--soft);font-size:.87em}
 </style><style>
+#infraUI:not([hidden]){display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 7px}
+#infraUI [hidden]{display:none!important}
+#infraUI :is(input,select,button){border:1px solid var(--edge);background:var(--panel);color:var(--ink);border-radius:8px;font:14px system-ui;min-height:37px;box-sizing:border-box;min-width:0;max-width:100%;padding:5px 9px}
+#infraUI input{flex:1 1 152px;max-width:360px}
+#infraUI select{flex:1 1 240px;max-width:min(100%,520px)}
+#infraUI a{color:var(--accent);font-size:13px}
+#envTools output{overflow-wrap:anywhere}
+
 #envTools{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font:12px/1.35 system-ui;color:var(--ink);margin:2px 0 6px}
 #weather #envTools :is(select,button){border:1px solid var(--edge);background:var(--panel);color:var(--accent);border-radius:8px;font:600 13px system-ui;padding:5px 8px;min-height:36px;max-width:100%}
 #envTools output:not(:empty){width:100%;font-weight:700}
@@ -882,6 +890,7 @@ body.wx .wxStack{max-width:100%}
  }
  function legend(){
   const [,,k,min,max,unit,colors]=layers[layer]
+  if(extra.isInfra()){id('mapScale').textContent='';return}
   if(category.value==='energy'||category.value==='ocean'&&menu.value==='currents'){
    id('mapScale').textContent=category.value==='energy'?tr('Nettofluss · MW','Net flow · MW'):tr('Strömung · m/s','Current · m/s')
    return
@@ -1163,7 +1172,7 @@ body.wx .wxStack{max-width:100%}
  function localize(){
   spinUI()
   extremes()
-  id('worldTitle').textContent=extra.grid()?tr('Stromnetz weltweit','World power grid'):extra.world()?tr('Ozeane weltweit','World oceans'):tr('Wetter weltweit','World weather')
+  extra.infraTitle()
   id('worldTip').textContent=tr('Land antippen zum Zoomen','Tap a country to zoom')
   const former=style.value
   style.replaceChildren(new Option(tr('Satellit','Satellite'),'s2cloudless'),new Option(tr('Gelände','Terrain'),'terrain'),new Option(tr('Karte','Map'),'osm'))
@@ -1597,7 +1606,245 @@ body.wx .wxStack{max-width:100%}
   const nodes={qld:[148,-23],nsw:[147,-32],vic:[144,-37],sa1:[137,-33],tas:[147,-42],de:[10,51],fr:[2,46],es:[-4,40],it:[12,43],uk:[-2,53],ie:[-8,53],pt:[-8,39],nl:[5,52],be:[4.5,50.7],at:[14,47.5],ch:[8,47],cz:[15.5,50],sk:[19,49],pl:[19,52],dk:[10,56],no:[9,61],se:[16,61],fi:[26,63],ee:[25,59],lv:[25,57],lt:[24,55],hu:[19,47],ro:[25,46],bg:[25,43],gr:[22,39],si:[14.8,46],hr:[16,45],rs:[21,44],ma:[-6,33],ua:[31,49],tr:[35,39],ba:[18,44],me:[19,42.7],mk:[22,41.6],al:[20,41],md:[28,47],lu:[6,49.8]}
   const ocean=()=>['currents','sst','oceanMix'].includes(key)
   const grid=()=>key==='powerFlow'
-  const world=()=>grid()||ocean()
+  // Each selection loads a single dataset. Keep related filters local.
+  const infraDefs={
+   plants:['Kraftwerke weltweit','World power plants','#ffcf69'],
+   mastr:['Deutschland ≥ 1 MW','Germany ≥ 1 MW','#ffdf84',10,51,3.2],
+   waterworks:['Wasserkraft · Europa','Hydropower · Europe','#62deff',9,48,1.8],
+   gasstores:['Gas · Europa','Gas · Europe','#f2a4ff',11,50,1.8],
+   PipeSegments:['Gasleitungen · Europa','Gas pipelines · Europe','#e591ff',12,49,1.8],
+   ev:['Ladenetz · DE','Charging · DE','#89ffc2',10,51,3.3],
+   roads:['Fernstraßen','Major roads','#ffb96a'],
+   railroads:['Schienennetz','Rail network','#82f3de'],
+   stations:['Bahnstationen · Europa','Rail stations · Europe','#89f2c5',9,49,2],
+   trains:['Zugpositionen · Finnland','Train positions · Finland','#fff08a',25,62,3.3],
+   ports:['Seehäfen','Ports','#5ce5ff'],
+   seanet:['Seewege','Shipping lanes','#61dcff'],
+   ships:['Schiffspositionen · Ostsee','AIS · Baltic Sea','#9befff',23,60,3.3],
+   rivers:['Flüsse','Rivers','#5ab9ff'],
+   airports:['Flughäfen','Airports','#e4d7ff'],
+   flights:['Flugrouten · 2014','Flight routes · 2014','#b0c6ff']
+  }
+  const filters={
+   plants:[['Solar','Solar'],['Wind','Wind'],['Gas','Erdgas'],['Biomass','Biomasse'],['Coal','Kohle'],['Oil','Öl'],['Nuclear','Kernkraft'],['Hydro','Wasserkraft'],['Geothermal','Geothermie'],['Waste','Abfall'],['Storage','Speicher weltweit (WRI)','Storage worldwide (WRI)'],['Other','Sonstige'],['Cogeneration','Kraft-Wärme-Kopplung'],['Petcoke','Petrolkoks'],['Wave and Tidal','Wellen und Gezeiten']],
+   mastr:[['bat','Batteriespeicher','Batteries'],['pump','Pumpspeicher','Pumped storage'],['bio','Biomasse','Biomass'],['wind','Wind','Wind'],['gas','Gas','Gas'],['ground','Freiflächen-PV','Solar parks'],['pv','Gebäude- und sonstige PV','Other solar'],['hydro','Wasserkraft','Hydro'],['coal','Kohle','Coal'],['fuel','Verbrennung','Combustion'],['other','Sonstige','Other']],
+   waterworks:[['HPHS','Pumpspeicher','Pumped storage'],['HDAM','Speicherkraftwerke','Reservoirs'],['HROR','Laufwasser','Run of river']],
+   gasstores:[['Storages','Gasspeicher','Gas storage'],['LNGs','LNG-Terminals','LNG terminals']],
+   ev:[['fast','Schnellladen','Fast charging'],['normal','Normalladen','Standard charging']]
+  }
+  const infraNames=[]
+  for(const [k,[de,eng]] of Object.entries(infraDefs)){
+   infraNames.push([k,filters[k]?'Alle':de,filters[k]?'All':eng])
+   for(const [v,a,b] of filters[k]||[])infraNames.push([k+':'+v,a,b||v])
+  }
+  const infraKey=()=>key.split(':')[0],isInfra=()=>Object.hasOwn(infraDefs,infraKey())
+  const infraMenu=k=>filters[k]?[k+'Group',...infraDefs[k].slice(0,2),[k,...filters[k].map(a=>k+':'+a[0])]]:k
+  const infraUI=ui('infraUI','<input type="search" maxlength="80"><select hidden></select><button type="button"></button><a target="_blank" rel="noopener" href="https://github.com/starbase64/TTN-Stromnetz-Live-HA#infrastruktur-auf-dem-weltglobus"></a>')
+  box.after(infraUI);infraUI.hidden=true
+  const [searchSites,siteList,overview,citation]=infraUI.children
+  let savedLayer=null,focusSite=null,siteTimer
+  function infraTitle(){
+   id('worldTitle').textContent=isInfra()?tr(...infraDefs[infraKey()].slice(0,2)):grid()?tr('Stromnetz weltweit','World power grid'):ocean()?tr('Ozeane weltweit','World oceans'):tr('Wetter weltweit','World weather')
+  }
+  function focusLayer(){
+   const [,,,x=homeLon,y=homeLat,z=0]=infraDefs[infraKey()]
+   focusSite=null;detail.textContent='';fly(x,y,z)
+  }
+  overview.onclick=focusLayer
+  function describe(row){
+   const [x,y,name,note,type,t]=row
+   const f=filters[infraKey()]?.find(r=>r[0]===type)
+   const kind=f?tr(f[1],f[2]||f[0]):type
+   return [name,kind,note,data.live?date(t)+' Berlin':'',coord(x,y)].filter(Boolean).join(' · ')
+  }
+  function pinSite(row,zoomIn){
+   focusSite=row;detail.textContent=describe(row)
+   if(zoomIn)fly(row[0],row[1],Math.max(6,zoom))
+   else earthUpdate()
+  }
+  function choices(rows){
+   siteList.replaceChildren(new Option(tr('Standort wählen','Select site')+' ('+rows.length+')',''))
+   for(const [i,row] of rows.entries())siteList.append(new Option(describe(row),String(i)))
+   siteList.hidden=false
+   siteList.onchange=()=>{if(siteList.value!=='')pinSite(rows[+siteList.value],true)}
+  }
+  searchSites.oninput=()=>{
+   clearTimeout(siteTimer)
+   const q=searchSites.value.trim().toLowerCase()
+   siteList.hidden=true
+   if(!q)return
+   siteTimer=setTimeout(()=>{
+    if(!isInfra()||!data)return
+    const rows=[]
+    for(const r of data.points){
+     if((r[2]+' '+r[3]).toLowerCase().includes(q))rows.push(r)
+     if(rows.length>=50)break
+    }
+    choices(rows)
+   },170)
+  }
+  async function infrastructure(k){
+   const name=k.split(':')[0],filter=k.split(':')[1]
+   const live=name==='ships'||name==='trains'
+   let source=savedLayer?.name===name?savedLayer.source:null
+   if(!source||live){
+    const res=await request(home+'globe/infra-'+name+'.gz')
+    let raw=new Uint8Array(await res.arrayBuffer())
+    if(raw[0]===31)raw=new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
+    source=JSON.parse(new TextDecoder().decode(raw))
+   }
+   const [provider,stamp,ttl,points,lines]=source
+   const rows=points.filter(r=>(!filter||r[4]===filter)&&(!live||now()-r[5]<ttl))
+   const count=rows.length||lines.length
+   if(!count||live&&now()-stamp>ttl)throw Error()
+   const paths=[]
+   for(const [i,[rank,coords,label]] of lines.entries()){
+    if(coords.length<4)continue
+    let west=180,east=-180,south=90,north=-90
+    for(let j=0;j<coords.length;j+=2){
+     const x=coords[j],y=coords[j+1]
+     west=Math.min(west,x);east=Math.max(east,x);north=Math.max(north,y);south=Math.min(south,y)
+    }
+    paths.push({rank,coords,label,west,east,south,north,i})
+   }
+   const note=lines.length?tr('Animation schematisch','Illustrative motion'):live?tr('Meldungen · Zeit beim Antippen','Reports · Tap for time'):tr('Gruppen antippen','Tap groups')
+   const unit=name==='waterworks'?tr(' · P = Pumpleistung',' · P = pumping power'):name==='plants'||name==='mastr'?tr(' · Nennleistung',' · Rated power'):name==='gasstores'?tr(' · Modellkapazität',' · Modelled capacity'):''
+   return {name,source,live,points:rows,paths,color:infraDefs[name][2],text:count.toLocaleString(en()?'en-GB':'de-DE')+' · '+provider+' · '+note+unit}
+  }
+  const fuelColors={Wind:'#72e9fb',Solar:'#ffda56',Nuclear:'#dda5ff',Gas:'#ffa062',Biomass:'#8ee387',Coal:'#d4d7e4',Hydro:'#62c6ff',Storage:'#ff97bb'}
+  function siteGeometry(){
+   const cells=new Map(),cell=zoom>6?30:Math.min(W,H)<500?39:45
+   for(const r of data.points){
+    if(data.live&&now()-r[5]>=3600)continue
+    const p=screen(r[0],r[1])
+    if(!p)continue
+    const [x,y]=p
+    if(x<0||y<0||x>W||y>H)continue
+    const id=Math.floor(y/cell)*10000+Math.floor(x/cell)
+    const b=cells.get(id)
+    if(b){b.rows.push(r);b.x+=(x-b.x)/b.rows.length;b.y+=(y-b.y)/b.rows.length}
+    else cells.set(id,{x,y,rows:[r]})
+   }
+   const groups=[]
+   for(const b of cells.values()){
+    const n=b.rows.length
+    if(n>1){
+     let nearest=Infinity
+     for(const row of b.rows){
+      const p=screen(row[0],row[1]),d=(p[0]-b.x)**2+(p[1]-b.y)**2
+      if(d<nearest){nearest=d;b.pt=row;b.pos=p}
+     }
+     ;[b.x,b.y]=b.pos
+    }else b.pt=b.rows[0]
+    b.r=n===1?6:n>999?17:n>99?14:11
+    groups.push(b)
+   }
+   // Merge across cell boundaries without shifting markers off their sites.
+   const bins=new Map(),visible=[]
+   for(const b of groups.sort((a,b)=>b.rows.length-a.rows.length)){
+    const k=Math.floor(b.x/39)+10000*Math.floor(b.y/39)
+    let neighbor
+    for(const delta of [-10001,-10000,-9999,-1,0,1,9999,10000,10001]){
+     const a=bins.get(k+delta)
+     if(a&&(delta===0||Math.hypot(a.x-b.x,a.y-b.y)<38)){neighbor=a;break}
+    }
+    if(neighbor){
+     for(const row of b.rows)neighbor.rows.push(row)
+     const n=neighbor.rows.length
+     neighbor.r=n>999?17:n>99?14:11
+    }else{bins.set(k,b);visible.push(b)}
+   }
+   return visible
+  }
+  function drawSites(ms){
+   const sig=state()
+   if(data.sig!==sig||data.live&&now()-data.check>15){
+    data.groups=siteGeometry();data.sig=sig;data.check=now()
+   }
+   brush.textAlign='center';brush.textBaseline='middle';brush.font='bold 11px system-ui'
+   for(const b of data.groups){
+    const {x,y,r,rows,pt}=b,n=rows.length
+    const color=n===1&&data.name==='plants'?fuelColors[pt[4]]||data.color:data.color
+    const wave=anim?(ms/2200+Math.abs(pt[0]+pt[1])%1)%1:0
+    if(anim){
+     brush.globalAlpha=.42*(1-wave);brush.lineWidth=1.6;brush.strokeStyle=color
+     brush.beginPath();brush.arc(x,y,r+wave*8,0,7);brush.stroke();brush.globalAlpha=1
+    }
+    brush.fillStyle=n===1?color:'#05182be8';brush.strokeStyle=n===1?'#092032':color;brush.lineWidth=1.5
+    brush.beginPath();brush.arc(x,y,r,0,7);brush.fill();brush.stroke()
+    if(n>1){
+     brush.fillStyle='#fff';brush.fillText(n>=10000?Math.round(n/1000)+'k':String(n),x,y,2*r-2)
+    }
+    targets.push(b)
+   }
+   if(focusSite){
+    const p=screen(...focusSite.slice(0,2))
+    if(p){brush.strokeStyle='white';brush.lineWidth=2;brush.beginPath();brush.arc(...p,18,0,7);brush.stroke()}
+   }
+  }
+  function pathGeometry(){
+   const path=new Path2D(),tracks=[],labels=[]
+   const span=Math.min(180,1.15*Math.hypot(W,H)/2/R/rad)
+   const air=data.name==='flights',stride=Math.max(1,Math.floor(85/2**zoom))
+   for(const line of data.paths){
+    const {rank,coords,label,west,east,south,north,i}=line
+    if(north<cy-span||south>cy+span)continue
+    if(air&&i%stride||rank>Math.min(10,5+zoom*1.6))continue
+    if(span<60&&Math.abs(cy)+span<87&&Math.abs(wrap((west+east)/2-cx))>(east-west)/2+span/Math.cos((Math.abs(cy)+span)*rad))continue
+    let prev=null,best=0,segment
+    const step=(p)=>{
+     if(p&&prev&&Math.abs(p[0]-prev[0])<Math.PI*R){
+      const [x,y]=p,[a,b]=prev
+      if(Math.max(x,a)>=0&&Math.min(x,a)<=W&&Math.max(y,b)>=0&&Math.min(y,b)<=H){
+       path.moveTo(a,b);path.lineTo(x,y)
+       const length=(x-a)**2+(y-b)**2
+       if(length>best){best=length;segment=[a,b,x,y]}
+      }
+     }
+     prev=p
+    }
+    if(air){
+     const [a,b,x,y]=coords
+     const A=screen(a,b),B=screen(x,y)
+     if(!A||!B||Math.abs(A[0]-B[0])>=Math.PI*R)continue
+     if(Math.max(A[0],B[0])<0||Math.min(A[0],B[0])>W||Math.max(A[1],B[1])<0||Math.min(A[1],B[1])>H)continue
+     const d=Math.hypot(A[0]-B[0],A[1]-B[1])
+     if(d<10)continue
+     const mid=[(A[0]+B[0])/2+.13*(B[1]-A[1]),(A[1]+B[1])/2-.13*(B[0]-A[0])]
+     path.moveTo(...A);path.quadraticCurveTo(...mid,...B)
+     segment=[...A,...B,...mid];best=d*d
+    }else for(let j=0;j<coords.length;j+=2)step(screen(coords[j],coords[j+1]))
+    if(best>20&&tracks.length<320)tracks.push([...segment,i])
+    if(best>100&&label)labels.push({x:(segment[0]+segment[2])/2+(air?.065*(segment[3]-segment[1]):0),y:(segment[1]+segment[3])/2-(air?.065*(segment[2]-segment[0]):0),r:10,desc:label})
+   }
+   return {path,tracks,labels}
+  }
+  function drawNetwork(ms){
+   if(data.sig!==state()){data.sig=state();data.geometry=pathGeometry()}
+   const {path,tracks,labels}=data.geometry
+   targets=labels
+   if(!flat){brush.beginPath();brush.arc(W/2,H/2,R,0,Math.PI*2);brush.clip()}
+   brush.lineCap='round';brush.lineWidth=zoom<1?1:1.55;brush.strokeStyle=data.color
+   brush.globalAlpha=data.name==='flights'?.42:.84;brush.stroke(path);brush.globalAlpha=1
+   if(!anim)return
+   brush.fillStyle='#ffffff'
+   for(const [a,b,x,y,...rest] of tracks){
+    const f=(ms/3500+rest.at(-1)*.618)%1,g=1-f
+    let u=g*a+f*x,v=g*b+f*y
+    if(rest.length===3){u=g*g*a+2*g*f*rest[0]+f*f*x;v=g*g*b+2*g*f*rest[1]+f*f*y}
+    brush.beginPath();brush.arc(u,v,1.9,0,7);brush.fill()
+   }
+  }
+
+  categories.push(
+   ['generation','Kraftwerke','Power plants',['plants','mastr'].map(infraMenu),true],
+   ['storage','Speicher','Storage',[
+    ['bess','Stromspeicher','Power storage',['mastr:bat','mastr:pump','plants:Storage']],
+    infraMenu('waterworks'),infraMenu('gasstores')],true],
+   ['networks','Infrastruktur','Infrastructure',['PipeSegments',infraMenu('ev'),'rivers'],true],
+   ['rail','Bahn & Straßen','Rail & roads',['railroads','stations','trains','roads'],true],
+   ['shipsAir','Schiff & Flug','Sea & air',['seanet','ports','ships','flights','airports'],true])
+  const world=()=>grid()||ocean()||isInfra()
   const heat=palette('362e82 2764c3 0abfce 73dfaa f7e567 ff8b34 df2746')
   let trails=[],clock=0,seaCache
   function edges(db){
@@ -1721,7 +1968,15 @@ body.wx .wxStack{max-width:100%}
    earthUpdate()
    trails=[];clearTimeout(pulse)
    gridViews.hidden=!grid();if(grid())gridShortcuts()
-   id('worldTitle').textContent=grid()?tr('Stromnetz weltweit','World power grid'):ocean()?tr('Ozeane weltweit','World oceans'):tr('Wetter weltweit','World weather')
+   infraTitle();clearTimeout(siteTimer)
+   focusSite=null;infraUI.hidden=!isInfra();siteList.hidden=true;searchSites.value=''
+   if(isInfra()){
+    searchSites.placeholder=searchSites.ariaLabel=tr('Name, Ort oder Kennung','Name, place or ID')
+    siteList.ariaLabel=tr('Treffer','Matches')
+    overview.textContent=tr('Übersicht','Overview')
+    citation.textContent=tr('Quellen','Sources')
+    searchSites.hidden=true
+   }
    if(!key)return
    if(model()&&!run){
     message=tr('Modell · 25 Rasterpunkte an Open-Meteo senden','Model · send 25 grid points to Open-Meteo')
@@ -1730,7 +1985,12 @@ body.wx .wxStack{max-width:100%}
    message=tr('Lade …','Loading …')
    try{
     let next
-    if(grid()){
+    if(isInfra()){
+     next=await infrastructure(key)
+     if(token!==serial)return
+     message=next.text;savedLayer={source:next.source,name:next.name}
+     searchSites.hidden=!next.points.length
+    }else if(grid()){
      next=edges(await (await request(home+'globe/flows.json')).json())
      if(!next.length)throw Error()
      const regions=[]
@@ -1884,7 +2144,12 @@ body.wx .wxStack{max-width:100%}
    if(model()&&data&&view!==state())info.textContent+=' · '+tr('Ausschnitt geändert','View changed')
    if(!data||dragging||soil()||key==='lights')return
    if(world()){
-    if(grid())drawGrid(performance.now())
+    if(isInfra()){
+     brush.save()
+     if(data.paths.length)drawNetwork(performance.now())
+     else drawSites(performance.now())
+     brush.restore()
+    }else if(grid())drawGrid(performance.now())
     else if(key!=='sst')currents(performance.now())
     animateWorld();return
    }
@@ -1941,6 +2206,17 @@ body.wx .wxStack{max-width:100%}
    brush.restore()
   }
   function tap(x,y,lon,lat){
+   if(data&&isInfra()&&data.points.length){
+    const hit=targets.filter(t=>Math.hypot(x-t.x,y-t.y)<=Math.max(14,t.r)).sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0]
+    if(!hit)return false
+    const {rows,pt}=hit
+    if(rows.length===1){pinSite(pt,false);return true}
+    if(zoom>=14||rows.every(r=>r[0]===pt[0]&&r[1]===pt[1])){
+     choices(rows);detail.textContent=tr('Mehrere Einträge am Standort','Multiple entries at this site');return true
+    }
+    fly(pt[0],pt[1],zoom+2)
+    return true
+   }
    if(data&&ocean()&&Number.isFinite(lon)){
     const v=sea(lon,lat)
     if(!v)return false
@@ -1959,18 +2235,22 @@ body.wx .wxStack{max-width:100%}
    else {detail.textContent=b.desc;if(orbit()){focused=focused===b.index?-1:b.index;earthUpdate()}}
    return true
   }
-  setInterval(()=>{seaCache=null;if(!document.hidden&&world())load()},900000)
-  document.addEventListener('visibilitychange',animateWorld)
-  function choose(value){key=value;picker.value=world()?'':value;last='';load()}
+  setInterval(()=>{seaCache=null;if(!document.hidden&&world()&&(!isInfra()||data?.live||!data))load()},900000)
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&data?.live)load();else animateWorld()})
+  function choose(value){
+   const old=infraKey()
+   key=value;picker.value=world()?'':value;last='';load()
+   if(isInfra()&&old!==infraKey())focusLayer()
+  }
   picker.onchange=()=>{pauseSpin();choose(picker.value)}
   sample.onclick=()=>{if(now()-sampleAt>=5){load(true);sample.disabled=true;setTimeout(()=>sample.disabled=false,5000)}}
-  id('refreshData').addEventListener('click',()=>{last='';seaCache=null;load()})
+  id('refreshData').addEventListener('click',()=>{last='';seaCache=null;savedLayer=null;load()})
   window.addEventListener('ttnlanguage',()=>{language();load()})
   setInterval(()=>{if(!document.hidden&&orbit()&&!dragging)earthUpdate()},5000)
   setInterval(()=>{if(!document.hidden&&(orbit()||gauge()))load(true)},900000)
   language()
-  return {world,grid,binary,draw,paint,tap,active:()=>!!data,picker,choose,
-   names:new Map([...sharedLayers,...groups.flatMap(g=>g[2])].map(([k,...names])=>[k,names]))}
+  return {world,grid,isInfra,infraTitle,binary,draw,paint,tap,active:()=>!!data,picker,choose,
+   names:new Map([...sharedLayers,...infraNames,...groups.flatMap(g=>g[2])].map(([k,...names])=>[k,names]))}
  })()
  // Live clocks remain independent of the forecast scrubber.
  let zoneMap,nightImage,nightPromise,zonesBusy=false
