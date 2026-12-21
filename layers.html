@@ -1,4 +1,9 @@
 <style>
+#envTools{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font:12px/1.35 system-ui;color:var(--ink);margin:2px 0 6px}
+#weather #envTools :is(select,button){border:1px solid var(--edge);background:var(--panel);color:var(--accent);border-radius:8px;font:600 13px system-ui;padding:5px 8px;min-height:36px;max-width:100%}
+#envTools output:not(:empty){width:100%;font-weight:700}
+#envTools span{flex:1 1 155px}
+#envTools span:empty{display:none}
 body.wx #wmodes,body.wx #rChoice,body.wx #rMap .rLegend,body.wx #wlegend{display:none}
 .wxStack{display:flex;flex-direction:column;min-width:0;min-height:0;gap:6px}
 #regions .wxStack #rMap{flex:1}

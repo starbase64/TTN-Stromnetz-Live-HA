@@ -181,3 +181,13 @@ Bei sichtbarer Seite prüft der Browser alle fünf Minuten den veröffentlichten
 Bei mehr als 20 Minuten seit dem letzten Abruf von Last und Erzeugung, Grenzflüssen oder Handel nutzt der Browser für die jeweilige Gruppe [Bundesnetzagentur | SMARD.de](https://www.smard.de/home/datennutzung) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Für den Börsenpreis geschieht das bei fehlender aktueller Viertelstunde. Viertelstundenenergie in MWh geteilt durch 250 ergibt GW, €/MWh geteilt durch 10 ergibt ct/kWh. Die Erneuerbarenquote bezieht sich auf die Summe der dargestellten Erzeugung. Last und Erzeugung können je nach Datenquelle voneinander abweichen.
 
 Die Direktabfragen übermitteln die IP-Adresse an die jeweilige Quelle. Der Browser speichert erfolgreiche Ersatzwerte lokal und verwendet sie für höchstens 24 Stunden nach Abruf erneut. Ältere Messungen überschreiben keine neueren. Netzfrequenz und Speicher bleiben Momentaufnahmen des veröffentlichten Datenstands.
+
+### Zusatzebenen im Wetterglobus ab 4.15
+
+Die Auswahl unter der Wetterebene funktioniert auch auf der 2D-Karte. Die Zusatzebene hat einen eigenen Datenstand und folgt nicht der Wetter-Zeitleiste. „×“ kennzeichnet mehrere Punkte. Antippen vergrößert den Ausschnitt, Einzelpunkte zeigen Details. Mit „Aus“ kehren die Ortsbeschriftungen zurück.
+
+* [WSV PEGELONLINE](https://www.pegelonline.wsv.de/) zeigt Wasserstand relativ zum Pegelnullpunkt, Durchfluss und Wassertemperatur je nach Messstelle an Bundeswasserstraßen. Durchfluss ist keine Fließgeschwindigkeit. Messzeiten stehen am Einzelpunkt.
+* [NASA GRACE / NDMC](https://nasagrace.unl.edu/) liefert wöchentliche Modellperzentile für Grundwasser und Wurzelzone. Ein Perzentil von 10 bedeutet einen sehr niedrigen Wert gegenüber der historischen Verteilung. Dieser Wert gibt weder die Tiefe noch den Füllstand in Prozent an.
+* „Ausschnitt laden“ übermittelt bis zu 25 Rasterkoordinaten der Karte an [Open-Meteo](https://open-meteo.com/) für Modellwerte aus Luftqualität (Copernicus CAMS), Meer (Copernicus Marine) oder Bodenwasser. Nach dem Verschieben neu laden. Küsten und kleine Gewässer können im Modell abweichen. Bodenwasser ist der volumetrische Anteil im obersten Zentimeter.
+* NASA GIBS VIIRS City Lights 2012 zeigt Lichtquellen als Hinweis auf Lichtverschmutzung. Die Aufnahme misst keine aktuelle Himmelshelligkeit oder Bortle-Klasse.
+* [CelesTrak](https://celestrak.org/NORAD/elements/) liefert Bahnelemente. Die Seite interpoliert die mit SGP4 vorausberechneten Bodenpunkte zwischen Minutenschritten. Nach zwei Stunden ohne neue Vorhersage blendet sie die Positionen aus. Die Anzeige macht keine Aussage zur optischen Sichtbarkeit.

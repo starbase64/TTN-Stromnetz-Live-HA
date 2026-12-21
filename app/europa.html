@@ -150,7 +150,7 @@ body.wx #wdetail #forecast{flex:1 0 auto}
 }
 </style>
 <!-- theme:end -->
-<main><header><h1><span style="color:var(--c)">∿</span> Stromnetz <small style="font-size:.53em">4.14.1</small></h1><nav><button onclick="goDE()">DE</button><button class="on">Europa</button><button id="newsbtn" onclick="location.replace('nachrichten.html')">Nachrichten</button><button id="weatherButton" onclick="location.replace('europa.html?view=wetter#wetter')">Wetter</button></nav><span id="ticker"></span><small id="stamp"></small><time id="clock"></time><div class="webActions"><button type="button" id="themeSwitch" aria-label="Design wechseln"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><g class="dayIcon"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><path class="nightIcon" d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z"/></svg><span></span></button><button type="button" id="refreshData" title="Daten aktualisieren" aria-label="Daten aktualisieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8.3 8.3 0 1 0-.8 6M20 4v6h-6"/></svg></button></div><button id="saverOpen">Bildschirmschoner</button><button id="releaseState" style="font-size:.77em" title="Update-Status und Quellen">GitHub</button></header>
+<main><header><h1><span style="color:var(--c)">∿</span> Stromnetz <small style="font-size:.53em">4.15.0</small></h1><nav><button onclick="goDE()">DE</button><button class="on">Europa</button><button id="newsbtn" onclick="location.replace('nachrichten.html')">Nachrichten</button><button id="weatherButton" onclick="location.replace('europa.html?view=wetter#wetter')">Wetter</button></nav><span id="ticker"></span><small id="stamp"></small><time id="clock"></time><div class="webActions"><button type="button" id="themeSwitch" aria-label="Design wechseln"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><g class="dayIcon"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><path class="nightIcon" d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z"/></svg><span></span></button><button type="button" id="refreshData" title="Daten aktualisieren" aria-label="Daten aktualisieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8.3 8.3 0 1 0-.8 6M20 4v6h-6"/></svg></button></div><button id="saverOpen">Bildschirmschoner</button><button id="releaseState" style="font-size:.77em" title="Update-Status und Quellen">GitHub</button></header>
 <section id="map"><nav id="tabs"></nav><div class="row"><small id="unit"></small><small id="low"></small><div id="scale"></div><small id="high"></small></div><div id="geo"></div><small id="status">Erste Meldungen werden geladen …</small><h2>Stromflüsse <small>Stärkste gemeldete Verbindungen</small></h2><div id="flows">—</div></section>
 <div id="k"></div><section id="mix"><h2>Strommix Europa <small id="coverage"></small></h2><div id="all" class="bar"></div><div id="legend"></div></section>
 <section id="rank"><h2>Strommix je Land <span><button id="prev">‹</button> <small id="pg"></small> <button id="next">›</button></span></h2><div id="rows"></div><small>Nach Erzeugung sortiert · Land für Details wählen</small></section>
@@ -662,6 +662,11 @@ body #wsvg .cityTag:hover rect,body #rMap .cityTag:hover rect{stroke:var(--accen
 body #wsvg .cityTag tspan.residents,body #rMap .cityTag tspan.residents{fill:var(--ink);opacity:.91}
 .popLine{display:block;color:var(--soft);font-size:.87em}
 </style><style>
+#envTools{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font:12px/1.35 system-ui;color:var(--ink);margin:2px 0 6px}
+#weather #envTools :is(select,button){border:1px solid var(--edge);background:var(--panel);color:var(--accent);border-radius:8px;font:600 13px system-ui;padding:5px 8px;min-height:36px;max-width:100%}
+#envTools output:not(:empty){width:100%;font-weight:700}
+#envTools span{flex:1 1 155px}
+#envTools span:empty{display:none}
 body.wx #wmodes,body.wx #rChoice,body.wx #rMap .rLegend,body.wx #wlegend{display:none}
 .wxStack{display:flex;flex-direction:column;min-width:0;min-height:0;gap:6px}
 #regions .wxStack #rMap{flex:1}
@@ -1215,17 +1220,220 @@ body.wx #ticker b{min-width:45px}
   const label=tr('Gold · DWD / METAR   |   Grün · private Außensensoren (SC), Standort gerundet','Gold · DWD / METAR   |   Green · community sensors (SC), approximate location')
   if(legendLocal.textContent!==label)legendLocal.textContent=label
  }
+ // A secondary overlay remains independent of the forecast timeline.
+ const extra=(()=>{
+  const box=ui('envTools','<select></select><button type="button" hidden></button><span></span><output></output>')
+  bar.after(box)
+  const [picker,sample,info,detail]=box.children
+  const groups=[
+   ['Licht & Luft','Light & air',[
+    ['lights','Lichtverschmutzung · Nachtlichter','Light pollution · night lights'],
+    ['dust','Wüstenstaub','Desert dust'],['pm2_5','Feinstaub PM2,5','Fine particles PM2.5'],['pm10','Feinstaub PM10','Particulate matter PM10']]],
+   ['Wasser & Boden','Water & soil',[
+    ['W','Pegel · DE','Water level · DE'],['Q','Durchfluss · DE','Discharge · DE'],['WT','Wassertemperatur · DE','Water temperature · DE'],
+    ['sea_surface_temperature','Meerestemperatur','Sea temperature'],['ocean_current_velocity','Meeresströmung','Ocean current'],
+    ['wave_height','Wellenhöhe','Wave height'],['gws','Grundwasser · Vergleich','Groundwater · percentile'],
+    ['rtzsm','Bodenfeuchte · Wurzelzone','Root zone moisture'],['soil_moisture_0_to_1cm','Bodenwasser · 0–1 cm','Soil water · 0–1 cm']]],
+   ['Umlaufbahnen','Orbits',[
+    ['stations','ISS & Raumstationen','ISS & space stations'],['starlink','Starlink','Starlink'],['weather','Wettersatelliten','Weather satellites'],['gnss','Navigation · GPS & Co.','Navigation · GNSS'],['science','Forschung','Science']]]]
+  let key='',data,serial=0,targets=[],message='',view='',sampleAt=0
+  const orbit=()=>groups[2][2].some(v=>v[0]===key)
+  const gauge=()=>['W','Q','WT'].includes(key)
+  const soil=()=>key==='gws'||key==='rtzsm'
+  const model=()=>key&&!orbit()&&!gauge()&&!soil()&&key!=='lights'
+  const state=()=>[cx,cy,zoom,flat,W,H].join()
+  const coord=(x,y)=>y.toFixed(2)+'°, '+x.toFixed(2)+'°'
+  function language(){
+   picker.replaceChildren(new Option(tr('Zusatzebene · Aus','Extra layer · Off'),''))
+   picker.ariaLabel=tr('Zusatzebene','Extra layer')
+   for(const [a,b,rows] of groups){
+    const g=document.createElement('optgroup');g.label=tr(a,b)
+    for(const [k,de,eng] of rows)g.append(new Option(tr(de,eng),k))
+    picker.append(g)
+   }
+   picker.value=key
+   sample.textContent=tr('Ausschnitt laden','Sample view')
+  }
+  async function binary(path){
+   let a=new Uint8Array(await (await request(home+'globe/'+path+'.gz')).arrayBuffer())
+   if(a[0]===31)a=new Uint8Array(await new Response(new Blob([a]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
+   const i=a.indexOf(10)
+   if(i<0)throw Error()
+   return {meta:JSON.parse(new TextDecoder().decode(a.subarray(0,i))),bytes:a.slice(i+1)}
+  }
+  async function load(run=false){
+   const token=++serial
+   targets=[];data=null;detail.textContent='';message='';sample.hidden=!model()
+   earthUpdate()
+   if(!key)return
+   if(model()&&!run){
+    message=tr('Modell · 25 Rasterpunkte an Open-Meteo senden','Model · send 25 grid points to Open-Meteo')
+    return
+   }
+   message=tr('Lade …','Loading …')
+   try{
+    let next
+    if(model()){
+     sampleAt=now();view=state()
+     const points=[]
+     for(let j=0;j<5;j++)for(let i=0;i<5;i++){
+      const [x,y]=geo((i+.5)*W/5,(j+.5)*H/5)
+      if(Number.isFinite(x))points.push([+x.toFixed(4),+y.toFixed(4)])
+     }
+     const air=['dust','pm10','pm2_5'].includes(key),land=key.startsWith('soil')
+     const host=air?'air-quality-api.open-meteo.com/v1/air-quality':land?'api.open-meteo.com/v1/forecast':'marine-api.open-meteo.com/v1/marine'
+     const current=key+(key==='ocean_current_velocity'?',ocean_current_direction':'')
+     const params=new URLSearchParams({longitude:points.map(p=>p[0]).join(','),latitude:points.map(p=>p[1]).join(','),current,timeformat:'unixtime'})
+     const res=await (await request('https://'+host+'?'+params)).json()
+     if(token!==serial)return
+     next=(Array.isArray(res)?res:[res]).flatMap((r,i)=>{
+      const v=r.current?.[key],a=r.current?.ocean_current_direction
+      if(!Number.isFinite(v)||!points[i])return []
+      const [x,y]=points[i],value=land?(v*100).toFixed(1)+' Vol.%':v+' '+r.current_units[key]
+      return [{x,y,value,desc:coord(x,y)+' · '+value+(Number.isFinite(a)?' · '+a+'°':'')+' · '+date(r.current.time)}]
+     })
+     if(!next.length)throw Error()
+     message=(air?'CAMS · ':land?'':'Copernicus Marine · ')+'Open-Meteo · '+date(res[0].current.time)
+    }else if(gauge()){
+     next=(await (await request(home+'globe/gauges.json')).json()).flatMap(([x,y,name,m])=>{
+      if(!m[key])return []
+      const [v,u,t]=m[key],value=v+' '+u
+      return [{x,y,value,desc:name+' · '+value+' · '+new Date(t).toLocaleString(en()?'en-GB':'de-DE')}]
+     })
+     if(!next.length)throw Error()
+     message='WSV · PEGELONLINE · '+next.length
+    }else if(key==='lights'){
+     const img=await createImageBitmap(await (await request(home+'globe/lights.jpg')).blob())
+     const c=document.createElement('canvas');c.width=img.width;c.height=img.height
+     const g=c.getContext('2d');g.drawImage(img,0,0);img.close()
+     next=g.getImageData(0,0,c.width,c.height)
+     message='NASA VIIRS 2012 · '+tr('Lichtquellen, keine Himmelshelligkeit','Light sources, not sky brightness')
+    }else{
+     next=await binary(key)
+     if(token!==serial)return
+     if(soil()){
+      const [d,,,,,w,h]=next.meta
+      if(w*h!==next.bytes.length)throw Error()
+      message='NASA GRACE · '+d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6)+' · '+tr('Perzentil · Braun trocken → Blau feucht','Percentile · brown dry → blue wet')
+     }else{
+      const [t,n,names]=next.meta
+      if(names.length*n*4!==next.bytes.length)throw Error()
+      next.pos=new Int16Array(next.bytes.buffer)
+      message='CelesTrak · SGP4 · '+names.length+' · '+tr('berechnete Bodenpunkte','estimated ground positions')
+      if(key==='stations'&&!run){
+       const i=names.findIndex(a=>a[1]===25544),p=position(next,i)
+       if(i>=0&&p)fly(...p,1.3)
+      }
+     }
+    }
+    if(token===serial)data=next
+   }catch{if(token===serial)message=tr('Keine Daten · erneut aktualisieren','No data · try refreshing')}
+   finally{if(token===serial)earthUpdate()}
+  }
+  function position(obj,i){
+   const [start,n]=obj.meta,k=(now()-start)/60
+   if(i<0||k<0||k>=n-1)return null
+   const j=2*(i*n+Math.floor(k)),f=k%1,a=obj.pos,x=a[j]/100
+   return [wrap(x+wrap(a[j+2]/100-x)*f),(a[j+1]*(1-f)+a[j+3]*f)/100]
+  }
+  function percentile(x,y){
+   const [,left,top,dx,dy,w,h]=data.meta,i=Math.floor((x-left)/dx),j=Math.floor((top-y)/dy)
+   return i>=0&&j>=0&&i<w&&j<h?data.bytes[j*w+i]:255
+  }
+  const ramp=['#ae5428','#dc883b','#f2bf75','#f5d894','#eee7bf','#bce2da','#79cfce','#3daac7','#208ac0','#1654b4','#132f90']
+  const raster=document.createElement('canvas')
+  let last=''
+  function paint(){
+   if(!data||(!soil()&&key!=='lights'))return
+   const sig=state()+key+dragging
+   if(sig!==last){
+    last=sig
+    const scale=Math.min(1,Math.sqrt((dragging?24000:390000)/(W*H)))
+    const w=raster.width=Math.ceil(W*scale),h=raster.height=Math.ceil(H*scale)
+    const g=raster.getContext('2d'),img=g.createImageData(w,h),a=img.data
+    const colors=ramp.map(c=>parseInt(c.slice(1),16))
+    for(let i=0;i<w*h;i++){
+     const [x,y]=geo((i%w+.5)*W/w,((i/w|0)+.5)*H/h)
+     if(!Number.isFinite(x))continue
+     const j=i*4
+     if(key==='lights'){
+      if(Math.abs(y)>85)continue
+      const k=4*(Math.floor((90-y)*data.height/180)*data.width+Math.floor((x+180)*data.width/360))
+      a[j]=data.data[k];a[j+1]=data.data[k+1];a[j+2]=data.data[k+2];a[j+3]=225
+     }else{
+      const v=percentile(x,y)
+      if(v>100)continue
+      const c=colors[Math.floor(v/10)]
+      a[j]=c>>16;a[j+1]=(c>>8)&255;a[j+2]=c&255;a[j+3]=186
+     }
+    }
+    g.putImageData(img,0,0)
+   }
+   brush.drawImage(raster,0,0,W,H)
+  }
+  function draw(){
+   targets=[]
+   info.textContent=message
+   if(model()&&data&&view!==state())info.textContent+=' · '+tr('Ausschnitt geändert','View changed')
+   if(!data||dragging||soil()||key==='lights')return
+   const space=orbit(),items=space?data.meta[2]:data
+   if(space&&!position(data,0)){info.textContent=tr('Bahndaten abgelaufen','Orbit predictions expired');return}
+   const cells=new Map(),size=space?27:66
+   for(let i=0;i<items.length;i++){
+    const v=items[i],pt=space?position(data,i):[v.x,v.y]
+    if(!pt)continue
+    const p=screen(...pt)
+    if(!p||p[0]<0||p[1]<0||p[0]>W||p[1]>H)continue
+    const iss=space&&v[1]===25544
+    const k=iss?'iss':Math.floor(p[0]/size)+','+Math.floor(p[1]/(space?size:29))
+    const b=cells.get(k)
+    if(b){b.n++;b.x+=(p[0]-b.x)/b.n;b.y+=(p[1]-b.y)/b.n;continue}
+    cells.set(k,{x:p[0],y:p[1],pt,n:1,iss,label:space?(iss?'ISS':''):v.value,desc:space?v[0]+' · NORAD '+v[1]+' · '+coord(...pt):v.desc})
+   }
+   brush.save();brush.textAlign='center';brush.textBaseline='middle';brush.font='bold 11px system-ui'
+   for(const b of [...cells.values()].sort((a,b)=>a.iss-b.iss)){
+    const label=b.n>1?'×'+b.n:b.label
+    b.r=label?Math.ceil(brush.measureText(label).width/2)+5:4
+    brush.fillStyle=b.iss?'#ffcd49':space?'#69e6fd':'#90f1cb';brush.strokeStyle='#092036';brush.lineWidth=1.5
+    brush.beginPath();brush.roundRect(b.x-b.r,b.y-(label?9:4),b.r*2,label?18:8,8);brush.fill();brush.stroke()
+    if(label){brush.fillStyle='#092036';brush.fillText(label,b.x,b.y)}
+    targets.push(b)
+   }
+   brush.restore()
+  }
+  function tap(x,y,lon,lat){
+   if(data&&soil()&&Number.isFinite(lon)){
+    const v=percentile(lon,lat)
+    detail.textContent=coord(lon,lat)+' · '+(v<=100?tr('Perzentil ','Percentile ')+v:tr('Keine Daten','No data'))
+    return true
+   }
+   const b=targets.findLast(t=>Math.abs(t.x-x)<=Math.max(10,t.r)&&Math.abs(t.y-y)<=12)
+   if(!b)return false
+   if(b.n>1&&zoom<16){detail.textContent='';fly(...b.pt,zoom+2)}
+   else detail.textContent=b.desc
+   return true
+  }
+  picker.onchange=()=>{key=picker.value;last='';load()}
+  sample.onclick=()=>{if(now()-sampleAt>=5){load(true);sample.disabled=true;setTimeout(()=>sample.disabled=false,5000)}}
+  id('refreshData').addEventListener('click',()=>{last='';load()})
+  window.addEventListener('ttnlanguage',()=>{language();load()})
+  setInterval(()=>{if(!document.hidden&&orbit()&&!dragging)earthUpdate()},5000)
+  setInterval(()=>{if(!document.hidden&&(orbit()||gauge()))load(true)},900000)
+  language()
+  return {draw,paint,tap,active:()=>!!data}
+ })()
  function decorate(){
   const ratio=Math.min(2,devicePixelRatio)
   if(ink.width!==Math.floor(W*ratio)||ink.height!==Math.floor(H*ratio)){
    ink.width=W*ratio;ink.height=H*ratio;brush.setTransform(ratio,0,0,ratio,0,0)
   }else brush.clearRect(0,0,W,H)
   hits=[]
+  extra.paint()
   for(const v of atlas)outline(v,v===selected)
   if(zoom>=1.8)for(const v of rows)outline(v,false)
   brush.textAlign='center';brush.font='600 12px system-ui'
   if(!dragging)localLegendText()
-  if(visible&&!dragging){
+  if(visible&&!dragging&&!extra.active()){
    if(localScale())loadLocal()
    if(zoom>=5){
     const stations=nearby().slice(0,220)
@@ -1236,6 +1444,7 @@ body.wx #ticker b{min-width:45px}
    if(zoom>=4)for(const v of townsHere())drawPlace(v,'town')
    if(zoom<5)for(const v of atlas)if(v.seat)drawPlace(v,'country')
   }
+  extra.draw()
   if(marker){
    const p=screen(marker.x,marker.y)
    if(p){brush.strokeStyle='#ffcf54';brush.lineWidth=3;brush.beginPath();brush.arc(...p,6,0,7);brush.stroke()}
@@ -1388,6 +1597,7 @@ body.wx #ticker b{min-width:45px}
  }
  function action(x,y){
   const [lon,lat]=geo(x,y)
+  if(extra.tap(x,y,lon,lat))return
   const hit=hits.find(r=>x>=r.a&&x<=r.a+r.w&&y>=r.b&&y<=r.b+r.h)
   if(hit){
    if(hit.kind==='station')return selectStation(hit.v)
