@@ -13,4 +13,4 @@ jobs:
           persist-credentials: false
       - run: |
           pip install -q playwright Pillow
-          python3 -u test_globe_browser.py
+          python3 -u live_test.py
