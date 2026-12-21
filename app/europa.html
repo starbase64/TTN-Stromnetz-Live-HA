@@ -150,7 +150,7 @@ body.wx #wdetail #forecast{flex:1 0 auto}
 }
 </style>
 <!-- theme:end -->
-<main><header><h1><span style="color:var(--c)">∿</span> Stromnetz <small style="font-size:.53em">4.28.0</small></h1><nav><button id="weatherButton" onclick="location.replace('europa.html?view=wetter#wetter')">Weltkarte</button><button id="newsbtn" onclick="location.replace('nachrichten.html')">Nachrichten</button></nav><span id="ticker"></span><small id="stamp"></small><time id="clock"></time><div class="webActions"><button type="button" id="themeSwitch" aria-label="Design wechseln"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><g class="dayIcon"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><path class="nightIcon" d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z"/></svg><span></span></button><button type="button" id="refreshData" title="Daten aktualisieren" aria-label="Daten aktualisieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8.3 8.3 0 1 0-.8 6M20 4v6h-6"/></svg></button></div><button id="saverOpen">Bildschirmschoner</button><button id="releaseState" style="font-size:.77em" title="Update-Status und Quellen">GitHub</button></header>
+<main><header><h1><span style="color:var(--c)">∿</span> Stromnetz <small style="font-size:.53em">4.28.1</small></h1><nav><button id="weatherButton" onclick="location.replace('europa.html?view=wetter#wetter')">Weltkarte</button><button id="newsbtn" onclick="location.replace('nachrichten.html')">Nachrichten</button></nav><span id="ticker"></span><small id="stamp"></small><time id="clock"></time><div class="webActions"><button type="button" id="themeSwitch" aria-label="Design wechseln"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><g class="dayIcon"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><path class="nightIcon" d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z"/></svg><span></span></button><button type="button" id="refreshData" title="Daten aktualisieren" aria-label="Daten aktualisieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8.3 8.3 0 1 0-.8 6M20 4v6h-6"/></svg></button></div><button id="saverOpen">Bildschirmschoner</button><button id="releaseState" style="font-size:.77em" title="Update-Status und Quellen">GitHub</button></header>
 <section id="map"><nav id="tabs"></nav><div class="row"><small id="unit"></small><small id="low"></small><div id="scale"></div><small id="high"></small></div><div id="geo"></div><small id="status">Erste Meldungen werden geladen …</small><h2>Stromflüsse <small>Stärkste gemeldete Verbindungen</small></h2><div id="flows">—</div></section>
 <div id="k"></div><section id="mix"><h2>Strommix Europa <small id="coverage"></small></h2><div id="all" class="bar"></div><div id="legend"></div></section>
 <section id="rank"><h2>Strommix je Land <span><button id="prev">‹</button> <small id="pg"></small> <button id="next">›</button></span></h2><div id="rows"></div><small>Nach Erzeugung sortiert · Land für Details wählen</small></section>
@@ -391,36 +391,20 @@ function weatherView(){
 
 </script><style>
 #saverOpen{font-size:.8em;margin-left:.4em;white-space:nowrap}#saverDialog{max-width:min(92vw,480px);padding:22px;border-radius:16px;background:var(--panel);color:var(--ink);border:1px solid var(--edge);line-height:1.55}#saverDialog:not([open]){display:none!important}#saverDialog a{color:var(--accent)}#saverDialog button{margin:4px}#startSaver{background:var(--accent);color:#0b1520;font-weight:bold}
-html.saving,html.saving *{cursor:none!important}html.saving #saverOpen,html.saving #releaseState{display:none}body{overflow-x:clip}main{transition:translate .65s ease-in-out}
+html.saving,html.saving *{cursor:none!important}html.saving #saverOpen,html.saving #releaseState{display:none}body{overflow-x:clip}
 html.saving{overflow-x:hidden}
 @media(max-width:1450px){header #date,header #ticker{display:none}}@media(max-width:1100px){header{flex-wrap:wrap}}
 </style>
 <dialog id="saverDialog"><h2>Bildschirmschoner<button id="saverClose" aria-label="Schließen">×</button></h2>
 <p>Diese Ansicht im Vollbild anzeigen. Zum Beenden Maus bewegen, tippen oder eine Taste drücken.</p>
 <button id="startSaver">Vollbild starten</button><p id="saverError" role="status"></p>
-<label><input id="pixelShift" type="checkbox" checked> Alle 8 Sekunden um bis zu 3 Pixel verschieben</label><p>Gilt auch für die normale Ansicht in diesem Browser.</p><b>Automatisch bei Inaktivität</b>
+<label><input id="pixelShift" type="checkbox" checked> Einbrennschutz · sanfte, kontinuierliche Bewegung</label><p>Gilt auch für die normale Ansicht in diesem Browser.</p><b>Automatisch bei Inaktivität</b>
 <p>Für Chrome, Chromium und Edge auf Windows, Linux und macOS. Die Erweiterung öffnet die öffentliche DE-Karte. Die Bildschirmsperre bleibt unverändert.</p>
 <a target="_blank" rel="noopener" href="https://starbase64.github.io/TTN-Stromnetz-Live-HA/Stromnetz-Bildschirmschoner.zip">Erweiterung herunterladen</a> · <a target="_blank" rel="noopener" href="https://github.com/starbase64/TTN-Stromnetz-Live-HA#bildschirmschoner">Anleitung</a>
 </dialog>
 <script>
 (()=>{
  const by=id=>document.getElementById(id),root=document.documentElement,d=by('saverDialog')
- const shift=by('pixelShift'),main=document.querySelector('main')
- try{shift.checked=localStorage.getItem('ttn-pixelshift')!=='off'}catch{}
- const path=[[0,0],[3,0],[3,-3],[0,-3],[-3,-3],[-3,0],[-3,3],[0,3],[3,3],[3,1],[1,1],[1,-2],[-2,-2],[-2,1],[-2,3],[1,3],[1,0]]
- let point=0
- function move(){
-  const [x,y]=path[shift.checked?point:0]
-  main.style.translate=x+'px '+y+'px'
- }
- shift.onchange=()=>{
-  try{localStorage.setItem('ttn-pixelshift',shift.checked?'on':'off')}catch{}
-  point=0;move()
- }
- setInterval(()=>{
-  if(!shift.checked||document.hidden)return
-  point=(point+1)%path.length;move()
- },8000)
  let since=0,auto=false,previous='',timer
  by('saverOpen').onclick=()=>d.showModal()
  by('saverClose').onclick=()=>d.close()
@@ -3725,7 +3709,37 @@ body:has(#dayHz[open]){overflow:hidden}
  options();extra.choose('powerFlow');select(true);refresh()
 })()
 </script>
-<script>
+<script>// A continuous figure eight. Translate leaves the dock's own transform untouched.
+(()=>{
+ const targets=[...document.querySelectorAll('body > main,body > #ttn-top,body > .ttn-bottom-dock')]
+ const toggle=document.getElementById('pixelShift')
+ let enabled=true,active=[]
+ try{enabled=localStorage.getItem('ttn-pixelshift')!=='off'}catch{}
+ const frames=Array.from({length:181},(_,i)=>{
+  const t=i*Math.PI/90
+  return {translate:(2.8*Math.sin(t)).toFixed(4)+'px '+(2.4*Math.sin(2*t)).toFixed(4)+'px'}
+ })
+ function apply(){
+  for(const a of active)a.cancel()
+  active=[]
+  if(enabled&&CSS.supports('translate','1px 1px')){
+   active=targets.map(el=>el.animate(frames,{duration:360000,iterations:Infinity,easing:'linear'}))
+  }
+ }
+ if(toggle)toggle.checked=enabled
+ document.addEventListener('change',e=>{
+  if(e.target.id!=='pixelShift')return
+  enabled=e.target.checked
+  try{localStorage.setItem('ttn-pixelshift',enabled?'on':'off')}catch{}
+  apply()
+ })
+ document.addEventListener('visibilitychange',()=>{
+  for(const a of active)document.hidden?a.pause():a.play()
+ })
+ window.ttnDriftEnabled=()=>enabled
+ apply()
+})()
+</script><script>
 ;(()=>{
  function refreshGridStatus(){
   const de=document.documentElement.lang.startsWith('de')
@@ -3784,7 +3798,7 @@ html.saving #languageSwitch{display:none}
  "Aktuell": "Up to date",
  "Aktuelles Wetter wird geladen …": "Current weather is loaded ...",
  "Alle": "All",
- "Alle 8 Sekunden um bis zu 3 Pixel verschieben": "Shift up to 3 pixels every 8 seconds",
+ "Einbrennschutz · sanfte, kontinuierliche Bewegung": "Burn-in protection · gentle continuous motion",
  "Anlagen": "Facilities",
  "Anleitung": "Instructions",
  "Ansicht": "View",
