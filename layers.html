@@ -192,7 +192,7 @@ body.wx .wxStack{max-width:100%}
   const [,,k,min,max,unit,colors]=layers[layer]
   if(extra.isInfra()){id('mapScale').textContent='';return}
   if(category.value==='energy'||category.value==='ocean'&&menu.value==='currents'){
-   id('mapScale').textContent=category.value==='energy'?tr('Nettofluss · MW','Net flow · MW'):tr('Strömung · m/s','Current · m/s')
+   id('mapScale').textContent=category.value==='energy'?(menu.value==='hertz'?'Hz':menu.value==='scope'?'':menu.value==='supplyNow'?'MW':tr('Nettofluss · MW','Net flow · MW')):tr('Strömung · m/s','Current · m/s')
    return
   }
   if(category.value==='ocean'&&menu.value!=='currents'){
@@ -231,7 +231,7 @@ body.wx .wxStack{max-width:100%}
  const category=id('categoryMenu'),sub=id('subMenu')
  // Leaves reference the existing weather and overlay datasets by stable ID.
  const categories=[
-  ['energy','Stromnetz','Power grid',['powerFlow'],true],
+  ['energy','Stromnetz','Power grid',['powerFlow','crossFlow','localFlow','balanceNow','supplyNow','hertz','scope','annual','highvolt','hvdc','seaPower','switchyards'],true],
   ['ocean','Ozeane','Oceans',['oceanMix','currents','sst'],true],
   ['earth','Erde','Earth',['night','base','sat']],
   ['weather','Wetter','Weather',['temp','cloud','humidity','pressure','fog','solar']],

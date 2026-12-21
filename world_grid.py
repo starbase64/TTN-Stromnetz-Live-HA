@@ -58,4 +58,20 @@ def publish(europe, cache, out):
     data = {k:{'f':v['f']} for k,v in europe.items() if v.get('f')}
     if path.exists():
         data.update(json.loads(path.read_text()))
-    out.write_text(json.dumps({k:v for k,v in data.items() if 0<=time.time()-v['f'][0]<28800}))
+    payload={k:v for k,v in data.items() if 0<=time.time()-v['f'][0]<28800}
+    stats=[]
+    for node,row in europe.items():
+        gen=row.get('g')
+        load=row.get('l')
+        if gen and 0<=time.time()-gen[0]<28800:
+            stats.append([node,gen[0],round(sum(gen[1])*1000,2),None])
+        if load and 0<=time.time()-load[0]<28800:
+            stats.append([node,load[0],None,round(load[1]*1000,2)])
+    local=cache/'daten.json'
+    if local.exists():
+        values=json.loads(local.read_text()).get('fr',{}).get('v',[])
+        if values:
+            t,hz=max(values)
+            if 0<=time.time()-t<28800 and 45<hz<55:stats.append(['de',t,None,None,hz])
+    payload['_stats']=stats
+    out.write_text(json.dumps(payload))

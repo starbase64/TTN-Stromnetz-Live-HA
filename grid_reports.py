@@ -1,7 +1,7 @@
 """Public aggregate transfers in MW. Positive means from A to B.
 Regional conventions checked against electricitymaps-contrib (see ELECTRICITYMAPS-LICENSE.txt).
 """
-import csv, io, json, math, time, urllib.request, datetime as dt
+import re, csv, io, json, math, time, urllib.request, datetime as dt
 import xml.etree.ElementTree as ET
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
@@ -139,7 +139,53 @@ def britain():
     t,hz=max((ts(r['measurementTime']),r['frequency']) for r in rows if 45<r['frequency']<55)
     return [],[['uk',t,None,None,hz]]
 
-providers={'ONS':(brazil,8,0),'CAMMESA':(argentina,8,0),'IESO':(ontario,8,0),'EIA-930':(usa,120,21600),
+def new_york():
+    zone=ZoneInfo('America/New_York')
+    day=dt.datetime.now(zone).strftime('%Y%m%d')
+    raw=get('https://mis.nyiso.com/public/csv/ExternalLimitsFlows/'+day+'ExternalLimitsFlows.csv')
+    rows=defaultdict(dict)
+    for r in csv.DictReader(io.StringIO(raw.decode('utf-8-sig'))):
+        rows[r['Timestamp']][r['Interface Name']]=float(r['Flow (MWH)'])
+    last=max(k for k in rows if dt.datetime.strptime(k,'%m/%d/%Y %H:%M').replace(tzinfo=zone).timestamp()<=time.time());d=rows[last]
+    t=int(dt.datetime.strptime(last,'%m/%d/%Y %H:%M').replace(tzinfo=zone).timestamp())
+    links={'QC':['HQ_CEDARS','HQ - NY','HQ_CHPE'],'MIDA':['PJ - NY','PJM_HTP','PJM_NEPTUNE','PJM_VFT'],
+           'NE':['NE - NY','NPX_1385','NPX_CSC'],'ON':['OH - NY']}
+    return [[node,'NY',sum(d['SCH - '+k] for k in keys),t] for node,keys in links.items() if all('SCH - '+k in d for k in keys)],[]
+
+def bc():
+    rows=get('https://www.bchydro.com/bctc/system_cms/actual_flow/latest_values.txt').decode().splitlines()
+    stamp,us,ab=rows[1].split(',')
+    t=int(dt.datetime.strptime(stamp,'%d-%b-%y %H:%M:%S').replace(tzinfo=ZoneInfo('America/Vancouver')).timestamp())
+    return [['BC','NW',float(us),t],['BC','AB',float(ab),t]],[]
+
+def nova():
+    html=get('https://resourcesprd-nspower.aws.silvertech.net/oasis/current_report.shtml').decode()
+    stamp=re.search(r'Last Updated: <i>([^<]+)',html)[1]
+    t=int(dt.datetime.strptime(stamp,'%d-%b-%y %H:%M').replace(tzinfo=ZoneInfo('America/Halifax')).timestamp())
+    def value(k):return float(re.search(k+r'</td><td[^>]*>([-.0-9]+)',html)[1])
+    return [['NS','NB',value('NS Export'),t],['NL','NS',value('Maritime Link Import'),t]],[]
+
+def pjm():
+    zone=ZoneInfo('America/New_York')
+    base='https://www.pjm.com/Charts/'
+    def load(k):
+        url=base+('MISO.aspx' if k=='MISO' else 'InterfaceChartDM2.aspx?open=SOUTH%7C'+k)
+        html=get(url).decode()
+        def array(n):return json.loads(re.search('var '+n+r' = (\[.*?\])\s*;',html)[1])
+        values=dict(zip(array('timeArray'),array('load')[0]))
+        return {dt.datetime.strptime(k,'%I:%M %p').time():v for k,v in values.items() if isinstance(v,(float,int))}
+    edges=[]
+    for node,keys in [('TEN',['TVA']),('MIDW',['MISO','LGEE']),('CAR',['DUKE','CPLE','CPLW'])]:
+        try:
+            with ThreadPoolExecutor(3) as pool:parts=list(pool.map(load,keys))
+            instant=max(v for v in set.intersection(*(set(p) for p in parts)) if v<=dt.datetime.now(zone).time())
+            today=dt.datetime.now(zone)
+            t=int(dt.datetime.combine(today.date(),instant,zone).timestamp())
+            if 0<=time.time()-t<3600:edges.append([node,'MIDA',round(sum(p[instant] for p in parts),3),t])
+        except Exception as e:print('PJM',node,type(e).__name__)
+    return edges,[]
+
+providers={'PJM':(pjm,4,0),'NYISO':(new_york,4,0),'BC Hydro':(bc,4,0),'NS Power':(nova,4,0),'ONS':(brazil,8,0),'CAMMESA':(argentina,8,0),'IESO':(ontario,8,0),'EIA-930':(usa,120,21600),
            'HEPCO':(lambda:japan(False),72,3600),'Kyuden':(lambda:japan(True),72,1800),'Transpower':(nz,8,0),'Elexon':(britain,2,0)}
 
 def publish():
@@ -153,6 +199,7 @@ def publish():
                 if not edges and not stats:raise ValueError('empty')
                 f.write_text(json.dumps([edges,stats],allow_nan=False))
             except Exception as e:print('::warning::',name,type(e).__name__,str(e)[:95])
+        if not f.exists() and name=='EIA-930':f=Path(__file__).with_name('eia_20261219.json')
         edges,stats=json.loads(f.read_text()) if f.exists() else ([],[])
         edges=[e for e in edges if 0<=time.time()-e[3]<ttl*3600 and math.isfinite(e[2])]
         stats=[s for s in stats if 0<=time.time()-s[1]<ttl*3600]
