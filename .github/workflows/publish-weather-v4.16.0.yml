@@ -1,0 +1,27 @@
+name: Publish Stromnetz HA v4.16.0
+on:
+  push:
+    branches: [publish-weather-v4.16.0]
+    paths: ['.github/workflows/publish-weather-v4.16.0.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m unittest test_update
+          python3 prepare.py v4.16.0
+          git diff --exit-code --stat -- app
+          echo '6486609b1de1daeb1595608df1635e6ae7bb9d16f23bacc2803713b253168aea  app/manifest.json' | sha256sum -c
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo 'Der 3D-Globus dreht sich langsam und lässt sich anhalten. Die Karte zeigt Städte über Ländergrenzen hinweg und die Einwohnerzahl des jeweiligen Ortes. Zusätzliche IFS-Modelltemperaturen sind mit ≈ markiert.' > /tmp/notes
+          echo >> /tmp/notes
+          echo "Manifest-SHA256: $(sha256sum app/manifest.json | cut -d' ' -f1)" >> /tmp/notes
+          gh release create v4.16.0 --title 'TTN Stromnetz Live HA 4.16.0' --target 032c4b64bddb020a7c5006299f64b7d94886f09e --latest -F /tmp/notes
+
