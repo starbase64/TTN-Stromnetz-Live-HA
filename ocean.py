@@ -1,0 +1,65 @@
+"""One shared hourly HYCOM surface analysis. Coordinates in increasing order."""
+import gzip, json, time, shutil
+from pathlib import Path
+import numpy as np
+
+
+def pack(x, y, fields, stamp):
+    x = (np.asarray(x, dtype=float) + 180) % 360 - 180
+    y = np.asarray(y, dtype=float)
+    a, b = np.argsort(x), np.argsort(y)
+    x, y = x[a], y[b]
+    if min(np.diff(x)) <= 0 or min(np.diff(y)) <= 0 or np.ptp(x) < 350 or np.ptp(y) < 145:
+        raise ValueError('incomplete ocean grid')
+    # Centimetres per second and hundredths of a degree. Missing land is distinct from calm water.
+    planes = []
+    for field, low, high in zip(fields, (-4,-8,-8), (45,8,8)):
+        z = np.ma.asarray(field, dtype=float).filled(np.nan)[np.ix_(b,a)]
+        valid = (z >= low) & (z <= high)
+        if valid.mean() < .15:
+            raise ValueError('empty field')
+        planes.append(np.where(valid,np.rint(z*100),-32768))
+    meta = [stamp,x.round(5).tolist(),y.round(5).tolist()]
+    return gzip.compress(json.dumps(meta,separators=(',',':')).encode()+b'\n'+
+                         np.stack(planes,axis=-1).astype('<i2').tobytes(), compresslevel=5)
+
+
+def fetch():
+    from pydap.client import open_url, open_dods_url
+    url = 'https://tds.hycom.org/thredds/dodsC/ESPC-D-V02/ice'
+    ds = open_url(url,protocol='dap2',timeout=25)
+    keys = ('sst','ssu','ssv')
+    n,h,w = ds['sst'].shape
+    if not ds['time'].attributes['units'].startswith('hours since 2000-01-01'):
+        raise ValueError('unknown model epoch')
+    # One request, same timestep for all three fields. Use the actual archive index.
+    query = ','.join(f'{k}[{n-1}][0:10:{h-1}][0:10:{w-1}]' for k in keys)
+    values = open_dods_url(url+'.dods?'+query, timeout=110)
+    _,t,y,x = values['sst'].data
+    stamp = int(946684800 + t[0]*3600)
+    if not -3600 <= time.time()-stamp <= 72*3600:
+        raise ValueError('obsolete ocean data')
+    fields = []
+    for k in keys:
+        a,ts,ys,xs = values[k].data
+        if ts[0]!=t[0] or not np.array_equal(x,xs) or not np.array_equal(y,ys):
+            raise ValueError('different analysis grids')
+        attrs = ds[k].attributes
+        field = np.ma.masked_equal(a[0],attrs['_FillValue'])
+        fields.append(field*attrs['scale_factor']+attrs['add_offset'])
+    return pack(x,y,fields,stamp)
+
+
+if __name__ == '__main__':
+    cache, out = Path('web-cache/ocean.gz'), Path('_site/globe/ocean.gz')
+    for f in (cache,out):
+        f.parent.mkdir(exist_ok=True,parents=True)
+    if not cache.exists() or time.time()-cache.stat().st_mtime >= 3600:
+        try:
+            tmp = cache.with_suffix('.tmp')
+            tmp.write_bytes(fetch())
+            tmp.replace(cache)
+        except Exception as exc:
+            print('::warning::Ocean grid unavailable',exc)
+    if cache.exists() and time.time()-cache.stat().st_mtime < 72*3600:
+        shutil.copyfile(cache,out)

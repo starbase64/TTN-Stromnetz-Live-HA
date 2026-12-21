@@ -23,6 +23,7 @@ with sync_playwright() as pw:
   p.route('**/*',route)
   p.goto('https://localhost/europa.html#wetter');p.wait_for_timeout(500)
   print(errors,p.locator('#envTools').count(),p.evaluate('document.body.scrollWidth'))
+  p.select_option('#categoryMenu','earth')
   for key in ['W','gws','lights','starlink','dust','']:
    p.click('#optionsToggle') if p.is_hidden('#mapOptions') else None
    p.select_option('#mapOptions select',key,timeout=2000)

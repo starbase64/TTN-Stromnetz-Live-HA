@@ -182,6 +182,14 @@ body.wx .wxStack{max-width:100%}
  }
  function legend(){
   const [,,k,min,max,unit,colors]=layers[layer]
+  if(category.value==='energy'||category.value==='ocean'&&menu.value==='currents'){
+   id('mapScale').textContent=category.value==='energy'?tr('Nettofluss · MW','Net flow · MW'):tr('Strömung · m/s','Current · m/s')
+   return
+  }
+  if(category.value==='ocean'&&menu.value!=='currents'){
+   id('mapScale').innerHTML='−2 <i style="background:linear-gradient(90deg,#362e82,#2764c3,#0abfce,#73dfaa,#f7e567,#ff8b34,#df2746)"></i> 34 °C'
+   return
+  }
   id('mapScale').innerHTML=colors?min+' <i style="background:linear-gradient(90deg,#'+colors.split(' ').join(',#')+')"></i> '+max+' '+unit:
    k==='sun'?'<b id="utcNow" style="font-variant-numeric:tabular-nums;color:var(--accent)">'+new Date().toISOString().slice(11,19)+' UTC</b>':k==='sat'?'METEOSAT · 3 h':k==='flash'?'DWD · 15 min':'☀︎ / ☾'
  }
@@ -214,6 +222,8 @@ body.wx .wxStack{max-width:100%}
  const category=id('categoryMenu'),sub=id('subMenu')
  // Leaves reference the existing weather and overlay datasets by stable ID.
  const categories=[
+  ['energy','Stromnetz','Power grid',['powerFlow'],true],
+  ['ocean','Ozeane','Oceans',['oceanMix','currents','sst'],true],
   ['earth','Erde','Earth',['night','base','sat']],
   ['weather','Wetter','Weather',['temp','cloud','humidity','pressure','fog','solar']],
   ['precip','Niederschlag','Precipitation',[
@@ -263,7 +273,7 @@ body.wx .wxStack{max-width:100%}
   if(reset)follow=true
   seq=k==='sun'?hourly():frames[k]||[]
   pos=nearest(seq,reset||follow||!old?now():old)
-  time.hidden=!k&&!clouds&&!flow&&!shade
+  time.hidden=extra.world()&&!clouds&&!flow||!k&&!clouds&&!flow&&!shade
   if(!k&&!time.hidden){seq=clouds||flow?frames.ifs||[]:hourly();pos=nearest(seq,reset||follow||!old?now():old)}
   if(!seq.length||time.hidden)pause()
   styleMap();update()
@@ -366,7 +376,7 @@ body.wx .wxStack{max-width:100%}
   if(canvas.width!==w||canvas.height!==h){canvas.width=motion.width=w;canvas.height=motion.height=h}
   const cameraData=project(w,h,[w,h,spinning?0:cx,cy,zoom,flat,spinning].join(','))
   const {lon,lat,angle}=cameraData,shift=spinning?cx-cameraData.center:0
-  const zones=!zonePaths&&layer==='night'&&showZones&&zoneMap?new Uint8Array(w*h):null
+  const zones=!extra.world()&&!zonePaths&&layer==='night'&&showZones&&zoneMap?new Uint8Array(w*h):null
   const {data,model,t,k}=loaded,g=grids[k]
   const img=ctx.createImageData(w,h),pixels=img.data
   const [,,,low,high,,colors]=layers[layer],ramp=colors&&palette(colors)
@@ -519,6 +529,6 @@ body.wx .wxStack{max-width:100%}
  })
  for(const button of [id('refreshData')])button.addEventListener('click',refresh)
  setInterval(()=>{if(!document.hidden)refresh()},600000)
- options();select(true);refresh()
+ options();extra.choose('powerFlow');select(true);refresh()
 })()
 </script>

@@ -89,6 +89,8 @@ with sync_playwright() as pw:
         p.route('https://localhost/europa.html*',lambda r:r.fulfill(body=html,content_type='text/html'))
         p.add_init_script("""window.__dashCount=0;const g=CanvasRenderingContext2D.prototype,old=g.stroke;g.stroke=function(){if(this.getLineDash().length)window.__dashCount++;old.apply(this,arguments)}""")
         p.goto('https://localhost/europa.html#wetter',wait_until='domcontentloaded')
+        assert p.input_value('#layerMenu')=='powerFlow'
+        p.select_option('#categoryMenu','earth')
         p.wait_for_function('window.dayInfo && dayInfo()[4]')
         p.wait_for_timeout(2100)
         print('Initial',width,p.evaluate('dayInfo()'),errors)

@@ -62,7 +62,7 @@ Der Europa-Dienst holt Wetterdaten in vier Gruppen etwa alle 30 Minuten. Nach de
 Für Debian 12 oder neuer mit Python ab 3.11, systemd, Git und Home Assistant Container mit einem auf dem Host zugänglichen Konfigurationsverzeichnis. Für Home Assistant OS ist dieses Installationsskript nicht vorgesehen. Alle Befehle auf dem Linux-Host ausführen. Vor dem Installieren den Code und die Update-Hinweise unten prüfen.
 
 ```bash
-git clone --depth 1 --branch v4.22.0 https://github.com/starbase64/TTN-Stromnetz-Live-HA.git
+git clone --depth 1 --branch v4.23.0 https://github.com/starbase64/TTN-Stromnetz-Live-HA.git
 cd TTN-Stromnetz-Live-HA
 sudo python3 -I install.py
 ```
@@ -262,3 +262,9 @@ Lange Wettermeldungen laufen dreimal vollständig durch. Kurze Meldungen bleiben
 ### Ortszeiten am Äquator ab 4.21.0
 
 Jedes Feld sitzt in der Mitte des zugehörigen Zeitzonenabschnitts am Äquator. Bei mehreren Abschnitten mit gleichem UTC-Versatz zählt der breiteste zusammenhängende Abschnitt. Die Linien zeigen weiterhin die geografischen Grenzen. Bei der Drehung bleiben die Felder geografisch verankert. Auf der Kugel blendet ein Feld aus, bevor es über den Horizont ragt oder ein weiter innen liegendes Feld verdeckt. Kleine Ansichten zeigen eine feste Auswahl.
+
+### Weltglobus ab 4.23.0
+
+Die bisherige Wetteransicht öffnet mit Stromnetz → Stromfluss. Pfeile zeigen gemeldete Nettoflüsse zwischen Regionen, schematisch und mit dem Zeitstempel der jeweiligen Meldung. Die Übersicht priorisiert starke Verbindungen. Europa verwendet Energy-Charts (CC BY 4.0), Australien AEMO NEMWeb DispatchIS (METEREDMWFLOW, je Regionspaar zusammengefasst). Ohne Daten oder nach acht Stunden entfällt der Pfeil.
+
+Ozeane zeigt Oberflächentemperatur und Strömung aus HYCOM Consortium ESPC-D-V02 (sst, ssu, ssv). Die Animation ist beschleunigt. Die Modellzeit steht über der Karte. Die Daten werden auf GitHub Pages gemeinsam vorbereitet und nach spätestens 72 Stunden ausgeblendet. Unter Erde bleibt Tag und Nacht verfügbar.

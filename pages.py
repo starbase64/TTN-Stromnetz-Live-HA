@@ -108,6 +108,10 @@ def fast_weather(html):
 
 def build():
     shutil.copytree(root/"wetterkarten",site/"wetterkarten",dirs_exist_ok=True)
+    (site/'globe').mkdir(exist_ok=True)
+    from world_grid import publish
+    if '--offline' not in sys.argv:publish(read('europa.json'),cache,site/'globe/flows.json')
+    else:shutil.copyfile('europa.json',site/'globe/flows.json')
     if not read('daten.json').get('gen'):raise SystemExit('Missing German generation data')
     for f in ('daten.json','europa.json','wetter.json','nachrichten.json'):
         shutil.copyfile(f,site/f)
