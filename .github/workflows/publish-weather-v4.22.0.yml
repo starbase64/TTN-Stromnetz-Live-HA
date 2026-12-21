@@ -1,0 +1,27 @@
+name: Publish Stromnetz HA v4.22.0
+on:
+  push:
+    branches: [publish-weather-v4.22.0]
+    paths: ['.github/workflows/publish-weather-v4.22.0.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m unittest test_update test_manual_update
+          python3 prepare.py v4.22.0
+          git diff --exit-code --stat -- app
+          echo 'c21cd77c59f0afbca5bf8d9342b69cf683797d46e7a0ae53cdd9882a7bb91785  app/manifest.json' | sha256sum -c
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo 'Der Info-Bereich kann jetzt die lokale Stromnetz-Aktualisierung starten. Dafür ist einmalig die Einrichtung mit enable_update.py auf dem Debian-Host erforderlich. Anleitung im README unter Update-Button. Das stündliche Update bleibt unabhängig aktiv.' > /tmp/notes
+          echo >> /tmp/notes
+          echo "Manifest-SHA256: $(sha256sum app/manifest.json | cut -d' ' -f1)" >> /tmp/notes
+          gh release create v4.22.0 --title 'TTN Stromnetz Live HA 4.22.0' --target 1b6b80da95919c14c245bac10dc759d8509512ad --latest -F /tmp/notes
+
