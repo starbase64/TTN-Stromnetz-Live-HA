@@ -1,0 +1,27 @@
+name: Publish Stromnetz HA v4.28.1
+on:
+  push:
+    branches: [publish-weather-v4.28.1]
+    paths: ['.github/workflows/publish-weather-v4.28.1.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m unittest test_update test_manual_update test_grid_reports test_frequency
+          python3 prepare.py v4.28.1
+          git diff --exit-code --stat -- app
+          echo '54085500f043e7123ee76c96a3f575044097d55c589d21e2ed7d13ccf4fc0709  app/manifest.json' | sha256sum -c
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo 'Weltkarte und interaktiver 24-Stunden-Verlauf der Netzfrequenz mit farbig markierten Ausschlägen und sanftem Einbrennschutz.' > /tmp/notes
+          echo >> /tmp/notes
+          echo "Manifest-SHA256: $(sha256sum app/manifest.json | cut -d' ' -f1)" >> /tmp/notes
+          gh release create v4.28.1 --title 'TTN Stromnetz Live HA 4.28.1' --target 539d2c9ade3b7a0f623884ce15573eb038d64ce0 --latest -F /tmp/notes
+
