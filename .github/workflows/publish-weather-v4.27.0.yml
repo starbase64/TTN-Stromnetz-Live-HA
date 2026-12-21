@@ -1,0 +1,27 @@
+name: Publish Stromnetz HA v4.27.0
+on:
+  push:
+    branches: [publish-weather-v4.27.0]
+    paths: ['.github/workflows/publish-weather-v4.27.0.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m unittest test_update test_manual_update test_grid_reports
+          python3 prepare.py v4.27.0
+          git diff --exit-code --stat -- app
+          echo '2bbc09b2792bac9c6d13a6e91cd50b4c8678a2e772c63ea3df619501dd70d8ff  app/manifest.json' | sha256sum -c
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo 'Ein Weltglobus mit Länder- und Leistungsangaben, Detailspalte, Technikmeldungen und Netzfrequenz.' > /tmp/notes
+          echo >> /tmp/notes
+          echo "Manifest-SHA256: $(sha256sum app/manifest.json | cut -d' ' -f1)" >> /tmp/notes
+          gh release create v4.27.0 --title 'TTN Stromnetz Live HA 4.27.0' --target 3211cc262964a121d6df0367645c19bb05870def --latest -F /tmp/notes
+
