@@ -1,0 +1,26 @@
+name: Verify EIA interchange
+on:
+  push:
+    branches: [check-eia-426]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - env:
+          EIA_API_KEY: ${{ secrets.EIAAPIKey || secrets.EIA_API_KEY }}
+        run: |
+          python3 - <<'PY'
+          import grid_reports as g, os
+          key=os.getenv('EIA_API_KEY')
+          if not key:raise SystemExit('Secret unavailable')
+          try:
+              rows,_=g.eia_api(key)
+              print('EIA regions',len(rows),g.dt.datetime.fromtimestamp(rows[0][3],g.UTC))
+          except Exception as exc:
+              raise SystemExit((type(exc).__name__,getattr(exc,'code',None))) from None
+          PY
