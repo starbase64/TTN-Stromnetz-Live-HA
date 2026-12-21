@@ -1,7 +1,7 @@
 """Public aggregate transfers in MW. Positive means from A to B.
 Regional conventions checked against electricitymaps-contrib (see ELECTRICITYMAPS-LICENSE.txt).
 """
-import re, csv, io, json, math, time, urllib.request, datetime as dt
+import os, re, csv, io, json, math, time, urllib.request, datetime as dt
 import xml.etree.ElementTree as ET
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
@@ -10,7 +10,7 @@ from pathlib import Path
 UTC=dt.timezone.utc
 
 def get(url,limit=8000000):
-    req=urllib.request.Request(url,headers={'User-Agent':'TTN-Stromnetz-Live/4.25 (public grid dashboard)'})
+    req=urllib.request.Request(url,headers={'User-Agent':'TTN-Stromnetz-Live/4.26 (public grid dashboard)'})
     with urllib.request.urlopen(req,timeout=40) as r:
         raw=r.read(limit+1)
         if len(raw)>limit:raise ValueError('size')
@@ -68,6 +68,52 @@ def ontario():
             t=max(times);edges.append(['ON',node,round(sum(p[t] for p in parts),2),t])
     return edges,[]
 
+# Balancing authority regions from EIA-930 interchange, second half 2026.
+REGIONS={'AECI': 'MIDW', 'AESO': 'CAN', 'AVA': 'NW', 'AVRN': 'NW', 'AZPS': 'SW', 'BANC': 'CAL', 'BCHA': 'CAN', 'BHBA': 'NW', 'BPAT': 'NW', 'CEN': 'MEX', 'CHPD': 'NW', 'CISO': 'CAL', 'CPLE': 'CAR', 'CPLW': 'CAR', 'DEAA': 'SW', 'DOPD': 'NW', 'DUK': 'CAR', 'EPE': 'SW', 'ERCO': 'TEX', 'FMPP': 'FLA', 'FPC': 'FLA', 'FPL': 'FLA', 'GCPD': 'NW', 'GRID': 'NW', 'GVL': 'FLA', 'GWA': 'NW', 'HQT': 'CAN', 'HST': 'FLA', 'IESO': 'CAN', 'IID': 'CAL', 'IPCO': 'NW', 'ISNE': 'NE', 'JEA': 'FLA', 'LDWP': 'CAL', 'LGEE': 'MIDW', 'MHEB': 'CAN', 'MISO': 'MIDW', 'NBSO': 'CAN', 'NEVP': 'NW', 'NWMT': 'NW', 'NYIS': 'NY', 'PACE': 'NW', 'PACW': 'NW', 'PGE': 'NW', 'PJM': 'MIDA', 'PNM': 'SW', 'PSCO': 'NW', 'PSEI': 'NW', 'SC': 'CAR', 'SCEG': 'CAR', 'SCL': 'NW', 'SEC': 'FLA', 'SEPA': 'SE', 'SIKE': 'MIDW', 'SOCO': 'SE', 'SPA': 'CENT', 'SPC': 'CAN', 'SRP': 'SW', 'SWPP': 'CENT', 'SWPW': 'NW', 'TAL': 'FLA', 'TEC': 'FLA', 'TEPC': 'SW', 'TIDC': 'CAL', 'TPWR': 'NW', 'TVA': 'TEN', 'WALC': 'SW', 'YAD': 'CAR'}
+CANADA={'BCHA':'BC','MHEB':'MB','SPC':'SK','HQT':'QC','NBSO':'NB','AESO':'AB'}
+
+def eia_api(key):
+    from urllib.parse import urlencode
+    # Request a few UTC hours per attempt. Reject truncated sets.
+    for lag in (5,29,53,77,101):
+        end=dt.datetime.now(UTC)-dt.timedelta(hours=lag)
+        query=urlencode({'frequency':'hourly','data[0]':'value','api_key':key,'length':5000,
+            'start':(end-dt.timedelta(hours=3)).strftime('%Y-%m-%dT%H'),'end':end.strftime('%Y-%m-%dT%H')})
+        payload=json.loads(get('https://api.eia.gov/v2/electricity/rto/interchange-data/data/?'+query))['response']
+        if int(payload['total'])!=len(payload['data']):continue
+        samples=defaultdict(dict)
+        for row in payload['data']:
+            x,y=row['fromba'],row['toba']
+            a,b=REGIONS.get(x),REGIONS.get(y)
+            if a in (None,'CAN','MEX') or not b or a==b or row['value'] in ('',None):continue
+            if b=='CAN':b=CANADA.get(y)
+            if b=='MEX':b='MX'
+            if not b:continue
+            t=int(dt.datetime.strptime(row['period'],'%Y-%m-%dT%H').replace(tzinfo=UTC).timestamp())
+            v=float(row['value'])
+            if math.isfinite(v):samples[t].setdefault(tuple(sorted((x,y))),(a,b,v))
+        if any(len(x)>=30 for x in samples.values()):return aggregate(samples)
+    raise ValueError('incomplete EIA hours')
+
+def caucasus():
+    end=int(time.time())
+    d=json.loads(get(f'https://api.energy-charts.info/v2/cbpf?country=ge&start={end-28800}&end={end}'))
+    if d['unit']!='GW' or d['country']!='ge':raise ValueError('unit or country')
+    row=max((r for r in d['data'] if ts(r['timestamp'])<=end),key=lambda r:ts(r['timestamp']))
+    return [[node,'GE',v*1000,ts(row['timestamp'])] for k,node in
+        [('russia','RUW'),('armenia','AM'),('azerbaijan','AZ'),('turkey','tr')]
+        if isinstance(v:=row['values'].get(k),(int,float)) and math.isfinite(v)],[]
+
+def eastern():
+    # SO UPS flowDiagramm IDs and directions per electricitymaps-contrib RU.
+    pairs={764:('RUE','CN'),276:('RUS','MN'),2394:('RUW','KZ'),344:('RUS','KZ'),
+           139:('RUS','RUW'),752:('RUW','GE'),598:('AZ','RUW'),321:('BY','RUW')}
+    hour=(dt.datetime.now(UTC)-dt.timedelta(hours=1)).replace(minute=0,second=0,microsecond=0)
+    d=json.loads(get(hour.strftime('https://br.so-ups.ru/webapi/api/flowDiagramm/GetData?Date=%Y-%m-%d&Hour=%H')))
+    rows=[[*pairs[r['Id']],r['NumValue'],int(hour.timestamp())] for r in d['Flows']
+          if r.get('Id') in pairs and isinstance(r.get('NumValue'),(float,int)) and math.isfinite(r['NumValue'])]
+    return (rows if any(r[2] for r in rows) else []),[]
+
 def usa():
     now=dt.datetime.now(UTC)-dt.timedelta(days=3)
     suffix=str(now.year)+('_Jan_Jun' if now.month<7 else '_Jul_Dec')
@@ -86,6 +132,9 @@ def usa():
         if b=='MEX':b='MX'
         key=tuple(sorted((row[0],row[3])))
         samples[times[row[6]]].setdefault(key,(a,b,float(row[4])))
+    return aggregate(samples)
+
+def aggregate(samples):
     t=max(t for t,x in samples.items() if len(x)>=30)
     sums=defaultdict(float)
     for a,b,v in samples[t].values():
@@ -185,26 +234,47 @@ def pjm():
         except Exception as e:print('PJM',node,type(e).__name__)
     return edges,[]
 
-providers={'PJM':(pjm,4,0),'NYISO':(new_york,4,0),'BC Hydro':(bc,4,0),'NS Power':(nova,4,0),'ONS':(brazil,8,0),'CAMMESA':(argentina,8,0),'IESO':(ontario,8,0),'EIA-930':(usa,120,21600),
+providers={'Energy-Charts GE':(caucasus,8,1800),'SO UPS':(eastern,6,1800),'PJM':(pjm,4,0),'NYISO':(new_york,4,0),'BC Hydro':(bc,4,0),'NS Power':(nova,4,0),'ONS':(brazil,8,0),'CAMMESA':(argentina,8,0),'IESO':(ontario,8,0),'EIA-930':(usa,120,21600),
            'HEPCO':(lambda:japan(False),72,3600),'Kyuden':(lambda:japan(True),72,1800),'Transpower':(nz,8,0),'Elexon':(britain,2,0)}
+
+def newest(data):
+    return max([0]+[r[3] for r in data[0]]+[r[1] for r in data[1]])
 
 def publish():
     cache=Path('web-cache');cache.mkdir(exist_ok=True)
     out=Path('_site/globe');out.mkdir(parents=True,exist_ok=True)
     def single(item):
         name,(fn,ttl,delay)=item;f=cache/('flow-'+name+'.json')
-        if not f.exists() or time.time()-f.stat().st_mtime>delay:
+        api=os.getenv('EIA_API_KEY') if name=='EIA-930' else None
+        state='cache'
+        if api or not f.exists() or time.time()-f.stat().st_mtime>delay:
             try:
-                edges,stats=fn()
+                state='ok'
+                if api:
+                    try:
+                        edges,stats=eia_api(api)
+                        state='API'
+                    except Exception:
+                        print('::warning::EIA API unavailable, checking CSV cache')
+                        state='API → CSV'
+                        if f.exists() and time.time()-f.stat().st_mtime<delay:
+                            edges,stats=json.loads(f.read_text())
+                            state='API → cache'
+                        else:edges,stats=fn()
+                else:edges,stats=fn()
                 if not edges and not stats:raise ValueError('empty')
-                f.write_text(json.dumps([edges,stats],allow_nan=False))
-            except Exception as e:print('::warning::',name,type(e).__name__,str(e)[:95])
+                if state!='API → cache' and newest([edges,stats])>=newest(json.loads(f.read_text()) if f.exists() else [[],[]]):
+                    f.write_text(json.dumps([edges,stats],allow_nan=False))
+                else:state='cache' if state!='API → cache' else state
+            except Exception as e:
+                state='error'
+                print('::warning::',name,type(e).__name__)
         if not f.exists() and name=='EIA-930':f=Path(__file__).with_name('eia_20261219.json')
         edges,stats=json.loads(f.read_text()) if f.exists() else ([],[])
         edges=[e for e in edges if 0<=time.time()-e[3]<ttl*3600 and math.isfinite(e[2])]
         stats=[s for s in stats if 0<=time.time()-s[1]<ttl*3600]
         print('flows',name,len(edges),len(stats))
-        return name,[ttl,edges,stats]
+        return name,[ttl,edges,stats,state]
     with ThreadPoolExecutor(6) as pool:db=dict(pool.map(single,providers.items()))
     (out/'global.json').write_text(json.dumps(db,allow_nan=False))
 if __name__=='__main__':publish()

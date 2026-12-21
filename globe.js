@@ -518,7 +518,7 @@
   function gridShortcuts(){
    gridViews.replaceChildren()
    gridViews.style.cssText='max-width:100%;line-height:39px;min-width:0'
-   for(const [name,x,y,z] of [[tr('Welt','World'),homeLon,homeLat,0],[tr('Europa','Europe'),11,50,1.8],[tr('Nordamerika','North America'),-98,42,1.35],[tr('Südamerika','South America'),-58,-23,1.45],...(grid()?[]:[[tr('Afrika','Africa'),20,0,1],[tr('Asien','Asia'),95,35,1]]),['Japan',137,38,2.4],[tr('Ozeanien','Oceania'),152,-32,1.35]]){
+   for(const [name,x,y,z] of [[tr('Welt','World'),homeLon,homeLat,0],[tr('Europa','Europe'),11,50,1.8],[tr('Nordamerika','North America'),-98,42,1.35],[tr('Südamerika','South America'),-58,-23,1.45],...[ [tr('Afrika','Africa'),20,0,1],[tr('Asien','Asia'),95,35,1]],[tr('Kaukasus','Caucasus'),43,43,2.4],['Japan',137,38,2.4],[tr('Ozeanien','Oceania'),152,-32,1.35]]){
     const button=document.createElement('button')
     button.type='button';button.style.marginRight='3px';button.textContent=name;button.onclick=()=>fly(x,y,z)
     gridViews.append(button)
@@ -570,6 +570,91 @@
   const pretty=v=>v.toLocaleString(en()?'en-GB':'de-DE',{maximumFractionDigits:2})
   const clockLabel=t=>date(t)+' Berlin'
   const networkOnly=()=>['highvolt','hvdc','seaPower'].includes(key)
+  region('RU',[['RUW',44,55,'Russia · West'],['RUS',89,55,'Siberia'],['RUE',132,49,'Russia · East']])
+  for(const [code,x,y,name] of [['GE',43.5,42,'Georgia'],['AZ',47.5,40,'Azerbaijan'],['AM',45,40,'Armenia'],['CN',126,46,'China · Northeast'],['KZ',67,48,'Kazakhstan'],['MN',104,47,'Mongolia'],['BY',28,54,'Belarus']])region(code,[[code,x,y,name]])
+  const nativeGrid=location.hostname==='appassets.androidplatform.net'
+  const haGrid=!!id('updateStatus')&&/\/v\d+\.\d+\.\d+\//.test(location.pathname)
+  const gridCache='ttn-grid-426'
+  const feeds=['Energy-Charts GE','SO UPS','PJM','NYISO','BC Hydro','NS Power','ONS','CAMMESA','IESO','EIA-930','HEPCO','Kyuden','Transpower','Elexon']
+  function validReport(r){
+   if(!Array.isArray(r)||!Number.isFinite(r[0])||r[0]<=0||r[0]>120||!Array.isArray(r[1])||!Array.isArray(r[2]))return
+   const fresh=t=>Number.isFinite(t)&&t<=now()&&now()-t<3600*r[0]
+   const lines=r[1].filter(e=>Array.isArray(e)&&nodes[e[0]]&&nodes[e[1]]&&Number.isFinite(e[2])&&fresh(e[3]))
+   const stats=r[2].filter(e=>Array.isArray(e)&&nodes[e[0]]&&fresh(e[1]))
+   const stamp=Math.max(0,...lines.map(e=>e[3]),...stats.map(e=>e[1]))
+   if(stamp)return {stamp,row:[r[0],lines,stats,r[3]]}
+  }
+  async function directGrid(name){
+   const url={ONS:'https://tr.ons.org.br/Content/GetBalancoEnergetico/null',CAMMESA:'https://api.cammesa.com/demanda-svc/demanda/IntercambioCorredoresGeo/','BC Hydro':'https://appassets.androidplatform.net/grid-bc.txt'}[name]
+   const res=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(6000),cache:'no-store'})
+   if(!res.ok)throw Error()
+   if(name==='BC Hydro'){
+    const [date,us,ab]=(await res.text()).trim().split(/[\r\n]+/)[1].split(',')
+    const m=date.match(/^(\d+)-(\w+)-(\d+) (\d+):(\d+):(\d+)$/)
+    const z=Date.UTC(2000+ +m[3],'JanFebMarAprMayJunJulAugSepOctNovDec'.indexOf(m[2])/3,+m[1],+m[4],+m[5],+m[6])
+    const fmt=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Vancouver',dateStyle:'short',timeStyle:'medium'})
+    const matches=[7,8].map(h=>z+h*3600000).filter(t=>fmt.format(t)===new Date(z).toISOString().slice(0,19).replace('T',' '))
+    if(matches.length!==1||!us||!ab)throw Error()
+    return [4,[['BC','NW',+us,matches[0]/1000],['BC','AB',+ab,matches[0]/1000]],[],'Android']
+   }
+   const d=await res.json()
+   if(name==='ONS'){
+    const t=Date.parse(d.Data)/1000,v=d.intercambio,i=d.internacional
+    return [8,[['BRS','BRSE',v.sul_sudeste,t],['BRSE','BRNE',v.sudeste_nordeste,t],['BRSE','BRX',v.sudeste_norteFic,t],['BRN','BRX',v.norte_norteFic,t],['BRX','BRNE',v.norteFic_nordeste,t],['BRS','ARNEA',i.argentina,t],['BRS','UY',i.uruguai,t],['PY','BRS',i.paraguai,t]],
+     ['sul','sudesteECentroOeste','norte','nordeste'].map((k,j)=>[['BRS','BRSE','BRN','BRNE'][j],t,d[k].geracao.total,d[k].cargaVerificada]),'direct']
+   }
+   const angles={'COM-PAT':270,'PBA-COM':225,'PBA-LIT':90,'CUY-COM':315,'CEN-CUY':225,'LIT-CEN':225,'PBA-CEN':135,'CEN-COM':270,'CEN-NOA':135,'CUY-NOA':45,'LIT-NEA':45,'NEA-NOA':180,'LIT-NOA':135,'ARG-CHI':180,'ARG-PAR':45,'ARG-URU':0,'ARG-BRA':45}
+   const aliases={ARG:'AR',CHI:'CL',PAR:'PY',URU:'UY',BRA:'BRS'}
+   const lines=[]
+   for(const {properties:p} of d.features){
+    if(!Object.hasOwn(angles,p.nombre)||!/^flecha\d+$/.test(p.url)||!String(p.text??'').trim())continue
+    const [a,b]=p.nombre.split('-').map(x=>aliases[x]||'AR'+x),diff=(360+Number(p.url.slice(6))-angles[p.nombre])%360
+    if(diff===0||diff===180)lines.push([b==='BRS'?'ARNEA':a,b,Number(p.text)*(diff?-1:1),Date.parse(p.fecha.replace(/([+-]\d\d)(\d\d)$/,'$1:$2'))/1000])
+   }
+   return [8,lines,[],'direct']
+  }
+  let pendingGrid,gridChecked=0
+  async function collectGrid(){
+   const readGrid=file=>request(file).then(r=>r.json()).catch(()=>({}))
+   let old={}
+   try{old=JSON.parse(localStorage.getItem(gridCache))||{}}catch{}
+   const [base,remote,local,euLocal]=await Promise.all([readGrid(home+'globe/flows.json'),readGrid(home+'globe/global.json'),haGrid?readGrid('../grid-local.json'):{},haGrid?readGrid('../europa.json'):{}])
+   const merged={},reports={},status=[]
+   for(const db of [old.base,euLocal,base])for(const [k,v] of Object.entries(db||{})){
+    if(k==='_stats'&&Array.isArray(v)){merged[k]=v;continue}
+    if(nodes[k]&&Array.isArray(v?.f)&&v.f[1]&&Number.isFinite(v.f[0])&&v.f[0]<=now()&&now()-v.f[0]<28800&&v.f[0]>=(merged[k]?.f[0]||0))merged[k]={f:v.f}
+   }
+   for(const [name,au] of [['Energy-Charts',false],['AEMO',true]]){
+    const rows=edges(merged).filter(e=>(realm[e.a]==='AU')===au)
+    const active=edges(base||{}).filter(e=>(realm[e.a]==='AU')===au)
+    status.push([name,Math.max(0,...rows.map(e=>e.t)),active.length?'GitHub':'cache',8])
+   }
+   const direct=['ONS','CAMMESA',...(nativeGrid?['BC Hydro']:[])]
+   status.push(...await Promise.all(feeds.map(async name=>{
+    let best,route='—'
+    function use(row,via){
+     const x=validReport(row)
+     if(x&&(!best||x.stamp>=best.stamp)){best=x;route=via}
+    }
+    use(old.reports?.[name],'cache')
+    use(remote?.[name],remote?.[name]?.[3]||'GitHub')
+    use(local?.[name],'HA')
+    if(direct.includes(name)&&(!best||now()-best.stamp>1800||route==='error'||route==='cache')){
+     try{use(await directGrid(name),nativeGrid?'Android':'direct')}catch{}
+    }
+    if(best)reports[name]=best.row
+    return [name,best?.stamp||0,route,best?.row[0]||0]
+   })))
+   try{localStorage.setItem(gridCache,JSON.stringify({base:merged,reports,status}))}catch{}
+   window.dispatchEvent(new Event('gridstatus'))
+   return [merged,reports]
+  }
+  function hybridGrid(){
+   if(!pendingGrid||now()-gridChecked>180){
+    gridChecked=now();pendingGrid=collectGrid().catch(e=>{pendingGrid=null;throw e})
+   }
+   return pendingGrid
+  }
   function combined(base,reports){
    const links=new Map(),values=new Map()
    function add(a,b,mw,t,provider,hours){
@@ -1026,8 +1111,7 @@
      message=next.text;savedLayer={source:next.source,name:next.name}
      searchSites.hidden=!next.points.length
     }else if(grid()){
-     const readGrid=file=>request(home+'globe/'+file+'.json').then(r=>r.json()).catch(()=>({}))
-     const [base,reports]=await Promise.all([readGrid('flows'),readGrid('global')])
+     const [base,reports]=await hybridGrid()
      if(token!==serial)return
      next=combined(base,reports)
      if(!next.length)throw Error()

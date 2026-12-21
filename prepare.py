@@ -14,6 +14,18 @@ for page in root.glob("*.html"):
     if n!=1: raise ValueError(page)
     page.write_text(html)
     embed(page)
+# Bundle HA fallback collectors into the signed six-file update.
+eu=root/'eu.py'
+base=eu.read_text().split('# local-grid:start')[0].split("if __name__=='__main__':")[0]
+reports=(root.parent/'grid_reports.py').read_text().split('def publish():')[0]
+reports=reports.replace('timeout=40','timeout=9')
+eu.write_text(base+'# local-grid:start\n'+reports+(root.parent/'local_grid.py').read_text()+'''
+if __name__=='__main__':
+    try: run()
+    finally:
+        try: weather()
+        finally: local_grid()
+''')
 files={name:sha((root/name).read_bytes()) for name in FILES}
 manifest=(json.dumps(dict(format=1,version=tag,files=files),indent=2)+'\n').encode()
 (root/'manifest.json').write_bytes(manifest)

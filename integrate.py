@@ -10,7 +10,7 @@ def buttons(html):
     return html[:pos]+'<div class="webActions">'+html[pos:end]+control+'</div>'+html[end:]
 
 def embed(page,web=False):
-    s=page.read_text().replace('>4.13</small>','>4.14</small>').replace('>4.14</small>','>4.14.1</small>').replace('>4.14.1</small>','>4.15.0</small>').replace('>4.15.0</small>','>4.16.0</small>').replace('>4.16.0</small>','>4.17.0</small>').replace('>4.17.0</small>','>4.17.1</small>').replace('>4.17.1</small>','>4.18.0</small>').replace('>4.18.0</small>','>4.19.0</small>').replace('>4.19.0</small>','>4.20.0</small>').replace('>4.20.0</small>','>4.21.0</small>').replace('>4.21.0</small>','>4.22.0</small>').replace('>4.22.0</small>','>4.23.0</small>').replace('>4.23.0</small>','>4.24.0</small>').replace('>4.24.0</small>','>4.25.0</small>')
+    s=page.read_text().replace('>4.13</small>','>4.14</small>').replace('>4.14</small>','>4.14.1</small>').replace('>4.14.1</small>','>4.15.0</small>').replace('>4.15.0</small>','>4.16.0</small>').replace('>4.16.0</small>','>4.17.0</small>').replace('>4.17.0</small>','>4.17.1</small>').replace('>4.17.1</small>','>4.18.0</small>').replace('>4.18.0</small>','>4.19.0</small>').replace('>4.19.0</small>','>4.20.0</small>').replace('>4.20.0</small>','>4.21.0</small>').replace('>4.21.0</small>','>4.22.0</small>').replace('>4.22.0</small>','>4.23.0</small>').replace('>4.23.0</small>','>4.24.0</small>').replace('>4.24.0</small>','>4.25.0</small>').replace('>4.25.0</small>','>4.26.0</small>')
     s=re.sub(r'<!-- tools:begin -->.*?<!-- tools:end -->\n','',s,flags=re.S)
     if 'id="refreshData"' not in s:s=buttons(s)
     if page.stem=='europa':
@@ -39,5 +39,5 @@ def embed(page,web=False):
     s=re.sub(r'<!-- sources:start -->.*?<!-- sources:end -->\n','',s,flags=re.S)
     pos=s.index('<a ',s.index('<dialog id="releaseInfo"'))
     s=s[:pos]+'<!-- sources:start -->'+(root/'sources.html').read_text()+'<!-- sources:end -->\n'+s[pos:]
-    add+=(root/'language.html').read_text().replace('__ENGLISH__',(root/'en.json').read_text())
+    add+=(root/'grid-status.html').read_text()+(root/'language.html').read_text().replace('__ENGLISH__',(root/'en.json').read_text())
     page.write_text(s.replace('</html>','<!-- tools:begin -->'+add+'<!-- tools:end -->\n</html>'))

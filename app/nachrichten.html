@@ -135,7 +135,7 @@ body.wx #wdetail #forecast{flex:1 0 auto}
 }
 </style>
 <!-- theme:end -->
-<main><header><h1><svg viewBox="0 0 46 32"><path d="M1 17H10L16 5L23 28L30 1L36 17H45" stroke="var(--accent)" stroke-width="3.5" stroke-linejoin="round" fill="none"/></svg>Stromnetz <small style="font-size:.53em">4.25.0</small></h1><nav><button onclick="de()">DE</button><button onclick="location.replace('europa.html')">Europa</button><button class="on">Nachrichten</button><button id="weatherButton" onclick="location.replace('europa.html?view=wetter#wetter')">Wetter</button></nav><span id="status">Stündlicher Abruf</span><div class="webActions"><button type="button" id="themeSwitch" aria-label="Design wechseln"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><g class="dayIcon"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><path class="nightIcon" d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z"/></svg><span></span></button><button type="button" id="refreshData" title="Daten aktualisieren" aria-label="Daten aktualisieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8.3 8.3 0 1 0-.8 6M20 4v6h-6"/></svg></button></div><button id="saverOpen">Bildschirmschoner</button><button id="releaseState" style="font-size:.77em" title="Update-Status und Quellen">GitHub</button></header>
+<main><header><h1><svg viewBox="0 0 46 32"><path d="M1 17H10L16 5L23 28L30 1L36 17H45" stroke="var(--accent)" stroke-width="3.5" stroke-linejoin="round" fill="none"/></svg>Stromnetz <small style="font-size:.53em">4.26.0</small></h1><nav><button onclick="de()">DE</button><button onclick="location.replace('europa.html')">Europa</button><button class="on">Nachrichten</button><button id="weatherButton" onclick="location.replace('europa.html?view=wetter#wetter')">Wetter</button></nav><span id="status">Stündlicher Abruf</span><div class="webActions"><button type="button" id="themeSwitch" aria-label="Design wechseln"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><g class="dayIcon"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><path class="nightIcon" d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z"/></svg><span></span></button><button type="button" id="refreshData" title="Daten aktualisieren" aria-label="Daten aktualisieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8.3 8.3 0 1 0-.8 6M20 4v6h-6"/></svg></button></div><button id="saverOpen">Bildschirmschoner</button><button id="releaseState" style="font-size:.77em" title="Update-Status und Quellen">GitHub</button></header>
 <div class="row"><h2>Energie-Nachrichten</h2><input id="q" type="search" aria-label="Meldungen suchen" placeholder="Titel oder Quelle suchen …"></div>
 <div class="tools" id="filters"></div><div id="warning" role="status"></div>
 <section><article><h3>Neueste Meldungen <span id="count"></span></h3><div id="list"><p>Nachrichten werden geladen …</p></div><button hidden id="more">Weitere Meldungen laden</button></article>
@@ -276,6 +276,7 @@ html[lang=de] .mapSources [lang=en],html[lang=en] .mapSources [lang=de]{display:
 <div><a href="https://opendata.dwd.de/weather/radar/composite/rv/" target="_blank" rel="noopener">DWD · RV</a> · <a href="https://maps.dwd.de/" target="_blank" rel="noopener">DWD GeoServer</a> · <span lang="de">Deutsches Radar mit Kurzfristprognose, Blitzdichte und METEOSAT-Satellitenbilder (EUMETSAT).</span><span lang="en">German radar and nowcast, lightning density and METEOSAT imagery (EUMETSAT).</span></div>
 <div><a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · <span lang="de">Ortswetter und Vorhersage. Raster durch TTN zugeschnitten, umgerechnet und visualisiert. Zeitangaben in Berliner Zeit.</span><span lang="en">Local weather and forecasts. Grids cropped, converted and visualised by TTN. Berlin time.</span> <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0 (ECMWF, OPERA, Open-Meteo)</a> · <a href="https://www.dwd.de/copyright" target="_blank" rel="noopener">DWD</a></div>
 </div>
+<details data-grid-status data-original style="margin:.7em 0;line-height:1.55"><summary style="cursor:pointer">Stromfluss · Quellenstatus / Grid data status</summary><div></div><small>Energy-Charts CC BY 4.0 · SO UPS · EIA-930 · UTC</small></details>
 <!-- sources:end -->
 <a style="color:var(--accent)" target="_blank" rel="noopener noreferrer" href="https://github.com/starbase64/TTN-Stromnetz-Live-HA#quellen">GitHub · Quellen und Updates ↗</a>
 <p><button onclick="this.closest('dialog').close()">Schließen</button></p></dialog>
@@ -401,6 +402,30 @@ html.saving .webActions{display:none!important}
   }catch{result.textContent=tr('Lokaler Update-Status nicht erreichbar.','Local update status unavailable.')}
   finally{button.disabled=false;label()}
  }
+})()
+</script>
+<script>
+;(()=>{
+ function refreshGridStatus(){
+  const de=document.documentElement.lang.startsWith('de')
+  let rows=[]
+  try{rows=JSON.parse(localStorage.getItem('ttn-grid-426'))?.status||[]}catch{}
+  for(const panel of document.querySelectorAll('[data-grid-status]')){
+   const list=panel.querySelector('div')
+   list.replaceChildren()
+   if(!rows.length)list.textContent=de?'Zum Laden den Stromfluss auf dem Globus öffnen.':'Open power flow on the globe to load data.'
+   for(const [name,time,via,ttl] of rows){
+    const row=document.createElement('div')
+    const age=Date.now()/1000-time,valid=time&&age>=0&&age<ttl*3600
+    const source=({ok:'GitHub',error:de?'Abruffehler · Cache':'Fetch failed · cache',direct:de?'Direkt':'Direct',cache:'Cache'})[via]||via
+    row.textContent=name+' · '+(valid?source+' · '+new Date(time*1000).toISOString().slice(5,16).replace('T',' ')+' UTC':de?'Keine aktuellen Daten':'No current data')
+    row.style.color=valid&&age<3600?'var(--accent)':'inherit'
+    list.append(row)
+   }
+  }
+ }
+ document.addEventListener('toggle',e=>{if(e.target.matches?.('[data-grid-status]')&&e.target.open)refreshGridStatus()},true)
+ window.addEventListener('gridstatus',refreshGridStatus)
 })()
 </script>
 <style>

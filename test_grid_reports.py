@@ -28,3 +28,21 @@ class Exchanges(TestCase):
         graph={'data':{'dcs_flow':[[d,-375]],'dcn_flow':[[d,0]]},'last_import':g.ts('2025-06-01T01:00Z')}
         with patch.object(g,'get',return_value=('"soHVDCDailyGraph":'+json.dumps(graph)).encode()):
             self.assertEqual(g.nz()[0][0],['NZS','NZN',-375,g.ts('2025-06-01T00:00Z')])
+
+    def test_georgia(self):
+        src=dict(country='ge',unit='GW',data=[dict(timestamp='2026-01-01T04:00:00+04:00',values={'russia':.067,'turkey':None,'azerbaijan':-.01})])
+        with patch.object(g,'get',return_value=json.dumps(src)):
+            self.assertEqual(g.caucasus()[0],[['RUW','GE',67,1767225600],['AZ','GE',-10,1767225600]])
+
+    def test_eia_interchange(self):
+        codes=[k for k,v in g.REGIONS.items() if v not in ('MIDA','CAN','MEX')][:31]
+        data=[dict(period='2026-01-01T00',fromba=k,toba='PJM',value='5') for k in codes]
+        data.append(dict(period='2026-01-01T00',fromba='PJM',toba=codes[0],value='-5'))
+        with patch.object(g,'get',return_value=json.dumps(dict(response=dict(total=len(data),data=data)))):
+            edges=g.eia_api('test')[0]
+            self.assertEqual(sum(abs(e[2]) for e in edges),155)
+            self.assertTrue(all(e[3]==1767225600 for e in edges))
+
+    def test_eastern_missing(self):
+        with patch.object(g,'get',return_value='{"Flows":[{"Id":764,"NumValue":null}]}'):
+            self.assertEqual(g.eastern()[0],[])

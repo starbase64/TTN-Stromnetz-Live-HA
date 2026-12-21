@@ -1,0 +1,24 @@
+<script>
+;(()=>{
+ function refreshGridStatus(){
+  const de=document.documentElement.lang.startsWith('de')
+  let rows=[]
+  try{rows=JSON.parse(localStorage.getItem('ttn-grid-426'))?.status||[]}catch{}
+  for(const panel of document.querySelectorAll('[data-grid-status]')){
+   const list=panel.querySelector('div')
+   list.replaceChildren()
+   if(!rows.length)list.textContent=de?'Zum Laden den Stromfluss auf dem Globus öffnen.':'Open power flow on the globe to load data.'
+   for(const [name,time,via,ttl] of rows){
+    const row=document.createElement('div')
+    const age=Date.now()/1000-time,valid=time&&age>=0&&age<ttl*3600
+    const source=({ok:'GitHub',error:de?'Abruffehler · Cache':'Fetch failed · cache',direct:de?'Direkt':'Direct',cache:'Cache'})[via]||via
+    row.textContent=name+' · '+(valid?source+' · '+new Date(time*1000).toISOString().slice(5,16).replace('T',' ')+' UTC':de?'Keine aktuellen Daten':'No current data')
+    row.style.color=valid&&age<3600?'var(--accent)':'inherit'
+    list.append(row)
+   }
+  }
+ }
+ document.addEventListener('toggle',e=>{if(e.target.matches?.('[data-grid-status]')&&e.target.open)refreshGridStatus()},true)
+ window.addEventListener('gridstatus',refreshGridStatus)
+})()
+</script>

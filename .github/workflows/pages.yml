@@ -30,10 +30,13 @@ jobs:
         with:
           python-version: '3.12'
       - name: Build dashboard and compact weather frames in parallel
+        env:
+          EIA_SECRET: ${{ secrets.EIA_API_KEY }}
         run: |
-          python3 -u pages.py &
+          (unset EIA_SECRET; python3 -u pages.py) &
           dashboard=$!
-          python3 -u grid_reports.py &
+          EIA_API_KEY="$EIA_SECRET" python3 -u grid_reports.py &
+          unset EIA_SECRET
           flows=$!
           python3 -m pip install -q numpy==2.3.5 pillow==12.1.1 h5py==3.16.0 pyproj==3.8.0 eccodes==2.51.0 pyshp==3.2.0 shapely==2.2.0
           (python3 -m pip install -q sgp4==2.25 && timeout 210 python3 -u environment_data.py) &
