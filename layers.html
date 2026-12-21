@@ -142,7 +142,7 @@ body.wx #ticker b{min-width:45px}
   id('prevFrame').textContent='❮';id('nextFrame').textContent='❯';id('nowFrame').textContent=tr('Jetzt','Now')
   id('townToggle').setAttribute('aria-pressed',String(visible))
   opts.innerHTML='<label>'+tr('Deckkraft','Opacity')+' <input type="range" min="10" max="100" value="'+Math.round(opacity*100)+'"></label>'
-  opts.querySelector('input').oninput=e=>{opacity=e.target.value/100;applyOpacity()}
+  opts.querySelector('input').oninput=e=>{opacity=e.target.value/100;applyOpacity();earthUpdate()}
   for(const [title,checked,change] of [[tr('Animationen','Animations'),anim,v=>{anim=v;if(!v)pause()}],[tr('Wolken','Clouds'),clouds,v=>clouds=v],[tr('Windströmung · 10 m','Wind flow · 10 m'),flow,v=>flow=v],[tr('Nachtseite','Night shading'),shade,v=>shade=v],[tr('Zeitzonen · Tag und Nacht','Time zones · Day and night'),showZones,v=>showZones=v],[tr('Stadtlichter · NASA 2012','City lights · NASA 2012'),showLights,v=>showLights=v],[tr('Satellitenbahnen','Satellite ground tracks'),showTracks,v=>showTracks=v],[tr('Lokale Messstationen','Local weather stations'),localEnabled,v=>{localEnabled=v;showList()}]]){
    const el=document.createElement('label')
    el.innerHTML='<input type="checkbox">'+title
@@ -283,7 +283,11 @@ body.wx #ticker b{min-width:45px}
  const count=721*361
  function render(resize=false){
   if(!loaded||time.hidden||document.hidden||!W||!H)return
-  const scale=Math.min(1,Math.sqrt((dragging?36000:spinning?175000:320000)/(W*H)))
+  if(gpuEarth.active()&&gpuEarth.draw()&&layer==='night'&&loaded.k==='sun'&&!clouds&&!flow){
+   if(foreign.style.visibility!=='hidden')clear()
+   return
+  }
+  const scale=Math.min(1,Math.sqrt((dragging?105000:spinning?440000:490000)/(W*H)))
   const w=Math.ceil(W*scale),h=Math.ceil(H*scale)
   const key=[w,h,cx,cy,zoom,flat].join(',')
   if(resize&&paintKey===key)return
@@ -291,7 +295,7 @@ body.wx #ticker b{min-width:45px}
   if(canvas.width!==w||canvas.height!==h){canvas.width=motion.width=w;canvas.height=motion.height=h}
   const cameraData=project(w,h,[w,h,spinning?0:cx,cy,zoom,flat,spinning].join(','))
   const {lon,lat,angle}=cameraData,shift=spinning?cx-cameraData.center:0
-  const zones=layer==='night'&&showZones&&zoneMap?new Uint8Array(w*h):null
+  const zones=!zonePaths&&layer==='night'&&showZones&&zoneMap?new Uint8Array(w*h):null
   const {data,model,t,k}=loaded,g=grids[k]
   const img=ctx.createImageData(w,h),pixels=img.data
   const [,,,low,high,,colors]=layers[layer],ramp=colors&&palette(colors)

@@ -7,7 +7,7 @@ html=Path('app/europa.html').read_text()
 if os.getenv('CHECK_DEPLOYED'):
     for _ in range(34):
         html=urllib.request.urlopen(root+'europa.html?ci='+str(int(time.time())),timeout=15).read().decode()
-        if 'function equatorFields()' in html:break
+        if 'const gpuEarth=' in html:break
         time.sleep(15)
 probe="""
  window.dayInfo=()=>[!!zoneMap,!!nightImage,layer,follow,loaded?.t]
@@ -48,7 +48,7 @@ anchor=' localize();initAtlas();earthUpdate()'
 assert html.count(anchor)==1
 html=html.replace(anchor,probe+anchor)
 with sync_playwright() as pw:
-    b=pw.chromium.launch(channel='chrome')
+    b=pw.chromium.launch(channel='chrome',args=['--disable-webgl'])
     for width in [1540,390]:
         p=b.new_page(viewport={'width':width,'height':940},locale='de-DE')
         errors=[]

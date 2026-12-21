@@ -150,7 +150,7 @@ body.wx #wdetail #forecast{flex:1 0 auto}
 }
 </style>
 <!-- theme:end -->
-<main><header><h1><span style="color:var(--c)">∿</span> Stromnetz <small style="font-size:.53em">4.17.1</small></h1><nav><button onclick="goDE()">DE</button><button class="on">Europa</button><button id="newsbtn" onclick="location.replace('nachrichten.html')">Nachrichten</button><button id="weatherButton" onclick="location.replace('europa.html?view=wetter#wetter')">Wetter</button></nav><span id="ticker"></span><small id="stamp"></small><time id="clock"></time><div class="webActions"><button type="button" id="themeSwitch" aria-label="Design wechseln"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><g class="dayIcon"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><path class="nightIcon" d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z"/></svg><span></span></button><button type="button" id="refreshData" title="Daten aktualisieren" aria-label="Daten aktualisieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8.3 8.3 0 1 0-.8 6M20 4v6h-6"/></svg></button></div><button id="saverOpen">Bildschirmschoner</button><button id="releaseState" style="font-size:.77em" title="Update-Status und Quellen">GitHub</button></header>
+<main><header><h1><span style="color:var(--c)">∿</span> Stromnetz <small style="font-size:.53em">4.18.0</small></h1><nav><button onclick="goDE()">DE</button><button class="on">Europa</button><button id="newsbtn" onclick="location.replace('nachrichten.html')">Nachrichten</button><button id="weatherButton" onclick="location.replace('europa.html?view=wetter#wetter')">Wetter</button></nav><span id="ticker"></span><small id="stamp"></small><time id="clock"></time><div class="webActions"><button type="button" id="themeSwitch" aria-label="Design wechseln"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><g class="dayIcon"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><path class="nightIcon" d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z"/></svg><span></span></button><button type="button" id="refreshData" title="Daten aktualisieren" aria-label="Daten aktualisieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8.3 8.3 0 1 0-.8 6M20 4v6h-6"/></svg></button></div><button id="saverOpen">Bildschirmschoner</button><button id="releaseState" style="font-size:.77em" title="Update-Status und Quellen">GitHub</button></header>
 <section id="map"><nav id="tabs"></nav><div class="row"><small id="unit"></small><small id="low"></small><div id="scale"></div><small id="high"></small></div><div id="geo"></div><small id="status">Erste Meldungen werden geladen …</small><h2>Stromflüsse <small>Stärkste gemeldete Verbindungen</small></h2><div id="flows">—</div></section>
 <div id="k"></div><section id="mix"><h2>Strommix Europa <small id="coverage"></small></h2><div id="all" class="bar"></div><div id="legend"></div></section>
 <section id="rank"><h2>Strommix je Land <span><button id="prev">‹</button> <small id="pg"></small> <button id="next">›</button></span></h2><div id="rows"></div><small>Nach Erzeugung sortiert · Land für Details wählen</small></section>
@@ -805,7 +805,7 @@ body.wx #ticker b{min-width:45px}
   id('prevFrame').textContent='❮';id('nextFrame').textContent='❯';id('nowFrame').textContent=tr('Jetzt','Now')
   id('townToggle').setAttribute('aria-pressed',String(visible))
   opts.innerHTML='<label>'+tr('Deckkraft','Opacity')+' <input type="range" min="10" max="100" value="'+Math.round(opacity*100)+'"></label>'
-  opts.querySelector('input').oninput=e=>{opacity=e.target.value/100;applyOpacity()}
+  opts.querySelector('input').oninput=e=>{opacity=e.target.value/100;applyOpacity();earthUpdate()}
   for(const [title,checked,change] of [[tr('Animationen','Animations'),anim,v=>{anim=v;if(!v)pause()}],[tr('Wolken','Clouds'),clouds,v=>clouds=v],[tr('Windströmung · 10 m','Wind flow · 10 m'),flow,v=>flow=v],[tr('Nachtseite','Night shading'),shade,v=>shade=v],[tr('Zeitzonen · Tag und Nacht','Time zones · Day and night'),showZones,v=>showZones=v],[tr('Stadtlichter · NASA 2012','City lights · NASA 2012'),showLights,v=>showLights=v],[tr('Satellitenbahnen','Satellite ground tracks'),showTracks,v=>showTracks=v],[tr('Lokale Messstationen','Local weather stations'),localEnabled,v=>{localEnabled=v;showList()}]]){
    const el=document.createElement('label')
    el.innerHTML='<input type="checkbox">'+title
@@ -1024,7 +1024,7 @@ body.wx #ticker b{min-width:45px}
     earthUpdate()
    }
    lastTurn=t;scheduleSpin()
-  },80)
+  },gpuEarth.active()?42:80)
  }
  function pauseSpin(){
   if(!spinning)return
@@ -1103,12 +1103,12 @@ body.wx #ticker b{min-width:45px}
   pending.add(k)
   try{
    const blob=await (await request(url)).blob()
-   if(blob.size>3000000)throw Error()
+   if(blob.size>(k==='marble'?7000000:3000000))throw Error()
    const im=await createImageBitmap(blob),c=document.createElement('canvas')
    c.width=im.width;c.height=im.height
    const g=c.getContext('2d');g.drawImage(im,0,0);im.close()
    texture.set(k,g.getImageData(0,0,c.width,c.height))
-   if(texture.size>88)texture.delete([...texture.keys()].find(a=>a!=='blue'))
+   if(texture.size>88)texture.delete([...texture.keys()].find(a=>a!=='blue'&&a!=='marble'))
   }catch{cooldown.set(k,now()+12)
    if(!retryTimer)retryTimer=setTimeout(()=>{retryTimer=0;textureVersion++;earthUpdate()},13000)}
   finally{
@@ -1116,16 +1116,141 @@ body.wx #ticker b{min-width:45px}
    if(!dragging&&!tileTimer)tileTimer=setTimeout(()=>{tileTimer=0;if(!dragging)earthUpdate()},65)
   }
  }
+ // A single full-screen triangle samples the globe. Longitude and lighting
+ // change through uniforms; textures and their mip levels stay on the GPU.
+ const gpuEarth=(()=>{
+  const surface=document.createElement('canvas')
+  surface.style.display='none';base.after(surface)
+  let gl,program,land,lamp,landSource,lightSource,failed=false,stamp='',uniform={}
+  function disable(){
+   failed=true;surface.style.display='none';base.style.display=''
+   backgroundKey=paintKey='';earthUpdate()
+  }
+  surface.addEventListener('webglcontextlost',e=>{e.preventDefault();disable()})
+  surface.addEventListener('webglcontextrestored',()=>{
+   failed=false;gl=program=landSource=lightSource=null;stamp='';earthUpdate()
+  })
+  function shader(kind,code){
+   const s=gl.createShader(kind)
+   gl.shaderSource(s,code);gl.compileShader(s)
+   if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s))
+   gl.attachShader(program,s);gl.deleteShader(s)
+  }
+  function init(){
+   gl=surface.getContext('webgl2',{alpha:true,antialias:false,depth:false,stencil:false,powerPreference:'low-power'})
+   if(!gl)return false
+   program=gl.createProgram()
+   shader(gl.VERTEX_SHADER,`#version 300 es
+   void main(){
+    vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));
+    gl_Position=vec4(p*2.-1.,0.,1.);
+   }`)
+   shader(gl.FRAGMENT_SHADER,`#version 300 es
+   precision highp float;
+   uniform sampler2D earth,lights;
+   uniform vec4 view;
+   uniform vec2 tilt;
+   uniform vec3 solar;
+   uniform float intensity,lamps;
+   out vec4 color;
+   void main(){
+    vec2 xy=(gl_FragCoord.xy-view.xy)/view.z;
+    float dist=length(xy),aa=0.8/view.z;
+    if(dist>1.+aa){color=vec4(0.);return;}
+    float z=sqrt(max(0.,1.-dot(xy,xy)));
+    float north=clamp(xy.y*tilt.y+z*tilt.x,-1.,1.);
+    float forward=z*tilt.y-xy.y*tilt.x;
+    float lon=atan(xy.x,forward)+view.w;
+    float lat=asin(north);
+    vec2 uv=vec2(.5+lon/6.28318530718,.5-lat/3.14159265359);
+    vec2 dx=dFdx(uv),dy=dFdy(uv);
+    dx.x-=round(dx.x);dy.x-=round(dy.x);
+    vec3 rgb=textureGrad(earth,uv,dx,dy).rgb;
+    if(intensity>0.){
+     float sun=north*solar.x+sqrt(max(0.,1.-north*north))*solar.y*cos(solar.z+lon);
+     float shade=.76*clamp((.03-sun)*5.,0.,1.);
+     float glow=0.;
+     if(lamps>0.&&sun<0.&&abs(north)<.996195){
+      float value=textureGrad(lights,uv,dx,dy).r;
+      glow=clamp((value*255.-18.)/145.,0.,1.)*clamp(-sun*7.,0.,1.);
+     }
+     vec3 tint=mix(vec3(8.,19.,47.),vec3(255.,202.,107.),glow)/255.;
+     rgb=mix(rgb,tint,intensity*mix(shade,1.,glow));
+    }
+    float alpha=1.-smoothstep(1.-aa,1.+aa,dist);
+    color=vec4(rgb*alpha,alpha);
+   }`)
+   gl.linkProgram(program)
+   if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
+   gl.useProgram(program)
+   for(const name of ['view','tilt','solar','intensity','lamps','earth','lights'])uniform[name]=gl.getUniformLocation(program,name)
+   gl.uniform1i(uniform.earth,0);gl.uniform1i(uniform.lights,1)
+   land=gl.createTexture();lamp=gl.createTexture()
+   return true
+  }
+  function upload(unit,tex,img){
+   gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,tex)
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT)
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR)
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
+   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,img.width,img.height,0,gl.RGBA,gl.UNSIGNED_BYTE,img.data)
+   gl.generateMipmap(gl.TEXTURE_2D)
+   if(gl.getError()!==gl.NO_ERROR)throw Error('Globe texture')
+  }
+  function draw(){
+   const img=texture.get('marble')||texture.get('blue')
+   if(failed||flat||!img||style.value!=='s2cloudless'||zoom>2.25){
+    if(surface.style.display!=='none'){surface.style.display='none';base.style.display='';backgroundKey=paintKey=stamp=''}
+    return false
+   }
+   try{
+    if(!gl&&!init()){disable();return false}
+    const night=layer==='night'&&loaded?.k==='sun'&&!clouds&&!flow
+    const t=night?loaded.t:0
+    const key=[W,H,cx,cy,zoom,devicePixelRatio,t,opacity,showLights,!!nightImage,img.width].join(',')
+    if(stamp===key)return true
+    if(landSource!==img){upload(0,land,img);landSource=img}
+    if(!lightSource||nightImage&&lightSource!==nightImage){
+     lightSource=nightImage||new ImageData(1,1);upload(1,lamp,lightSource)
+    }
+    const ratio=Math.min(devicePixelRatio||1,2,Math.sqrt(3000000/(W*H)),4096/W,4096/H)
+    const w=Math.round(W*ratio),h=Math.round(H*ratio)
+    if(surface.width!==w||surface.height!==h){surface.width=w;surface.height=h;gl.viewport(0,0,w,h)}
+    gl.uniform4f(uniform.view,w/2,h/2,R*ratio,cx*rad)
+    gl.uniform2f(uniform.tilt,S,C)
+    const d=t/86400,decl=.4091*Math.sin((d-Date.UTC(new Date(t*1000).getUTCFullYear(),0,1)/86400000-79.5)*2*Math.PI/365.2422)
+    gl.uniform3f(uniform.solar,Math.sin(decl),Math.cos(decl),(d%1-.5)*Math.PI*2)
+    gl.uniform1f(uniform.intensity,night?opacity:0)
+    gl.uniform1f(uniform.lamps,showLights&&nightImage?1:0)
+    gl.drawArrays(gl.TRIANGLES,0,3)
+    surface.style.display='block';base.style.display='none';stamp=key
+    return true
+   }catch(e){console.warn('Globe canvas fallback',e);disable();return false}
+  }
+  return {draw,active:()=>surface.style.display==='block',surface}
+ })()
+ // Linear interpolation for CPU-only displays and zoomed map tiles.
+ function filteredPixel(dst,q,src,x,y){
+  const w=src.width,h=src.height,p=src.data
+  const u=Math.max(0,Math.min(w-1.00001,x*w-.5)),v=Math.max(0,Math.min(h-1.00001,y*h-.5))
+  const i=u|0,j=v|0,a=(j*w+i)*4,b=a+4*w,fx=u-i,fy=v-j
+  for(let k=0;k<3;k++){
+   const top=p[a+k]+fx*(p[a+4+k]-p[a+k])
+   dst[q+k]=top+fy*(p[b+k]+fx*(p[b+4+k]-p[b+k])-top)
+  }
+ }
  function ground(limit=14){
+  if(limit===14&&gpuEarth.draw())return
   const view=[W,H,cx,cy,zoom,flat,style.value,textureVersion,dragging,spinning].join(',')
   if(limit===14&&view===backgroundKey)return
   backgroundKey=view
-  const scale=Math.min(1,Math.sqrt((dragging?36000:spinning?175000:490000)/(W*H)))
+  const scale=Math.min(1,Math.sqrt((dragging?105000:spinning?440000:1050000)/(W*H)))
   const w=Math.ceil(W*scale),h=Math.ceil(H*scale)
   if(base.width!==w||base.height!==h){base.width=w;base.height=h}
   const g=base.getContext('2d'),im=g.createImageData(w,h),pixels=im.data
   const z=Math.max(0,Math.min(limit,style.value==='s2cloudless'?13:14,Math.round(Math.log2(R*Math.PI/256))))
-  const m=2**z,keys=new Map(),blue=texture.get('blue')
+  const m=2**z,keys=new Map(),blue=texture.get('marble')||texture.get('blue')
   // During a turn only longitude changes. Reuse the inverse orthographic projection.
   const keyLon=spinning?0:cx
   const projKey=[w,h,keyLon,cy,zoom,flat,spinning].join(',')
@@ -1154,10 +1279,9 @@ body.wx #ticker b{min-width:45px}
    }
    const q=p*4
    if(src){
-    const a=4*((y*src.height|0)*src.width+(x*src.width|0))
-    pixels[q]=src.data[a];pixels[q+1]=src.data[a+1];pixels[q+2]=src.data[a+2]
+    filteredPixel(pixels,q,src,x,y)
    }else{pixels[q]=22;pixels[q+1]=74;pixels[q+2]=112}
-   pixels[q+3]=255
+   pixels[q+3]=flat?255:Math.max(0,Math.min(1,R*scale+.5-Math.hypot(p%w+.5-w/2,(p/w|0)+.5-h/2)))*255
   }
   if(keys.size>56&&z>0)return ground(z-1)
   g.putImageData(im,0,0)
@@ -1185,20 +1309,60 @@ body.wx #ticker b{min-width:45px}
    return hit
   })
  }
- function outline(v,bright){
-  brush.beginPath()
-  for(const r of v.g||[]){
-   const [a,b,c,d]=bounds(r),range=90*Math.min(1,H/2/R)
-   if(d<cy-range||b>cy+range||(c-a+d-b)*R*rad<1)continue
-   let last=null
-   for(let i=0;i<r.length;i+=2){
-    const p=screen(r[i],r[i+1])
-    if(p){if(!last||flat&&Math.abs(p[0]-last[0])>R*Math.PI)brush.moveTo(...p);else brush.lineTo(...p)}
-    last=p
+ // Cache unit vectors once. During a turn only the camera matrix changes.
+ const spherePoints=new WeakMap()
+ let zonePaths=null
+ function traceLines(paths){
+  const sin=Math.sin(cx*rad),cos=Math.cos(cx*rad)
+  const range=flat?H/(2*R*rad):Math.asin(Math.min(1,Math.hypot(W,H)/(2*R)))/rad
+  for(const r of paths){
+   const [a,b,c,d]=bounds(r)
+   if(d<cy-range||b>cy+range||(c-a+d-b)*R*rad<.85)continue
+   let points=spherePoints.get(r)
+   if(!flat&&!points){
+    points=new Float64Array(r.length/2*3)
+    for(let i=0,k=0;i<r.length;i+=2){
+     const x=r[i]*rad,y=r[i+1]*rad,h=Math.cos(y)
+     points[k++]=h*Math.cos(x);points[k++]=h*Math.sin(x);points[k++]=Math.sin(y)
+    }
+    spherePoints.set(r,points)
+   }
+   let px,py,pz
+   for(let i=0,k=0;i<r.length;i+=2,k+=3){
+    let x,y,z
+    if(flat){
+     x=W/2+R*wrap(r[i]-cx)*rad;y=H/2-R*(r[i+1]-cy)*rad;z=1
+    }else{
+     const u=points[k],v=points[k+1],n=points[k+2],f=u*cos+v*sin
+     x=W/2+R*(v*cos-u*sin);y=H/2-R*(C*n-S*f);z=C*f+S*n
+    }
+    if(!i||flat&&Math.abs(x-px)>Math.PI*R){
+     if(z>=0)brush.moveTo(x,y)
+    }else if(z>=0&&pz>=0)brush.lineTo(x,y)
+    else if(z>=0||pz>=0){
+     const f=pz/(pz-z),u=px+f*(x-px)-W/2,v=py+f*(y-py)-H/2
+     const scale=R/(Math.hypot(u,v)||1),ex=W/2+u*scale,ey=H/2+v*scale
+     if(z>=0){brush.moveTo(ex,ey);brush.lineTo(x,y)}
+     else brush.lineTo(ex,ey)
+    }
+    px=x;py=y;pz=z
    }
   }
-  brush.strokeStyle=bright?'#ffe9a7':style.value==='s2cloudless'||layer!=='base'?'#effbff99':'#214764aa'
-  brush.lineWidth=bright?1.7:.8;brush.stroke()
+ }
+ function boundaries(){
+  brush.save();brush.lineJoin='round';brush.lineCap='round'
+  if(!flat){brush.beginPath();brush.arc(W/2,H/2,R,0,Math.PI*2);brush.clip()}
+  const normal=style.value==='s2cloudless'||layer!=='base'?'#effbff9e':'#214764aa'
+  brush.beginPath()
+  for(const v of atlas)if(v!==selected)traceLines(v.g||[])
+  if(zoom>=1.8)for(const v of rows)traceLines(v.g||[])
+  brush.strokeStyle=normal;brush.lineWidth=.85;brush.stroke()
+  if(selected?.g){brush.beginPath();traceLines(selected.g);brush.strokeStyle='#ffe9a7';brush.lineWidth=1.6;brush.stroke()}
+  if(zonePaths&&showZones&&layer==='night'){
+   brush.beginPath();traceLines(zonePaths)
+   brush.strokeStyle='#8cdbffa6';brush.lineWidth=1.05;brush.stroke()
+  }
+  brush.restore()
  }
  function locationOf(v){
   if(v.seat)return v.seat.length===4?[v.seat[+en()],...v.seat.slice(2)]:v.seat
@@ -1767,15 +1931,14 @@ body.wx #ticker b{min-width:45px}
  }
  let controlRight=270,controlBottom=48
  function decorate(){
-  const ratio=Math.min(2,devicePixelRatio)
+  const ratio=Math.min(2,Math.max(1.35,devicePixelRatio),Math.sqrt(5200000/(W*H)))
   if(ink.width!==Math.floor(W*ratio)||ink.height!==Math.floor(H*ratio)){
    ink.width=W*ratio;ink.height=H*ratio;brush.setTransform(ratio,0,0,ratio,0,0)
   }else brush.clearRect(0,0,W,H)
   hits=[]
   controlRight=tools.offsetWidth+10;controlBottom=tools.offsetHeight+12
   extra.paint()
-  for(const v of atlas)outline(v,v===selected)
-  if(zoom>=1.8)for(const v of rows)outline(v,false)
+  boundaries()
   brush.textAlign='center';brush.font='600 12px system-ui'
   if(!dragging)localLegendText()
   if(visible&&!dragging&&!extra.active()){
@@ -2072,6 +2235,8 @@ body.wx #ticker b{min-width:45px}
  function initAtlas(){
   loadCities();loadNight()
   tile('blue',home+'globe/blue.jpg')
+  if(W>=640||innerWidth>=760||devicePixelRatio>1.5)tile('marble',home+'globe/marble.jpg')
+  if(!zonePaths)extra.binary('zone-lines').then(({meta})=>{zonePaths=meta;paintKey='';earthUpdate()}).catch(()=>{})
   json('globe/atlas.json').then(data=>{atlas=data;cityView='';atlasError=false;localize();earthUpdate()}).catch(()=>{atlasError=true;showList()})
   observations()
  }
@@ -2162,7 +2327,11 @@ body.wx #ticker b{min-width:45px}
  const count=721*361
  function render(resize=false){
   if(!loaded||time.hidden||document.hidden||!W||!H)return
-  const scale=Math.min(1,Math.sqrt((dragging?36000:spinning?175000:320000)/(W*H)))
+  if(gpuEarth.active()&&gpuEarth.draw()&&layer==='night'&&loaded.k==='sun'&&!clouds&&!flow){
+   if(foreign.style.visibility!=='hidden')clear()
+   return
+  }
+  const scale=Math.min(1,Math.sqrt((dragging?105000:spinning?440000:490000)/(W*H)))
   const w=Math.ceil(W*scale),h=Math.ceil(H*scale)
   const key=[w,h,cx,cy,zoom,flat].join(',')
   if(resize&&paintKey===key)return
@@ -2170,7 +2339,7 @@ body.wx #ticker b{min-width:45px}
   if(canvas.width!==w||canvas.height!==h){canvas.width=motion.width=w;canvas.height=motion.height=h}
   const cameraData=project(w,h,[w,h,spinning?0:cx,cy,zoom,flat,spinning].join(','))
   const {lon,lat,angle}=cameraData,shift=spinning?cx-cameraData.center:0
-  const zones=layer==='night'&&showZones&&zoneMap?new Uint8Array(w*h):null
+  const zones=!zonePaths&&layer==='night'&&showZones&&zoneMap?new Uint8Array(w*h):null
   const {data,model,t,k}=loaded,g=grids[k]
   const img=ctx.createImageData(w,h),pixels=img.data
   const [,,,low,high,,colors]=layers[layer],ramp=colors&&palette(colors)
