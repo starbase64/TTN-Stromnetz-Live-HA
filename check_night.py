@@ -7,15 +7,26 @@ html=Path('app/europa.html').read_text()
 if os.getenv('CHECK_DEPLOYED'):
     for _ in range(34):
         html=urllib.request.urlopen(root+'europa.html?ci='+str(int(time.time())),timeout=15).read().decode()
-        if 'const gpuEarth=' in html:break
+        if 'id="categoryMenu"' in html:break
         time.sleep(15)
 probe="""
- window.dayInfo=()=>[!!zoneMap,!!nightImage,layer,follow,loaded?.t]
+ window.dayInfo=()=>[!!zoneMap,!!nightImage,layer,follow,loaded?.t,!!zonePaths]
  window.clocks=()=>[[13.4,52.5],[77.2,28.6],[85.32,27.7],[-74,40.7],[139.7,35.6]].map(p=>clockAt(zoneAt(...p)))
  window.nightView=()=>{pauseSpin();cx=15;cy=38;zoom=.55;camera();earthUpdate()}
  window.sweep=()=>{
    const save=[cx,cy,zoom,flat]
    const counts=[]
+   const size=[W,H,R,S,C]
+   W=1900;H=1300;R=598;flat=false;cy=33;S=Math.sin(cy*rad);C=Math.cos(cy*rad)
+   for(const [center,offsets] of [[26,['UTC+1','UTC+2','UTC+3','UTC+4']],[-59,['UTC-2','UTC-3','UTC-4','UTC-5']]]){
+    cx=center
+    const fields=equatorFields()
+    for(const offset of offsets){
+     const f=fields.find(a=>a.clock.offset===offset)
+     if(!f||f.fade<.9||!crossings.some(x=>Math.abs(x-f.lon)<.001))throw Error('missing or misplaced '+offset+' '+JSON.stringify(fields))
+    }
+   }
+   ;[W,H,R,S,C]=size
    for(const mode of [false,true]){
     flat=mode;cy=mode?0:39;zoom=0
     const longitude=new Map()
@@ -29,7 +40,7 @@ probe="""
       if(!p||Math.hypot(p[0]-a.x,p[1]-a.y)>.01)throw Error('off equator')
       if(longitude.has(offset)&&longitude.get(offset)!==a.lon)throw Error('anchor changed')
       longitude.set(offset,a.lon);next.set(offset,a.fade)
-      if(fields.some(b=>a!==b&&Math.abs(a.x-b.x)<2*a.hw&&Math.abs(a.y-b.y)<2*a.hh))throw Error('overlap')
+      if(fields.some(b=>a!==b&&Math.abs(a.x-b.x)<a.hw+b.hw&&Math.abs(a.y-b.y)<2*a.hh))throw Error('overlap')
      }
      for(const k of new Set([...last.keys(),...next.keys()]))if(i)maxChange=Math.max(maxChange,Math.abs((last.get(k)||0)-(next.get(k)||0)))
      last=next
@@ -62,7 +73,7 @@ with sync_playwright() as pw:
         assert p.input_value('#layerMenu')=='night'
         assert 'UTC' in p.inner_text('#utcNow')
         p.evaluate('nightView()')
-        p.wait_for_function('dayInfo()[0]&&dayInfo()[1]')
+        p.wait_for_function('dayInfo()[0]&&dayInfo()[1]&&dayInfo()[5]')
         print('Equator',p.evaluate('sweep()'))
         clocks=p.evaluate('clocks()')
         print('Clocks',clocks)
@@ -87,9 +98,21 @@ with sync_playwright() as pw:
             print('Playback',rate,v,p.input_value('#mapScrub'))
             assert p.input_value('#mapScrub')!=v
         p.click('#nowFrame')
+        assert p.is_hidden('#subMenu')
+        for category,row,child in [('precip','snowfall','height'),('water','sea','wave_height'),('air','pm','pm10'),('airflow','winds','gust')]:
+            p.select_option('#categoryMenu',category)
+            p.select_option('#layerMenu',row)
+            p.select_option('#subMenu',child)
+            assert p.input_value('#subMenu')==child
+            assert p.evaluate("['categoryMenu','layerMenu','subMenu'].every(x=>document.getElementById(x).offsetTop===document.getElementById('layerMenu').offsetTop)")
+        p.select_option('#layerMenu','storm')
+        assert p.is_hidden('#subMenu')
+        p.select_option('#categoryMenu','space')
         for k in ('stations','starlink','weather','gnss','science'):
             p.evaluate('window.__dashCount=0')
-            p.select_option('#envTools select',k)
+            if k=='starlink':p.select_option('#layerMenu','satellites')
+            elif k!='stations':p.select_option('#subMenu',k)
+            assert p.input_value('#mapOptions select')==k
             p.wait_for_function("document.querySelector('#envTools span').textContent.includes('SGP4')")
             p.wait_for_timeout(950)
             print('Tracks',k,p.evaluate('window.__dashCount'))

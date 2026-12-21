@@ -6,7 +6,7 @@ html=Path('app/europa.html').read_text()
 if os.getenv('CHECK_DEPLOYED'):
  for _ in range(40):
   html=urllib.request.urlopen('https://starbase64.github.io/TTN-Stromnetz-Live-HA/europa.html?test='+str(int(time.time())),timeout=15).read().decode()
-  if 'const gpuEarth=' in html:break
+  if 'id="categoryMenu"' in html:break
   time.sleep(15)
 probe="""
  window.inspectQuality=()=>({cx,zoom,gl:gpuEarth.active(),img:texture.get('marble')?.width,lines:zonePaths?.length,

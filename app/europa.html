@@ -150,7 +150,7 @@ body.wx #wdetail #forecast{flex:1 0 auto}
 }
 </style>
 <!-- theme:end -->
-<main><header><h1><span style="color:var(--c)">∿</span> Stromnetz <small style="font-size:.53em">4.18.0</small></h1><nav><button onclick="goDE()">DE</button><button class="on">Europa</button><button id="newsbtn" onclick="location.replace('nachrichten.html')">Nachrichten</button><button id="weatherButton" onclick="location.replace('europa.html?view=wetter#wetter')">Wetter</button></nav><span id="ticker"></span><small id="stamp"></small><time id="clock"></time><div class="webActions"><button type="button" id="themeSwitch" aria-label="Design wechseln"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><g class="dayIcon"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><path class="nightIcon" d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z"/></svg><span></span></button><button type="button" id="refreshData" title="Daten aktualisieren" aria-label="Daten aktualisieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8.3 8.3 0 1 0-.8 6M20 4v6h-6"/></svg></button></div><button id="saverOpen">Bildschirmschoner</button><button id="releaseState" style="font-size:.77em" title="Update-Status und Quellen">GitHub</button></header>
+<main><header><h1><span style="color:var(--c)">∿</span> Stromnetz <small style="font-size:.53em">4.19.0</small></h1><nav><button onclick="goDE()">DE</button><button class="on">Europa</button><button id="newsbtn" onclick="location.replace('nachrichten.html')">Nachrichten</button><button id="weatherButton" onclick="location.replace('europa.html?view=wetter#wetter')">Wetter</button></nav><span id="ticker"></span><small id="stamp"></small><time id="clock"></time><div class="webActions"><button type="button" id="themeSwitch" aria-label="Design wechseln"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><g class="dayIcon"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><path class="nightIcon" d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z"/></svg><span></span></button><button type="button" id="refreshData" title="Daten aktualisieren" aria-label="Daten aktualisieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8.3 8.3 0 1 0-.8 6M20 4v6h-6"/></svg></button></div><button id="saverOpen">Bildschirmschoner</button><button id="releaseState" style="font-size:.77em" title="Update-Status und Quellen">GitHub</button></header>
 <section id="map"><nav id="tabs"></nav><div class="row"><small id="unit"></small><small id="low"></small><div id="scale"></div><small id="high"></small></div><div id="geo"></div><small id="status">Erste Meldungen werden geladen …</small><h2>Stromflüsse <small>Stärkste gemeldete Verbindungen</small></h2><div id="flows">—</div></section>
 <div id="k"></div><section id="mix"><h2>Strommix Europa <small id="coverage"></small></h2><div id="all" class="bar"></div><div id="legend"></div></section>
 <section id="rank"><h2>Strommix je Land <span><button id="prev">‹</button> <small id="pg"></small> <button id="next">›</button></span></h2><div id="rows"></div><small>Nach Erzeugung sortiert · Land für Details wählen</small></section>
@@ -675,7 +675,11 @@ body.wx #wmodes,body.wx #rChoice,body.wx #rMap .rLegend,body.wx #wlegend{display
 #mapBar{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:3px 0}
 body.wx :is(#mapBar,#mapTime) :is(button,select){background:var(--panel);color:var(--ink);border:1px solid var(--edge);border-radius:8px;cursor:pointer;font:600 13px Arial;padding:6px 9px;min-height:33px;min-width:32px}
 body.wx :is(#mapBar,#mapTime) button:is(:hover,[aria-pressed=true]){background:var(--tint);border-color:var(--accent);color:var(--accent)}
-body.wx #mapBar select{max-width:calc(100% - 85px);color:var(--accent)}
+body.wx #mapBar select{max-width:100%;color:var(--accent);box-sizing:border-box}
+#mapChoices{display:flex;gap:5px;max-width:100%;min-width:0}
+body.wx #mapChoices select{min-width:0;flex:1 1 auto;padding-inline:5px}
+body.wx #mapBar select[hidden],#envTools:has(button[hidden]):has(span:empty):has(output:empty){display:none}
+@media(max-width:540px){body.wx #mapChoices select{font-size:12px;padding-inline:2px}}
 #mapBar #mapOptions{position:absolute;z-index:10;left:0;top:100%;margin-top:4px;padding:12px;width:min(290px,100%);max-height:55dvh;overflow:auto;box-sizing:border-box;background:var(--panel);border:1px solid var(--edge);border-radius:10px;box-shadow:0 6px 22px var(--shadow)}
 #mapOptions label{display:flex;align-items:center;gap:8px;padding:6px 0;cursor:pointer}
 body.wx #mapOptions input{accent-color:var(--accent);min-height:18px;margin:0;width:18px;height:18px;padding:0}
@@ -754,7 +758,7 @@ body.wx #ticker b{min-width:45px}
  const ui=(tag,html)=>{
   const div=document.createElement('div');div.id=tag;div.dataset.original='';div.innerHTML=html;return div
  }
- const bar=ui('mapBar','<select id="layerMenu"></select><button id="optionsToggle" aria-expanded="false" aria-controls="mapOptions">☷</button><button id="townToggle">Aa</button><div id="mapScale"></div><div id="mapOptions" hidden></div>')
+ const bar=ui('mapBar','<div id="mapChoices"><select id="categoryMenu"></select><select id="layerMenu"></select><select id="subMenu" hidden></select></div><button id="optionsToggle" aria-expanded="false" aria-controls="mapOptions">☷</button><button id="townToggle">Aa</button><div id="mapScale"></div><div id="mapOptions" hidden></div>')
  const time=ui('mapTime','<div class="readout"><output></output><span id="mapStatus"></span></div><input id="mapScrub" type="range" min="0" value="0" step="1"><div class="transport"><button id="prevFrame">◀</button><button id="playFrames">▶</button><button id="nextFrame">▶</button><button id="nowFrame"></button><select id="rate"><option>1×</option><option>2×</option><option>4×</option><option>8×</option><option>12×</option><option>16×</option><option>20×</option></select><span></span></div>')
  eu.before(bar);id('eTime').append(time)
  const menu=id('layerMenu'),opts=id('mapOptions'),scrub=id('mapScrub'),play=id('playFrames'),status=id('mapStatus'),stamp=time.querySelector('output'),source=time.querySelector('.transport span')
@@ -795,9 +799,7 @@ body.wx #ticker b{min-width:45px}
  const hourly=()=>Array.from({length:37},(_,i)=>[Math.floor(now()/3600)*3600+(i-12)*3600])
  function label(btn,de,eng){btn.title=btn.ariaLabel=tr(de,eng)}
  function options(){
-  menu.replaceChildren()
-  for(const [k,v] of Object.entries(layers))menu.add(new Option(v[+en()],k))
-  menu.value=layer
+  fillMenus()
   label(menu,'Wetterebene','Weather layer');label(id('optionsToggle'),'Ebenen kombinieren','Combine layers')
   label(id('townToggle'),'Ortsnamen und Werte','Place names and values')
   label(scrub,'Zeitpunkt · Berlin','Time · Berlin');label(id('rate'),'Geschwindigkeit','Speed')
@@ -813,6 +815,7 @@ body.wx #ticker b{min-width:45px}
    el.firstChild.onchange=e=>{change(e.target.checked);select(false)}
    opts.append(el)
   }
+  opts.append(extra.picker)
   legend();controls()
  }
  function legend(){
@@ -846,9 +849,52 @@ body.wx #ticker b{min-width:45px}
  document.addEventListener('pointerdown',e=>{if(!bar.contains(e.target))toggle(false)})
  bar.addEventListener('keydown',e=>{if(e.key==='Escape'&&!opts.hidden){e.preventDefault();toggle(false);id('optionsToggle').focus()}})
  id('townToggle').onclick=()=>{labelsChosen=true;visible=!visible;id('townToggle').setAttribute('aria-pressed',String(visible));styleMap()}
- menu.onchange=()=>{pause();layer=menu.value
+ const category=id('categoryMenu'),sub=id('subMenu')
+ // Leaves reference the existing weather and overlay datasets by stable ID.
+ const categories=[
+  ['earth','Erde','Earth',['night','base','sat']],
+  ['weather','Wetter','Weather',['temp','cloud','humidity','pressure','fog','solar']],
+  ['precip','Niederschlag','Precipitation',[
+   ['radars','Regenradar','Rain radar',['radar','de']],'rain',
+   ['snowfall','Schnee','Snow',['snow','height','depth']]]],
+  ['airflow','Wind & Gewitter','Wind & storms',[
+   ['winds','Wind','Wind',['wind','hub','gust']],'flash','storm']],
+  ['air','Licht & Luft','Light & air',['lights','dust',['pm','Feinstaub','Particles',['pm2_5','pm10']]],true],
+  ['water','Wasser & Boden','Water & soil',[
+   ['river','Flüsse · DE','Rivers · DE',['W','Q','WT']],
+   ['sea','Meer','Sea',['sea_surface_temperature','ocean_current_velocity','wave_height']],
+   'gws',['soil','Bodenfeuchte','Soil moisture',['rtzsm','soil_moisture_0_to_1cm']]],true],
+  ['space','Weltraum','Space',['stations',['satellites','Satelliten','Satellites',['starlink','weather','gnss','science']]],true]
+ ]
+ const itemId=item=>typeof item==='string'?item:item[0]
+ function fillMenus(reset=''){
+  const group=categories.find(c=>c[0]===category.value)||categories[0]
+  const row=group[3].find(v=>itemId(v)===menu.value&&reset!=='category')||group[3][0]
+  const children=Array.isArray(row)?row[3]:[]
+  const leaf=(!reset&&children.includes(sub.value)?sub.value:children[0])||itemId(row)
+  const name=v=>Array.isArray(v)?tr(v[1],v[2]):layers[v]?.[+en()]||extra.names.get(v)[+en()]
+  for(const [el,items,value] of [[category,categories,group[0]],[menu,group[3],itemId(row)],[sub,children,leaf]]){
+   if(el!==document.activeElement||el.value!==value||!reset){
+    el.replaceChildren(...items.map(v=>new Option(name(v),itemId(v))))
+    el.value=value
+   }
+   el.hidden=!items.length
+  }
+  label(category,'Kategorie','Category');label(sub,'Unterebene','Sublayer')
+  extra.picker.hidden=!!group[4]
+  return {leaf,overlay:!!group[4]}
+ }
+ function changeMap(reset){
+  pauseSpin();pause()
+  const {leaf,overlay}=fillMenus(reset)
+  layer=overlay?'night':leaf
+  extra.choose(overlay?leaf:'')
   if(!labelsChosen){visible=layer==='base';id('townToggle').setAttribute('aria-pressed',String(visible))}
-  toggle(false);legend();select(true)}
+  toggle(false);legend();select(true)
+ }
+ category.onchange=()=>changeMap('category')
+ menu.onchange=()=>changeMap('layer')
+ sub.onchange=()=>changeMap('')
  function styleMap(){earthUpdate()}
  function select(reset){
   const k=dataSet(),old=seq[pos]?.[0]
@@ -1044,7 +1090,7 @@ body.wx #ticker b{min-width:45px}
  document.addEventListener('visibilitychange',scheduleSpin)
  new MutationObserver(scheduleSpin).observe(document.body,{attributes:true,subtree:true,attributeFilter:['open']})
  new MutationObserver(scheduleSpin).observe(document.body,{attributes:true,attributeFilter:['class']})
- menu.addEventListener('change',pauseSpin)
+
  query.addEventListener('focus',pauseSpin)
  function localize(){
   spinUI()
@@ -1700,14 +1746,16 @@ body.wx #ticker b{min-width:45px}
    else {detail.textContent=b.desc;if(orbit()){focused=focused===b.index?-1:b.index;earthUpdate()}}
    return true
   }
-  picker.onchange=()=>{pauseSpin();key=picker.value;last='';load()}
+  function choose(value){picker.value=key=value;last='';load()}
+  picker.onchange=()=>{pauseSpin();choose(picker.value)}
   sample.onclick=()=>{if(now()-sampleAt>=5){load(true);sample.disabled=true;setTimeout(()=>sample.disabled=false,5000)}}
   id('refreshData').addEventListener('click',()=>{last='';load()})
   window.addEventListener('ttnlanguage',()=>{language();load()})
   setInterval(()=>{if(!document.hidden&&orbit()&&!dragging)earthUpdate()},5000)
   setInterval(()=>{if(!document.hidden&&(orbit()||gauge()))load(true)},900000)
   language()
-  return {binary,draw,paint,tap,active:()=>!!data}
+  return {binary,draw,paint,tap,active:()=>!!data,picker,choose,
+   names:new Map(groups.flatMap(g=>g[2].map(([k,...names])=>[k,names])))}
  })()
  // Live clocks remain independent of the forecast scrubber.
  let zoneMap,nightImage,nightPromise,zonesBusy=false
@@ -1764,7 +1812,21 @@ body.wx #ticker b{min-width:45px}
  }
  // The meridian of each badge is fixed even when the camera moves. At a
  // boundary use the clock of the zone immediately to its east.
- let equatorList=[],equatorMinute=-1
+ let equatorList=[],equatorMinute=-1,crossings
+ function snapEquator(lon){
+  if(!zonePaths)return lon
+  if(!crossings){
+   crossings=[]
+   for(const path of zonePaths)for(let i=2;i<path.length;i+=2){
+    const a=path[i-1],b=path[i+1]
+    if((a>0)===(b>0)||Math.abs(path[i]-path[i-2])>180)continue
+    crossings.push(path[i-2]+a/(a-b)*(path[i]-path[i-2]))
+   }
+  }
+  let best=lon,gap=.35
+  for(const x of crossings)if(Math.abs(x-lon)<gap){best=x;gap=Math.abs(x-lon)}
+  return best
+ }
  function equatorAnchors(){
   if(!zoneMap)return []
   if(equatorMinute===clockMinute)return equatorList
@@ -1782,18 +1844,22 @@ body.wx #ticker b{min-width:45px}
   const seen=new Set()
   equatorList=bands.sort((a,b)=>b.span-a.span).filter(b=>{
    if(seen.has(b.clock.offset))return false
-   seen.add(b.clock.offset);return true
+   seen.add(b.clock.offset);b.lon=snapEquator(b.lon);return true
   })
   return equatorList
  }
  function equatorFields(){
-  const compact=W<520,hw=compact?26:32,hh=compact?15:17
+  const compact=W<520,hh=compact?15:17
   const anchors=[],fields=[]
   const smooth=t=>{t=Math.min(1,Math.max(0,t));return t*t*(3-2*t)}
-  for(const band of equatorAnchors()){
+  const bands=equatorAnchors()
+  for(const band of bands){
    const {lon,clock}=band
    // Resolve density by map scale, never by distance to the viewport centre.
-   if(anchors.some(a=>2*R*Math.sin(Math.abs(wrap(lon-a.lon))*rad/2)<2*hw+8))continue
+   const gap=a=>2*R*Math.sin(Math.abs(wrap(lon-a.lon))*rad/2)
+   let hw=compact?26:32
+   for(const a of bands)if(a!==band)hw=Math.min(hw,Math.max(19,(gap(a)-14)/2))
+   if(anchors.some(a=>gap(a)<hw+a.hw+3))continue
    const d=wrap(lon-cx)*rad
    const x=W/2+R*(flat?d:Math.sin(d)),y=H/2+R*(flat?cy*rad:S*Math.cos(d))
    let fade=flat?1:smooth((Math.PI/2-Math.abs(d))/.32)
@@ -1804,9 +1870,9 @@ body.wx #ticker b{min-width:45px}
    // in spacing as a higher-priority line crosses the horizon.
    for(const a of anchors){
     if(Math.abs(wrap(lon-a.lon))>90)continue
-    fade*=smooth(Math.max(Math.abs(x-a.x)-2*hw-3,Math.abs(y-a.y)-2*hh-3)/12)
+    fade*=smooth(Math.max(Math.abs(x-a.x)-hw-a.hw-2,Math.abs(y-a.y)-2*hh-2)/10)
    }
-   anchors.push({lon,x,y})
+   anchors.push({lon,x,y,hw})
    if(fade>0)fields.push({lon,x,y,clock,hw,hh,fade})
   }
   return fields
@@ -2236,7 +2302,7 @@ body.wx #ticker b{min-width:45px}
   loadCities();loadNight()
   tile('blue',home+'globe/blue.jpg')
   if(W>=640||innerWidth>=760||devicePixelRatio>1.5)tile('marble',home+'globe/marble.jpg')
-  if(!zonePaths)extra.binary('zone-lines').then(({meta})=>{zonePaths=meta;paintKey='';earthUpdate()}).catch(()=>{})
+  if(!zonePaths)extra.binary('zone-lines').then(({meta})=>{zonePaths=meta;equatorMinute=-1;paintKey='';earthUpdate()}).catch(()=>{})
   json('globe/atlas.json').then(data=>{atlas=data;cityView='';atlasError=false;localize();earthUpdate()}).catch(()=>{atlasError=true;showList()})
   observations()
  }
