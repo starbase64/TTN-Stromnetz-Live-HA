@@ -1,0 +1,27 @@
+name: Publish Stromnetz HA v4.26.0
+on:
+  push:
+    branches: [publish-weather-v4.26.0]
+    paths: ['.github/workflows/publish-weather-v4.26.0.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m unittest test_update test_manual_update test_grid_reports
+          python3 prepare.py v4.26.0
+          git diff --exit-code --stat -- app
+          echo '810d2ab31db24f85806a14a5fa5727c32f3fbfe705e63085acfbf7d107e6c97e  app/manifest.json' | sha256sum -c
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo 'Quellenstatus im Infobereich, lokaler Cache, direkte Ausweichabfragen, Kaukasus und optionale EIA-API. Fehlende Messwerte erzeugen keine Pfeile.' > /tmp/notes
+          echo >> /tmp/notes
+          echo "Manifest-SHA256: $(sha256sum app/manifest.json | cut -d' ' -f1)" >> /tmp/notes
+          gh release create v4.26.0 --title 'TTN Stromnetz Live HA 4.26.0' --target db14bc7c816148b6410243092171c901e3c94788 --latest -F /tmp/notes
+
