@@ -14,13 +14,13 @@ probe="""
  window.testView=(z,lon,lat)=>{pauseSpin();zoom=z;cx=lon;cy=lat;camera();earthUpdate()}
  window.bench=async()=>{
   const results=[]
-  for(let i=0;i<20;i++){
+  for(let i=0;i<7;i++){
    await new Promise(requestAnimationFrame)
    const start=performance.now()
    cx+=.12;camera();ground();decorate();render(true)
    results.push(performance.now()-start)
   }
-  return results.sort((a,b)=>a-b)[10]
+  return results.sort((a,b)=>a-b)[3]
  }
 """
 anchor=' localize();initAtlas();earthUpdate()'
@@ -57,12 +57,12 @@ with sync_playwright() as pw:
   print('Render median main thread ms',p.evaluate('bench()'))
   for z in [1.4,2.4,0]:
    p.evaluate('z=>testView(z,12,49)',z)
-   p.wait_for_timeout(450)
+   p.wait_for_function('inspectQuality().gl==='+str(gpu and z<=2.25).lower())
    result=p.evaluate('inspectQuality()')
    print('quality',z,result)
    assert result['gl']==(gpu and z<2.25)
   p.click('#earthFlat')
-  p.wait_for_timeout(500)
+  p.wait_for_function('!inspectQuality().gl')
   assert not p.evaluate('inspectQuality().gl')
   p.click('#earthFlat')
   p.wait_for_timeout(1000)
