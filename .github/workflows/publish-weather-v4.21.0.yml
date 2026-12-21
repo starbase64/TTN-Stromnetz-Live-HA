@@ -1,0 +1,27 @@
+name: Publish Stromnetz HA v4.21.0
+on:
+  push:
+    branches: [publish-weather-v4.21.0]
+    paths: ['.github/workflows/publish-weather-v4.21.0.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m unittest test_update
+          python3 prepare.py v4.21.0
+          git diff --exit-code --stat -- app
+          echo 'b96ae375e93b595aa7719f866f4a1743937cc9d715bf9f6cdc27d0d5a689b3f5  app/manifest.json' | sha256sum -c
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo 'Die Ortszeitfelder sind am Äquator innerhalb der jeweiligen Zeitzone zentriert. Die Anzeige am Horizont blendet früher aus, damit der Rand keine inneren Felder verdeckt.' > /tmp/notes
+          echo >> /tmp/notes
+          echo "Manifest-SHA256: $(sha256sum app/manifest.json | cut -d' ' -f1)" >> /tmp/notes
+          gh release create v4.21.0 --title 'TTN Stromnetz Live HA 4.21.0' --target 5f9e3518e3b50e1a7c4d4d8639f7dd5e776661d6 --latest -F /tmp/notes
+
