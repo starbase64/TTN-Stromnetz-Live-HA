@@ -30,6 +30,47 @@ def cached(name,ttl,build,maxage):
         shutil.copyfile(f,out/name)
         print(name,f.stat().st_size,flush=True)
 
+def timezone_grid():
+    """Derived from timezone-boundary-builder and OpenStreetMap, ODbL 1.0.
+    Keep zone IDs, not time offsets, so clients can apply current DST rules.
+    """
+    from PIL import ImageDraw
+    import zipfile
+    import shapefile
+    url='https://github.com/evansiroky/timezone-boundary-builder/releases/latest/download/timezones-with-oceans-now.shapefile.zip'
+    with urllib.request.urlopen(url,timeout=75) as response:
+        source=response.geturl().split('?')[0]
+        archive=zipfile.ZipFile(io.BytesIO(response.read()))
+    def part(ext):
+        return io.BytesIO(archive.read(next(n for n in archive.namelist() if n.lower().endswith(ext))))
+    reader=shapefile.Reader(shp=part('.shp'),dbf=part('.dbf'),shx=part('.shx'))
+    w,h=3600,1800
+    grid=Image.new('L',(w,h))
+    names=['']
+    for feature in reader.iterShapeRecords():
+        tz=feature.record.as_dict()['tzid']
+        if tz not in names:names.append(tz)
+        if len(names)>256:raise ValueError('too many zones')
+        geo=feature.shape.__geo_interface__
+        polys=geo['coordinates'] if geo['type']=='MultiPolygon' else [geo['coordinates']]
+        for poly in polys:
+            if not poly:continue
+            def coords(ring):
+                return [(round((x+180)*10),round((90-y)*10)) for x,y in ring]
+            ring=coords(poly[0])
+            xs,ys=zip(*ring)
+            l,t,r,b=min(xs),min(ys),max(xs),max(ys)
+            if r<=l or b<=t:continue
+            mask=Image.new('1',(r-l+1,b-t+1))
+            draw=ImageDraw.Draw(mask)
+            for i,line in enumerate(poly):
+                draw.polygon([(x-l,y-t) for x,y in (coords(line) if i else ring)],fill=int(i==0))
+            grid.paste(names.index(tz),(l,t,r+1,b+1),mask)
+    a=np.asarray(grid)
+    if len(names)<30 or np.mean(a==0)>.03:raise ValueError('timezone map incomplete')
+    print('Time zones',len(names)-1,'coverage',round(np.mean(a>0),5))
+    return gzip.compress(encode([names,w,h,'Timezone Boundary Builder / OpenStreetMap contributors · ODbL 1.0'])+b'\n'+grid.tobytes())
+
 def gauges():
     rows=[]
     for s in json.loads(get('https://www.pegelonline.wsv.de/webservices/rest-api/v2/stations.json?includeTimeseries=true&includeCurrentMeasurement=true')):
@@ -120,6 +161,7 @@ def orbit(group):
 
 if __name__=='__main__':
     with concurrent.futures.ThreadPoolExecutor(5) as pool:
+        pool.submit(cached,'zones.gz',604800,timezone_grid,math.inf)
         pool.submit(cached,'gauges.json',600,gauges,86400)
         pool.submit(cached,'lights.jpg',31536000,lights,math.inf)
         for p in ['gws','rtzsm']: pool.submit(cached,p+'.gz',43200,lambda p=p:grace(p),1209600)
