@@ -218,18 +218,65 @@
   if(!p||p[0]<0||p[0]>W||p[1]<0||p[1]>H)return
   const s=v.obs
   const text=(name||'').slice(0,26)+(s?(s[5]!=null?' '+s[5]+'°':''):tempAt(x,y))
-  const extra=s?s[7]!=null?(s[6]?s[6]+(s[6]==='VRB'?'':'°')+' ':'')+s[7]+' km/h':'METAR':format(v.p).slice(3)
+  const extra=s?.[15]==='Sensor.Community'?(s[14]!=null?s[14]+' %':''):s?.[15]==='DWD'?'DWD'+(s[7]!=null?' · '+s[7]+' km/h':''):s?s[7]!=null?(s[6]?s[6]+(s[6]==='VRB'?'':'°')+' ':'')+s[7]+' km/h':'METAR':format(v.p).slice(3)
   const w=brush.measureText(text).width+14,h=extra?35:21
-  const a=Math.max(0,Math.min(W-w,p[0]-w/2)),b=p[1]<h+5?p[1]+4:p[1]-h-4
-  if(hits.some(r=>a<r.a+r.w+3&&a+w+3>r.a&&b<r.b+r.h+3&&b+h+3>r.b))return
+  const a=Math.max(0,Math.min(W-w,p[0]-w/2))
+  const positions=[p[1]-h-4,p[1]+4]
+  const b=positions.find(y=>y>=0&&y+h<=H&&!(a<181&&y<48)&&!(a+w>W-50&&y+h>H-90)&&!hits.some(r=>a<r.a+r.w+3&&a+w+3>r.a&&y<r.b+r.h+3&&y+h+3>r.b))
+  if(b===undefined)return
   hits.push({a,b,w,h,v,kind})
-  brush.fillStyle=s?'#ffcd70':'#71e6ff';brush.beginPath();brush.arc(...p,3,0,Math.PI*2);brush.fill()
-  brush.fillStyle=s?'#392c13ed':'#091a2bde';brush.beginPath();brush.roundRect(a,b,w,h,6);brush.fill()
-  brush.fillStyle=s?'#ffe197':'#fff';brush.fillText(text,a+w/2,b+14)
+  const community=s?.[15]==='Sensor.Community'
+  brush.fillStyle=community?'#62f2b6':s?'#ffcd70':'#71e6ff';brush.beginPath();brush.arc(...p,3,0,Math.PI*2);brush.fill()
+  brush.fillStyle=community?'#063e32ee':s?'#392c13ed':'#091a2bde';brush.beginPath();brush.roundRect(a,b,w,h,6);brush.fill()
+  brush.fillStyle=community?'#9fffd4':s?'#ffe197':'#fff';brush.fillText(text,a+w/2,b+14)
   if(extra){brush.fillStyle='#cee8fa';brush.fillText(extra,a+w/2,b+28,w-6)}
  }
+ // Smaller stations are fetched only at town scale. Keep them out of METAR extremes.
+ const localFeeds={dwd:[],community:[]}
+ let localCheck=0,localBusy=false,localEnabled=true
+ const localScale=()=>localEnabled&&zoom>=6.7
+ const legendLocal=ui('localLegend','')
+ legendLocal.hidden=true
+ id('credit').before(legendLocal)
+ function fresh(s,t=now()){
+  return t>=s[4]-180&&t-s[4]<(s[15]==='DWD'?5400:s[15]?3600:10800)
+ }
+ function updateStation(){
+  if(!station)return
+  const pool=station[15]?(station[15]==='DWD'?localFeeds.dwd:localFeeds.community):obs
+  station=pool.find(s=>s[3]===station[3]&&fresh(s))
+  showReport()
+ }
+ async function loadLocal(force=false){
+  if(localBusy||document.hidden||!localScale()&&!station?.[15]||!force&&now()-localCheck<600)return
+  localBusy=true;localCheck=now()
+  await Promise.all(Object.keys(localFeeds).map(async key=>{
+   try{
+    const rows=await (await request(home+'globe/'+key+'.json')).json()
+    localFeeds[key]=rows.filter(s=>Array.isArray(s)&&s.length===16&&Number.isFinite(s[5])&&fresh(s))
+   }catch{localCheck=Math.min(localCheck,now()-510)}
+  }))
+  localBusy=false;updateStation()
+  if(!dragging){showList();earthUpdate()}
+ }
  function nearby(){
-  return obs.filter(s=>now()-s[4]<10800&&now()>=s[4]-300).map(s=>({n:s[0],x:s[1],y:s[2],obs:s,d:Math.hypot(wrap(s[1]-cx)*C,s[2]-cy)})).sort((a,b)=>a.d-b.d)
+  const t=now(),result=[]
+  const reach=2*Math.hypot(W,H)/R/rad
+  for(const feed of localScale()?[obs,localFeeds.dwd,localFeeds.community]:[obs]){
+   for(const s of feed){
+    if(Math.abs(s[2]-cy)>reach||!fresh(s,t))continue
+    const d=Math.hypot(wrap(s[1]-cx)*C,s[2]-cy)
+    if(d<=reach)result.push({n:s[0],x:s[1],y:s[2],obs:s,d})
+   }
+  }
+  return result.sort((a,b)=>a.d-b.d)
+ }
+ function localLegendText(){
+  const show=visible&&localScale()
+  legendLocal.hidden=!show
+  if(!show)return
+  const label=tr('Gold · DWD / METAR   |   Grün · private Außensensoren (SC), Standort gerundet','Gold · DWD / METAR   |   Green · community sensors (SC), approximate location')
+  if(legendLocal.textContent!==label)legendLocal.textContent=label
  }
  function decorate(){
   const ratio=Math.min(2,devicePixelRatio)
@@ -240,8 +287,14 @@
   for(const v of atlas)outline(v,v===selected)
   if(zoom>=1.8)for(const v of rows)outline(v,false)
   brush.textAlign='center';brush.font='600 12px system-ui'
+  if(!dragging)localLegendText()
   if(visible&&!dragging){
-   if(zoom>=5)for(const v of nearby().slice(0,160))drawPlace(v,'station')
+   if(localScale())loadLocal()
+   if(zoom>=5){
+    const stations=nearby().slice(0,220)
+    for(const v of stations)if(v.obs[15]!=='Sensor.Community')drawPlace(v,'station')
+    for(const v of stations)if(v.obs[15]==='Sensor.Community')drawPlace(v,'station')
+   }
    if(zoom>=1.8)for(const v of rows)drawPlace(v,'area')
    if(zoom>=4)for(const v of townsHere())drawPlace(v,'town')
    if(zoom<5)for(const v of atlas)if(v.seat)drawPlace(v,'country')
@@ -297,7 +350,7 @@
    const b=document.createElement('button');b.textContent=text;b.onclick=fn;list.append(b)
   }
   if(v)add('↖ '+labels(v),()=>country(v))
-  if(zoom>=5)for(const m of nearby().slice(0,6))if(m.d<3)add('◉ '+m.n+(m.obs[5]!=null?' '+m.obs[5]+'°':''),()=>selectStation(m,true))
+  if(zoom>=5)for(const m of nearby().slice(0,localScale()?15:6))if(m.d<3)add('◉ '+m.n+(m.obs[5]!=null?' '+m.obs[5]+'°':''),()=>selectStation(m,true))
   for(const a of (v?rows:atlas).slice().sort((a,b)=>labels(a).localeCompare(labels(b))))add(labels(a)+format(a.p),()=>v?area(a):country(a))
   if(v)for(const a of townsHere().slice(0,24))add('• '+a.n+format(a.p),()=>town(a))
  }
@@ -306,13 +359,20 @@
   const s=station
   if(!s)return
   const head=document.createElement('strong')
-  head.textContent=s[0]+' · '+s[3]+' · '+date(s[4])+' Berlin'
+  const sc=s[15]==='Sensor.Community'
+  head.textContent=(sc?s[15]:s[0])+' · '+s[3]+' · '+date(s[4])+' Berlin'
   report.append(head)
   const parts=[]
-  for(const [a,b,n,u] of [['Messung','Observed',5,' °C'],['Wind','Wind',7,' km/h'],['Böen','Gusts',8,' km/h'],['Taupunkt','Dew point',9,' °C'],['QNH','QNH',10,' hPa'],['Sicht','Visibility',11,' mi'],['Höhe','Elevation',12,' m']]){
+  for(const [a,b,n,u] of [['Messung','Observed',5,' °C'],['Wind','Wind',7,' km/h'],['Böen','Gusts',8,' km/h'],['Taupunkt','Dew point',9,' °C'],[sc?'Luftdruck':s[15]?'Luftdruck NN':'QNH',sc?'Pressure':s[15]?'Sea level pressure':'QNH',10,' hPa'],['Luftfeuchte','Humidity',14,' %'],['Sicht','Visibility',11,s[15]?' km':' mi'],['Höhe','Elevation',12,' m']]){
    if(s[n]!=null&&s[n]!=='')parts.push(tr(a,b)+' '+s[n]+u+(n===7&&s[6]?' '+s[6]+(s[6]==='VRB'?'':'°'):''))
   }
   const raw=document.createElement('details'),head2=document.createElement('summary')
+  if(s[15]){
+   const note=document.createElement('small')
+   note.textContent=sc?tr('Privater Außensensor · ungeprüft · Standort gerundet','Community outdoor sensor · unverified · approximate location'):'Deutscher Wetterdienst · SYNOP'
+   report.append(document.createElement('br'),parts.join(' · '),document.createElement('br'),note,document.createElement('br'),tr('Ortsmodell und Vorhersage ↓','Local model and forecast ↓'))
+   return
+  }
   head2.textContent='METAR';raw.append(head2,s[13])
   report.append(document.createElement('br'),parts.join(' · '),raw,tr('Ortsmodell und Vorhersage ↓','Local model and forecast ↓'))
  }
@@ -322,7 +382,7 @@
   window.pickWeather(selected?.c,name,x,y);id('wdetail').scrollTop=0;earthUpdate()
  }
  function selectStation(v,focus){
-  if(now()-v.obs[4]>10800)return
+  if(!fresh(v.obs))return
   pick(v)
   if(focus)fly(v.x,v.y,Math.max(zoom,8))
  }
@@ -487,7 +547,7 @@
   try{
    obs=await (await request(home+'globe/stations.json')).json()
   }catch{}
-  if(station){station=obs.find(s=>s[3]===station[3]&&now()-s[4]<10800);showReport()}
+  updateStation()
   extremes();showList();earthUpdate()
  }
  async function temperature(){
@@ -499,6 +559,14 @@
   json('globe/atlas.json').then(data=>{atlas=data;atlasError=false;localize();earthUpdate()}).catch(()=>{atlasError=true;showList()})
   observations()
  }
- id('refreshData').addEventListener('click',initAtlas)
+ id('refreshData').addEventListener('click',()=>{initAtlas();loadLocal(true)})
+ setInterval(()=>{
+  if(document.hidden)return
+  if(station&&!fresh(station)){station=null;showReport()}
+  if(localScale()||station?.[15]){
+   loadLocal()
+   if(!dragging){showList();earthUpdate()}
+  }
+ },60000)
  setInterval(()=>{if(!document.hidden)observations()},600000)
  localize();initAtlas();earthUpdate()

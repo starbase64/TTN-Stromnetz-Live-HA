@@ -80,3 +80,5 @@ if __name__=='__main__':
         atlas()
         shutil.copytree(out,cache/'atlas2',ignore=shutil.ignore_patterns('stations.json'),dirs_exist_ok=True)
     else:shutil.copytree(cache/'atlas2',out,dirs_exist_ok=True)
+    from local_stations import build
+    build()

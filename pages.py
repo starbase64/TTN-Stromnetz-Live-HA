@@ -112,7 +112,7 @@ def build():
     for f in ('daten.json','europa.json','wetter.json','nachrichten.json'):
         shutil.copyfile(f,site/f)
     shutil.make_archive(str(site/'Stromnetz-Bildschirmschoner'),'zip',root/'screensaver')
-    version=json.loads((root/'app/manifest.json').read_text())['version']+'-web.1'
+    version=json.loads((root/'app/manifest.json').read_text())['version']+'-web.2'
     save(site/'version.json',dict(version=version,checked=int(time.time())))
     for name in ('index','europa','nachrichten'):
         source=root/'app'/(name+'.html')

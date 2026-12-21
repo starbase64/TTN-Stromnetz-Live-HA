@@ -59,7 +59,7 @@ body.wx #ticker .cold b{color:#67d8ff}
 #weather #cities button{white-space:normal;text-align:left}
 #metar{background:var(--tint);padding:10px;border-radius:8px;line-height:1.55;overflow-wrap:anywhere}
 #metar:empty{display:none}
-#credit{font:11px system-ui}#credit a{color:inherit}
+#localLegend{display:block;color:var(--ink);font:12px Arial,sans-serif;margin:4px 0}#localLegend[hidden]{display:none}#credit{font:11px system-ui}#credit a{color:inherit}
 #weather #wcountry{max-width:100%}
 </style>
 <script>
@@ -121,7 +121,7 @@ body.wx #ticker .cold b{color:#67d8ff}
   id('townToggle').setAttribute('aria-pressed',String(visible))
   opts.innerHTML='<label>'+tr('Deckkraft','Opacity')+' <input type="range" min="10" max="100" value="'+Math.round(opacity*100)+'"></label>'
   opts.querySelector('input').oninput=e=>{opacity=e.target.value/100;applyOpacity()}
-  for(const [title,checked,change] of [[tr('Animationen','Animations'),anim,v=>{anim=v;if(!v)pause()}],[tr('Wolken','Clouds'),clouds,v=>clouds=v],[tr('Windströmung · 10 m','Wind flow · 10 m'),flow,v=>flow=v],[tr('Nachtseite','Night shading'),shade,v=>shade=v]]){
+  for(const [title,checked,change] of [[tr('Animationen','Animations'),anim,v=>{anim=v;if(!v)pause()}],[tr('Wolken','Clouds'),clouds,v=>clouds=v],[tr('Windströmung · 10 m','Wind flow · 10 m'),flow,v=>flow=v],[tr('Nachtseite','Night shading'),shade,v=>shade=v],[tr('Lokale Messstationen','Local weather stations'),localEnabled,v=>{localEnabled=v;showList()}]]){
    const el=document.createElement('label')
    el.innerHTML='<input type="checkbox">'+title
    el.firstChild.checked=checked
