@@ -15,4 +15,4 @@ jobs:
           pip install -q playwright
           for i in {1..32}; do curl -fsS --max-time 12 "https://starbase64.github.io/TTN-Stromnetz-Live-HA/globe/cities.gz?check=$i" -o /tmp/cities.gz && break; sleep 12; done
           test -s /tmp/cities.gz
-          python -u check_city_labels.py
+          CHECK_DEPLOYED=1 python -u check_city_labels.py
