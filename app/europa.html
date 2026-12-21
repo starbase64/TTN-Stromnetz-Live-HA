@@ -150,7 +150,7 @@ body.wx #wdetail #forecast{flex:1 0 auto}
 }
 </style>
 <!-- theme:end -->
-<main><header><h1><span style="color:var(--c)">∿</span> Stromnetz <small style="font-size:.53em">4.32.0</small></h1><nav><button id="weatherButton" onclick="location.replace('europa.html?view=wetter#wetter')">Weltkarte</button><button id="newsbtn" onclick="location.replace('nachrichten.html')">Nachrichten</button></nav><span id="ticker"></span><small id="stamp"></small><time id="clock"></time><div class="webActions"><button type="button" id="themeSwitch" aria-label="Design wechseln"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><g class="dayIcon"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><path class="nightIcon" d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z"/></svg><span></span></button><button type="button" id="refreshData" title="Daten aktualisieren" aria-label="Daten aktualisieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8.3 8.3 0 1 0-.8 6M20 4v6h-6"/></svg></button></div><button id="saverOpen">Bildschirmschoner</button><button id="releaseState" style="font-size:.77em" title="Update-Status und Quellen">GitHub</button></header>
+<main><header><h1><span style="color:var(--c)">∿</span> Stromnetz <small style="font-size:.53em">4.33.0</small></h1><nav><button id="weatherButton" onclick="location.replace('europa.html?view=wetter#wetter')">Weltkarte</button><button id="newsbtn" onclick="location.replace('nachrichten.html')">Nachrichten</button></nav><span id="ticker"></span><small id="stamp"></small><time id="clock"></time><div class="webActions"><button type="button" id="themeSwitch" aria-label="Design wechseln"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><g class="dayIcon"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><path class="nightIcon" d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z"/></svg><span></span></button><button type="button" id="refreshData" title="Daten aktualisieren" aria-label="Daten aktualisieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8.3 8.3 0 1 0-.8 6M20 4v6h-6"/></svg></button></div><button id="saverOpen">Bildschirmschoner</button><button id="releaseState" style="font-size:.77em" title="Update-Status und Quellen">GitHub</button></header>
 <section id="map"><nav id="tabs"></nav><div class="row"><small id="unit"></small><small id="low"></small><div id="scale"></div><small id="high"></small></div><div id="geo"></div><small id="status">Erste Meldungen werden geladen …</small><h2>Stromflüsse <small>Stärkste gemeldete Verbindungen</small></h2><div id="flows">—</div></section>
 <div id="k"></div><section id="mix"><h2>Strommix Europa <small id="coverage"></small></h2><div id="all" class="bar"></div><div id="legend"></div></section>
 <section id="rank"><h2>Strommix je Land <span><button id="prev">‹</button> <small id="pg"></small> <button id="next">›</button></span></h2><div id="rows"></div><small>Nach Erzeugung sortiert · Land für Details wählen</small></section>
@@ -817,7 +817,6 @@ body.wx .wxStack{max-width:100%}
 #layerFacts .fact:hover{background:var(--tint)}
 #layerFacts .values{max-height:46vh;overflow:auto;overscroll-behavior:contain}
 @media(max-width:770px){#hzBand{grid-template-columns:1fr 1fr;gap:5px 10px;font-size:12px;padding:8px 10px}#hzBand div:nth-child(n+3){border-top:1px solid var(--edge);padding-top:4px}#hzBand small{font-size:11px}#hzBand strong{font-size:17px}#hzBand canvas{height:36px}}
-@media(min-width:1051px){body.wx #weather:has(#wdetail.context){grid-template-columns:minmax(0,1.7fr) minmax(320px,1fr)}}
 #layerFacts{flex-shrink:0}#hzBand div:nth-child(n+3){padding-left:9px;border-left:1px solid var(--edge)}
 #hzBand{cursor:pointer}#hzBand:hover,#hzBand:focus-visible{border-color:var(--accent)}
 #hzBand>div:first-child small:first-child:after{content:" ↗";color:var(--accent)}
@@ -834,6 +833,52 @@ body.wx .wxStack{max-width:100%}
 #dayHz .hzRanges button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--panel)}
 #dayHz .hzRead{margin:8px 0;font-weight:650}
 body:has(#dayHz[open]){overflow:hidden}
+/* One set of controls shared by wide and narrow layouts. */
+#mapRail{min-width:0;min-height:0;display:flex;flex-direction:column;gap:10px;overflow-wrap:anywhere}
+#mapRail>*{flex:none;min-width:0}
+#weather #mapControls{padding:12px;border:1px solid var(--edge);background:var(--panel);border-radius:13px;display:flex;flex-direction:column;gap:8px}
+#mapControls h2{display:flex;gap:4px 10px;align-items:baseline;flex-wrap:wrap;margin:0}
+#mapControls h2 small{font-size:12px;font-weight:400;color:var(--soft)}
+#mapRail #mapChoices{display:flex;flex-flow:row wrap;gap:6px;flex:1 0 100%}
+body.wx #mapRail #mapBar #mapChoices select{flex:1 1 152px;min-width:0;max-width:100%;width:100%;padding-inline:7px}
+#mapRail #mapBar{margin:0;gap:6px}
+#mapRail #mapOptions{position:static;width:100%;box-shadow:none;margin:0;max-height:none}
+#mapRail #viewTools{display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding-top:8px;border-top:1px solid var(--edge)}
+#mapRail :is(#earthNav,#earthTools){position:static;display:flex;flex-flow:row wrap;gap:4px;max-width:100%}
+#mapRail #earthNav{margin-left:auto}
+#mapRail #envTools{margin:0;line-height:1.55}
+#mapRail #envTools>div{display:flex;flex-wrap:wrap;gap:4px}
+#mapRail #envTools>div[hidden],#mapRail #eTime:has(#mapTime[hidden]){display:none}
+#mapRail #envTools button{margin:0!important}
+#mapRail #mapTime{margin:0}
+#mapRail #wdetail{min-height:0;overflow:visible;max-height:none;height:auto}
+#mapRail>small{font-size:12px;color:var(--soft);line-height:1.5;padding:0 6px 12px}
+body.wx #weather .wmap:has(#wsvg){padding:0;min-height:0;min-width:0;overflow:hidden;align-self:stretch}
+body.wx #weather .wmap #wsvg{flex:1 0 auto;min-height:0;width:100%;height:auto}
+@media(min-width:851px){
+ body.wx main #weather:has(#mapRail){display:grid;grid-template-columns:minmax(0,1fr) clamp(366px,29vw,490px);grid-template-rows:minmax(0,1fr);align-items:stretch;gap:12px;min-height:340px}
+ #mapRail{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--edge) transparent}
+ #mapRail #layerFacts .values{max-height:52dvh;overscroll-behavior:auto}
+ #mapRail #mapControls{flex:none}
+ #mapRail #earthTools #earthRotate{padding-inline:4px}
+ #mapRail #earthNav button{width:32px}
+ #mapRail #hours{grid-template-columns:repeat(6,minmax(0,1fr))}
+ #mapRail #forecast{overflow-x:auto}
+ #mapRail .big{flex-wrap:wrap}
+ body:has(#ttn-top) #weather:has(#mapRail),body.wx:has(#ttn-top) main #weather:has(#mapRail){height:max(380px,76dvh)}
+}
+@media(min-width:851px) and (max-height:539px){body.wx main #weather:has(#mapRail){height:90dvh}}
+@media(max-width:850px){
+ body.wx main #weather:has(#mapRail){display:flex;flex-direction:column;gap:9px}
+ body.wx #weather .wmap #wsvg{height:clamp(280px,min(103vw,61dvh),640px);flex:none}
+ body.wx #weather .wmap:has(#wsvg){flex:none}
+ #mapRail #mapChoices{flex-direction:column;flex-wrap:nowrap}
+ body.wx #mapRail #mapBar #mapChoices select{flex:none}
+ #mapRail #earthTools{flex:1 1 auto}
+ #mapRail #earthNav{margin-left:auto}
+ #mapRail #viewTools{border:0;padding:0}
+ #mapRail #mapControls{padding:9px}
+}
 </style>
 <script>
 ;(()=>{
@@ -3822,6 +3867,14 @@ body:has(#dayHz[open]){overflow:hidden}
  })
  for(const button of [id('refreshData')])button.addEventListener('click',refresh)
  setInterval(()=>{if(!document.hidden)refresh()},600000)
+ const rail=document.createElement('div'),controlsBox=document.createElement('section')
+ rail.id='mapRail';controlsBox.id='mapControls'
+ const mapDetails=id('wdetail'),mapView=eu.closest('.wmap'),viewTools=ui('viewTools','')
+ mapDetails.before(rail)
+ viewTools.append(id('earthTools'),id('earthNav'))
+ controlsBox.append(mapView.querySelector('h2'),bar,viewTools,id('infraUI'),id('envTools'),id('eTime'))
+ rail.append(controlsBox,mapDetails,id('credit').parentElement)
+ bar.addEventListener('change',e=>{if(e.target.closest('#mapChoices'))rail.scrollTop=0})
  options();extra.choose('powerFlow');select(true);refresh()
 })()
 </script>
