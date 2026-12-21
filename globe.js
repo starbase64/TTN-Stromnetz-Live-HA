@@ -76,7 +76,7 @@
   id('earthHome').title=id('earthHome').ariaLabel=tr('Weltansicht','World view')
   id('zoomIn').ariaLabel=tr('Vergrößern','Zoom in')
   id('zoomOut').ariaLabel=tr('Verkleinern','Zoom out')
-  id('credit').innerHTML='NASA Blue Marble · <a target="_blank" rel="noopener" href="https://maps.eox.at/">Sentinel-2 cloudless 2016 © EOX</a> · © OpenStreetMap · Natural Earth · GeoNames · NOAA METAR · '+tr('IFS aktuell °C · Einwohner (Schätzung) · Berliner Zeit','Current IFS °C · estimated population · Berlin time')
+  id('credit').innerHTML='NASA Blue Marble · <a target="_blank" rel="noopener" href="https://maps.eox.at/">Sentinel-2 cloudless 2016 © EOX</a> · © OpenStreetMap · Natural Earth · GeoNames · NOAA METAR · '+tr('IFS °C · ≈ Modellwert · Einwohner der Orte (GeoNames, Schätzung) · Berliner Zeit','IFS °C · ≈ model value · city population (GeoNames estimate) · Berlin time')
   if(atlas.length){
    const code=countries.value
    countries.replaceChildren(...atlas.slice().sort((a,b)=>labels(a).localeCompare(labels(b))).map(v=>new Option(labels(v),v.c)))
@@ -226,14 +226,22 @@
   const [name,x,y]=locationOf(v),p=screen(x,y)
   if(!p||p[0]<0||p[0]>W||p[1]<0||p[1]>H)return
   const s=v.obs
+  if(hits.some(h=>Math.abs(h.p[0]-p[0])<35&&Math.abs(h.p[1]-p[1])<26||
+   h.name===name&&Math.hypot(h.p[0]-p[0],h.p[1]-p[1])<130))return
+  const cityPop=(kind==='town'||kind==='capital')&&v.p>0?v.p:0
   const text=(name||'').slice(0,26)+(s?(s[5]!=null?' '+s[5]+'°':''):tempAt(x,y))
-  const extra=s?.[15]==='Sensor.Community'?(s[14]!=null?s[14]+' %':''):s?.[15]==='DWD'?'DWD'+(s[7]!=null?' · '+s[7]+' km/h':''):s?s[7]!=null?(s[6]?s[6]+(s[6]==='VRB'?'':'°')+' ':'')+s[7]+' km/h':'METAR':format(v.p).slice(3)
-  const w=brush.measureText(text).width+14,h=extra?35:21
+  const extra=s?.[15]==='Sensor.Community'?(s[14]!=null?s[14]+' %':''):s?.[15]==='DWD'?'DWD'+(s[7]!=null?' · '+s[7]+' km/h':''):s?s[7]!=null?(s[6]?s[6]+(s[6]==='VRB'?'':'°')+' ':'')+s[7]+' km/h':'METAR':format(cityPop).slice(3)
+  const w=Math.ceil(Math.max(brush.measureText(text).width,brush.measureText(extra).width))+14,h=extra?35:21
+  if(w>W)return
   const a=Math.max(0,Math.min(W-w,p[0]-w/2))
   const positions=[p[1]-h-4,p[1]+4]
   const b=positions.find(y=>y>=0&&y+h<=H&&!(a<181&&y<48)&&!(a+w>W-50&&y+h>H-90)&&!hits.some(r=>a<r.a+r.w+3&&a+w+3>r.a&&y<r.b+r.h+3&&y+h+3>r.b))
   if(b===undefined)return
-  hits.push({a,b,w,h,v,kind})
+  hits.push({a,b,w,h,v,kind,p,name,extra,text})
+  if(kind==='model'){
+   brush.fillStyle='#061d36b8';brush.beginPath();brush.roundRect(a,b,w,h,7);brush.fill()
+   brush.fillStyle='#a5e5ff';brush.fillText(text,a+w/2,b+14);return true
+  }
   const community=s?.[15]==='Sensor.Community'
   brush.fillStyle=community?'#62f2b6':s?'#ffcd70':'#71e6ff';brush.beginPath();brush.arc(...p,3,0,Math.PI*2);brush.fill()
   brush.fillStyle=community?'#063e32ee':s?'#392c13ed':'#091a2bde';brush.beginPath();brush.roundRect(a,b,w,h,6);brush.fill()
@@ -489,6 +497,111 @@
   language()
   return {draw,paint,tap,active:()=>!!data}
  })()
+ // Country boundaries and the sidebar follow the selection. City labels span the whole viewport.
+ let cityBins=null,cityLoading=false,cityView='',cityPicks=[]
+ async function loadCities(){
+  if(cityBins||cityLoading)return
+  cityLoading=true
+  try{
+   let bytes=new Uint8Array(await (await request(home+'globe/cities.gz')).arrayBuffer())
+   if(bytes[0]===31&&bytes[1]===139)bytes=new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
+   const bins=new Map()
+   for(const [n,x,y,p,c,rank] of JSON.parse(new TextDecoder().decode(bytes))){
+    const i=Math.floor(x/5),j=Math.floor(y/5),key=i+100*j
+    if(!bins.has(key))bins.set(key,{x:5*i+2.5,y:5*j+2.5,places:[]})
+    bins.get(key).places.push({n,x,y,p,c,rank,score:Math.max(p,rank===2?1500000:rank===1?150000:0)})
+   }
+   if(!bins.size)throw Error()
+   cityBins=bins;cityView='';earthUpdate()
+  }catch{ /* The per-country list and unnumbered capitals still work offline. */ }
+  finally{cityLoading=false}
+ }
+ function visibleCities(){
+  const key=[W,H,cx,cy,zoom,flat,en()].join()
+  if(cityView===key)return cityPicks
+  const caps=new Map(atlas.map(v=>[v.c,v]))
+  const cells=new Map(),dx=W<520?88:106,dy=W<520?58:64
+  // A 5° cell fits inside a 3.54° spherical cap. Include the far limb.
+  const pad=4*rad*R,angle=Math.asin(Math.min(1,Math.hypot(W,H)/(2*R)))+4*rad
+  const minDot=Math.cos(angle)
+  for(const bin of cityBins.values()){
+   if(flat){
+    if(Math.abs(wrap(bin.x-cx))*rad*R>W/2+pad||Math.abs(bin.y-cy)*rad*R>H/2+pad)continue
+   }else if(S*Math.sin(bin.y*rad)+C*Math.cos(bin.y*rad)*Math.cos((bin.x-cx)*rad)<minDot)continue
+   for(const v of bin.places){
+    if(zoom<.6&&v.score<30000)continue
+    const p=screen(v.x,v.y)
+    if(!p||p[0]<0||p[0]>=W||p[1]<0||p[1]>=H)continue
+    const k=Math.floor(p[0]/dx)+','+Math.floor(p[1]/dy)
+    let list=cells.get(k)
+    if(!list){list=[];cells.set(k,list)}
+    if(list.length===4&&list[3].score>=v.score)continue
+    list.push(v);list.sort((a,b)=>b.score-a.score||b.p-a.p)
+    if(list.length>4)list.pop()
+   }
+  }
+  cityPicks=[]
+  for(let i=0;i<4;i++){
+   const choices=[]
+   for(const list of cells.values())if(list[i])choices.push(list[i])
+   for(const v of choices.sort((a,b)=>b.score-a.score||b.p-a.p)){
+    const country=v.rank===2&&caps.get(v.c)
+    if(country?.seat){
+     const [name,x,y]=locationOf(country)
+     // Keep translations only for the same capital. Never transfer population between places.
+     if(Math.hypot(wrap(x-v.x)*Math.cos(v.y*rad),y-v.y)<.25){
+      cityPicks.push({...v,n:v.c==='kz'?'Astana':name,country})
+      continue
+     }
+    }
+    cityPicks.push(v)
+   }
+  }
+  cityView=key
+  return cityPicks
+ }
+ function fillTemperatures(){
+  if(!temps||zoom>7||Math.abs(temps.t-now())>14400)return
+  // Sample existing IFS cells only. Avoid repeating a cell at street scale.
+  const used=new Set(),cols=Math.max(1,Math.floor(W/123)),lines=Math.max(1,Math.floor(H/86))
+  for(let j=0;j<lines;j++)for(let i=0;i<cols;i++){
+   const px=(i+.5)*W/cols,py=(j+.5)*H/lines
+   if(hits.some(h=>Math.abs(h.a+h.w/2-px)<88&&Math.abs(h.b+h.h/2-py)<58))continue
+   const [x,y]=geo(px,py)
+   if(!Number.isFinite(x))continue
+   const cell=Math.round(x*2)+','+Math.round(y*2)
+   if(used.has(cell)||!tempAt(x,y))continue
+   if(drawPlace({n:'≈',x,y},'model'))used.add(cell)
+  }
+ }
+ function placeLabels(){
+  const max=Math.max(4,Math.floor(W*H/(W<520?7600:8500)))
+  if(localScale())loadLocal()
+  if(zoom>=5){
+   const stations=nearby().filter(v=>{
+    const p=screen(v.x,v.y)
+    return p&&p[0]>=0&&p[1]>=0&&p[0]<W&&p[1]<H
+   })
+   for(const v of stations.sort((a,b)=>Number(a.obs[15]==='Sensor.Community')-Number(b.obs[15]==='Sensor.Community'))){
+    if(hits.length>=Math.ceil(max*.55))break
+    drawPlace(v,'station')
+   }
+  }
+  if(cityBins){
+   for(const v of visibleCities()){
+    if(hits.length>=max)break
+    drawPlace(v,v.country&&zoom<4?'capital':'town')
+   }
+  }else{
+   if(zoom<5)for(const v of atlas)if(v.seat)drawPlace(v,'country')
+   for(const v of townsHere())drawPlace(v,'town')
+  }
+  if(zoom>=1.8)for(const v of rows){
+   if(hits.length>=max)break
+   drawPlace(v,'area')
+  }
+  fillTemperatures()
+ }
  function decorate(){
   const ratio=Math.min(2,devicePixelRatio)
   if(ink.width!==Math.floor(W*ratio)||ink.height!==Math.floor(H*ratio)){
@@ -501,15 +614,7 @@
   brush.textAlign='center';brush.font='600 12px system-ui'
   if(!dragging)localLegendText()
   if(visible&&!dragging&&!extra.active()){
-   if(localScale())loadLocal()
-   if(zoom>=5){
-    const stations=nearby().slice(0,220)
-    for(const v of stations)if(v.obs[15]!=='Sensor.Community')drawPlace(v,'station')
-    for(const v of stations)if(v.obs[15]==='Sensor.Community')drawPlace(v,'station')
-   }
-   if(zoom>=1.8)for(const v of rows)drawPlace(v,'area')
-   if(zoom>=4)for(const v of townsHere())drawPlace(v,'town')
-   if(zoom<5)for(const v of atlas)if(v.seat)drawPlace(v,'country')
+   placeLabels()
   }
   extra.draw()
   if(marker){
@@ -613,7 +718,7 @@
  function pick(v){
   const [name,x,y]=locationOf(v)
   marker={x,y};station=v.obs||null;showReport()
-  window.pickWeather(selected?.c,name,x,y);id('wdetail').scrollTop=0;earthUpdate()
+  window.pickWeather(v.c||selected?.c,name,x,y);id('wdetail').scrollTop=0;earthUpdate()
  }
  function selectStation(v,focus){
   if(!fresh(v.obs))return
@@ -667,6 +772,15 @@
   if(extra.tap(x,y,lon,lat))return
   const hit=hits.find(r=>x>=r.a&&x<=r.a+r.w&&y>=r.b&&y<=r.b+r.h)
   if(hit){
+   if(hit.kind==='model'){
+    const {x,y}=hit.v
+    return pick({n:y.toFixed(2)+'°, '+x.toFixed(2)+'°',x,y})
+   }
+   if(hit.kind==='capital')return country(hit.v.country)
+   if(hit.kind==='town'&&hit.v.c){
+    const c=atlas.find(v=>v.c===hit.v.c)
+    if(c){countries.value=c.c;regions(c)}
+   }
    if(hit.kind==='station')return selectStation(hit.v)
    if(hit.kind==='town')return town(hit.v)
    if(hit.kind==='area')return area(hit.v)
@@ -786,8 +900,9 @@
   if(row)try{temps={data:await bytes(row,'ifs'),t:row[0]};earthUpdate()}catch{}
  }
  function initAtlas(){
+  loadCities()
   tile('blue',home+'globe/blue.jpg')
-  json('globe/atlas.json').then(data=>{atlas=data;atlasError=false;localize();earthUpdate()}).catch(()=>{atlasError=true;showList()})
+  json('globe/atlas.json').then(data=>{atlas=data;cityView='';atlasError=false;localize();earthUpdate()}).catch(()=>{atlasError=true;showList()})
   observations()
  }
  id('refreshData').addEventListener('click',()=>{initAtlas();loadLocal(true)})

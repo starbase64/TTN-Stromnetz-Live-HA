@@ -1,0 +1,18 @@
+name: Check city labels
+on:
+  push:
+    branches: [check-cities-v4.16]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          pip install -q playwright
+          for i in {1..32}; do curl -fsS --max-time 12 "https://starbase64.github.io/TTN-Stromnetz-Live-HA/globe/cities.gz?check=$i" -o /tmp/cities.gz && break; sleep 12; done
+          test -s /tmp/cities.gz
+          python -u check_city_labels.py
