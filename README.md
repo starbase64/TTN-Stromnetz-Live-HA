@@ -194,7 +194,7 @@ Die Zusatzebenen funktionieren auch auf der 2D-Karte. Die Zusatzebene hat einen 
 
 ### Wetterglobus ab 4.16
 
-Der 3D-Globus dreht sich beim ersten Aufruf einmal in rund vier Minuten. Bei aktivierter Einstellung für reduzierte Bewegung bleibt er zunächst stehen. Der Schalter oben auf der Karte merkt sich die Wahl im jeweiligen Browser oder in der App. Verschieben, Zoomen und Ortsauswahl halten die Drehung für diesen Besuch an. „▶ Drehen“ kehrt zur Weltansicht zurück. Im Hintergrund und außerhalb des sichtbaren Bereichs pausiert die Bewegung.
+Der 3D-Globus startet bei jedem Laden bei 31,3° Ost und 23° Nord. Eine Umdrehung dauert rund vier Minuten. Die Pausentaste, Verschieben, Zoomen und Ortsauswahl halten die Drehung für diesen Besuch an. „▶ Drehen“ kehrt zur Weltansicht zurück. Im Hintergrund und außerhalb des sichtbaren Bereichs pausiert die Bewegung.
 
 Die Beschriftung wählt Städte aus dem gesamten sichtbaren Kartenausschnitt. Die Zahl unter einem Ortsnamen stammt aus dem [GeoNames-Ortsdatensatz](https://www.geonames.org/) (CC BY 4.0). Angaben können je nach Erhebungsjahr und örtlicher Abgrenzung abweichen. Bei fehlender Ortsbevölkerung entfällt die Zeile. Landes- und Regionswerte bleiben in der Gebietsliste. Hellblaue Werte mit „≈“ zeigen zusätzliche Temperaturen aus dem aktuellen IFS-Modellraster (0,5°). Antippen öffnet die Ortsvorhersage für die Koordinaten.
 
@@ -218,8 +218,14 @@ Die [Vektorlinien der Zeitzonen](https://starbase64.github.io/TTN-Stromnetz-Live
 
 ### Kartenauswahl ab 4.19.0
 
-Das erste Feld wählt eine Kategorie, das zweite die Ebene. Bei mehreren Varianten erscheint ein drittes Feld, etwa bei „Niederschlag → Schnee → Schneehöhe · Modell“. Im Web und in Home Assistant stehen die Felder nebeneinander, in der Android-App ab 1.26 untereinander.
+Das erste Feld wählt eine Kategorie, das zweite die Ebene. Bei mehreren Varianten erscheint ein drittes Feld, etwa bei „Niederschlag → Schnee → Schneehöhe · Modell“. Auf großen Bildschirmen stehen die Felder nebeneinander. In der Android-App und im mobilen Browser stehen sie untereinander.
 
 „Erde → Tag und Nacht“ bleibt die Startansicht. Die Kategorien „Licht & Luft“, „Wasser & Boden“ und „Weltraum“ zeigen die gewählte Zusatzebene darüber. Für Kombinationen mit anderen Wetterkarten zuerst die Wetterebene auswählen und im Menü „Ebenen kombinieren“ die Zusatzebene einstellen. Beim Wechsel der Hauptauswahl wird diese Kombination zurückgesetzt.
 
 Die Uhrzeitfelder orientieren sich an den Schnittpunkten der Zeitzonengrenzen mit dem Äquator. Schmale Zonen bekommen kompaktere Felder. Bei zu wenig Platz bleiben einzelne Felder ausgeblendet.
+
+### Wetteransicht ab 4.20.0
+
+Eine Pause gilt bis zum nächsten Laden der Wetterseite. Die Uhrzeitfelder verwenden eine gemeinsame Breite und einen kontrastreichen Hintergrund. Bis 820 CSS-Pixel Breite sowie auf Touchgeräten im Querformat bis 1024 × 600 CSS-Pixel wechselt die Wetteransicht automatisch zum kompakten Layout.
+
+Lange Wettermeldungen laufen dreimal vollständig durch. Kurze Meldungen bleiben für einen Durchgang stehen. Während einer laufenden Meldung eingehende Aktualisierungen warten bis zum Ende der Anzeige.

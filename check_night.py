@@ -7,9 +7,22 @@ html=Path('app/europa.html').read_text()
 if os.getenv('CHECK_DEPLOYED'):
     for _ in range(34):
         html=urllib.request.urlopen(root+'europa.html?ci='+str(int(time.time())),timeout=15).read().decode()
-        if 'id="categoryMenu"' in html:break
+        if 'const homeLon=31.3' in html:break
         time.sleep(15)
 probe="""
+ window.testTicker=()=>{
+  const base={source:'GDACS',t:now(),url:'https://www.gdacs.org/'}
+  reports=[{...base,title:'Gewitterwarnung '.repeat(30)},{...base,title:'Kurz'}]
+  story=0;showNews()
+  const timing=scrollNews.effect.getTiming()
+  if(timing.iterations!==3)throw Error('ticker iterations')
+  pauseNews.click()
+  for(const n of [1,2]){
+   scrollNews.currentTime=n*timing.duration+1
+   if(!article.title.startsWith('Gewitter'))throw Error('skipped')
+  }
+  pauseNews.click();scrollNews.finish()
+ }
  window.dayInfo=()=>[!!zoneMap,!!nightImage,layer,follow,loaded?.t,!!zonePaths]
  window.clocks=()=>[[13.4,52.5],[77.2,28.6],[85.32,27.7],[-74,40.7],[139.7,35.6]].map(p=>clockAt(zoneAt(...p)))
  window.nightView=()=>{pauseSpin();cx=15;cy=38;zoom=.55;camera();earthUpdate()}
@@ -17,8 +30,8 @@ probe="""
    const save=[cx,cy,zoom,flat]
    const counts=[]
    const size=[W,H,R,S,C]
-   W=1900;H=1300;R=598;flat=false;cy=33;S=Math.sin(cy*rad);C=Math.cos(cy*rad)
-   for(const [center,offsets] of [[26,['UTC+1','UTC+2','UTC+3','UTC+4']],[-59,['UTC-2','UTC-3','UTC-4','UTC-5']]]){
+   W=1262;H=912;R=419;flat=false;cy=23;S=Math.sin(cy*rad);C=Math.cos(cy*rad)
+   for(const [center,offsets] of [[31.3,['UTC+1','UTC+2','UTC+3','UTC+4']],[-59,['UTC-2','UTC-3','UTC-4','UTC-5']]]){
     cx=center
     const fields=equatorFields()
     for(const offset of offsets){
@@ -28,7 +41,7 @@ probe="""
    }
    ;[W,H,R,S,C]=size
    for(const mode of [false,true]){
-    flat=mode;cy=mode?0:39;zoom=0
+    flat=mode;cy=mode?0:23;zoom=0
     const longitude=new Map()
     let last=new Map(),maxChange=0
     for(let i=0;i<=1440;i++){
@@ -75,6 +88,12 @@ with sync_playwright() as pw:
         p.evaluate('nightView()')
         p.wait_for_function('dayInfo()[0]&&dayInfo()[1]&&dayInfo()[5]')
         print('Equator',p.evaluate('sweep()'))
+        assert p.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+        p.wait_for_function("document.querySelector('.wxFeed').clientWidth>0")
+        p.evaluate('testTicker()')
+        p.wait_for_function("document.querySelector('.wxFeed a').title.startsWith('Kurz')")
+        assert p.evaluate("document.querySelector('.wxFeed a').getAnimations()[0].effect.getTiming().iterations===1")
+        print('Ticker OK',width)
         clocks=p.evaluate('clocks()')
         print('Clocks',clocks)
         assert clocks[1]['offset']=='UTC+5:30' and clocks[2]['offset']=='UTC+5:45'
@@ -104,7 +123,7 @@ with sync_playwright() as pw:
             p.select_option('#layerMenu',row)
             p.select_option('#subMenu',child)
             assert p.input_value('#subMenu')==child
-            assert p.evaluate("['categoryMenu','layerMenu','subMenu'].every(x=>document.getElementById(x).offsetTop===document.getElementById('layerMenu').offsetTop)")
+            assert (width>820)==p.evaluate("['categoryMenu','layerMenu','subMenu'].every(x=>document.getElementById(x).offsetTop===document.getElementById('layerMenu').offsetTop)")
         p.select_option('#layerMenu','storm')
         assert p.is_hidden('#subMenu')
         p.select_option('#categoryMenu','space')
