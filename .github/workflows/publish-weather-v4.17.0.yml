@@ -1,0 +1,27 @@
+name: Publish Stromnetz HA v4.17.0
+on:
+  push:
+    branches: [publish-weather-v4.17.0]
+    paths: ['.github/workflows/publish-weather-v4.17.0.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m unittest test_update
+          python3 prepare.py v4.17.0
+          git diff --exit-code --stat -- app
+          echo '758ae655fe500ddb85ea7b2c2b33eeffe2d5abf07338f62381374bb0579f2944  app/manifest.json' | sha256sum -c
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo 'Die Wetterseite startet mit Tag und Nacht, UTC-Uhr, Ortszeiten und historischen NASA-Stadtlichtern. Neue dezente Satellitenspuren mit Auswahl per Tipp. Die Zeitleiste unterstützt zusätzlich 12×, 16× und 20×.' > /tmp/notes
+          echo >> /tmp/notes
+          echo "Manifest-SHA256: $(sha256sum app/manifest.json | cut -d' ' -f1)" >> /tmp/notes
+          gh release create v4.17.0 --title 'TTN Stromnetz Live HA 4.17.0' --target 4384b52541d63da1cfd943ecf1da61977c14fe73 --latest -F /tmp/notes
+
