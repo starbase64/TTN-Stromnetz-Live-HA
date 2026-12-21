@@ -36,7 +36,7 @@ with sync_playwright() as pw:
   if not gpu:p.add_init_script("const gc=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(k,...a){return k==='webgl2'?null:gc.call(this,k,...a)}")
   p.route('https://localhost/europa.html*',lambda r:r.fulfill(body=html,content_type='text/html'))
   p.goto('https://localhost/europa.html#wetter',wait_until='domcontentloaded')
-  p.add_style_tag(content='#weather .wmap{width:100%!important}#wsvg{width:100%!important;height:68vh!important}#weather{display:block!important}')
+  if width>1500:p.add_style_tag(content='#weather .wmap{width:100%!important;min-height:1100px!important}#weather{display:block!important}body.wx #weather #wsvg{height:68vh!important;min-height:68vh!important;flex:none!important}')
   p.wait_for_function("window.inspectQuality&&inspectQuality().data")
   p.wait_for_timeout(2000)
   print('Render',p.evaluate('inspectQuality()'),errors)
