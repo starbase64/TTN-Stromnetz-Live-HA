@@ -150,7 +150,7 @@ body.wx #wdetail #forecast{flex:1 0 auto}
 }
 </style>
 <!-- theme:end -->
-<main><header><h1><span style="color:var(--c)">∿</span> Stromnetz <small style="font-size:.53em">4.29.0</small></h1><nav><button id="weatherButton" onclick="location.replace('europa.html?view=wetter#wetter')">Weltkarte</button><button id="newsbtn" onclick="location.replace('nachrichten.html')">Nachrichten</button></nav><span id="ticker"></span><small id="stamp"></small><time id="clock"></time><div class="webActions"><button type="button" id="themeSwitch" aria-label="Design wechseln"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><g class="dayIcon"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><path class="nightIcon" d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z"/></svg><span></span></button><button type="button" id="refreshData" title="Daten aktualisieren" aria-label="Daten aktualisieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8.3 8.3 0 1 0-.8 6M20 4v6h-6"/></svg></button></div><button id="saverOpen">Bildschirmschoner</button><button id="releaseState" style="font-size:.77em" title="Update-Status und Quellen">GitHub</button></header>
+<main><header><h1><span style="color:var(--c)">∿</span> Stromnetz <small style="font-size:.53em">4.30.0</small></h1><nav><button id="weatherButton" onclick="location.replace('europa.html?view=wetter#wetter')">Weltkarte</button><button id="newsbtn" onclick="location.replace('nachrichten.html')">Nachrichten</button></nav><span id="ticker"></span><small id="stamp"></small><time id="clock"></time><div class="webActions"><button type="button" id="themeSwitch" aria-label="Design wechseln"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><g class="dayIcon"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><path class="nightIcon" d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z"/></svg><span></span></button><button type="button" id="refreshData" title="Daten aktualisieren" aria-label="Daten aktualisieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8.3 8.3 0 1 0-.8 6M20 4v6h-6"/></svg></button></div><button id="saverOpen">Bildschirmschoner</button><button id="releaseState" style="font-size:.77em" title="Update-Status und Quellen">GitHub</button></header>
 <section id="map"><nav id="tabs"></nav><div class="row"><small id="unit"></small><small id="low"></small><div id="scale"></div><small id="high"></small></div><div id="geo"></div><small id="status">Erste Meldungen werden geladen …</small><h2>Stromflüsse <small>Stärkste gemeldete Verbindungen</small></h2><div id="flows">—</div></section>
 <div id="k"></div><section id="mix"><h2>Strommix Europa <small id="coverage"></small></h2><div id="all" class="bar"></div><div id="legend"></div></section>
 <section id="rank"><h2>Strommix je Land <span><button id="prev">‹</button> <small id="pg"></small> <button id="next">›</button></span></h2><div id="rows"></div><small>Nach Erzeugung sortiert · Land für Details wählen</small></section>
@@ -505,13 +505,14 @@ html.saving .webActions{display:none!important}
  const button=document.getElementById('refreshData'),msg=document.getElementById('refreshMessage')
  let timer
  button.onclick=async()=>{
+  const en=document.documentElement.lang==='en'
   clearTimeout(timer)
   button.disabled=true
-  msg.textContent='Daten werden geprüft …'
+  msg.textContent=en?'Checking data …':'Daten werden geprüft …'
   try{
    const result=await window.refreshTTN()
-   msg.textContent=result||'Datenstand geprüft'
-  }catch{msg.textContent='Abruf fehlgeschlagen · bisherige Daten bleiben erhalten'}
+   msg.textContent=en?(/fehl|Fehler|nicht verfügbar/i.test(result||'')?'Refresh failed':'Data checked'):(result||'Datenstand geprüft')
+  }catch{msg.textContent=en?'Refresh failed · Previous data retained':'Abruf fehlgeschlagen · bisherige Daten bleiben erhalten'}
   finally{button.disabled=false;timer=setTimeout(()=>msg.textContent='',4000)}
  }
 })()
@@ -1722,7 +1723,7 @@ body:has(#dayHz[open]){overflow:hidden}
     return [name,best?.stamp||0,route,best?.row[0]||0]
    })))
    try{localStorage.setItem(gridCache,JSON.stringify({base:merged,reports,status}))}catch{}
-   window.dispatchEvent(new Event('gridstatus'))
+   window.dispatchEvent(new CustomEvent('gridstatus',{detail:status}))
    return [merged,reports]
   }
   function hybridGrid(){
@@ -1781,9 +1782,15 @@ body:has(#dayHz[open]){overflow:hidden}
    if(grid()){
     if(!readings()){
      const rows=data.filter(r=>r.until>now()&&(!focusCode||r.a===focusCode||r.b===focusCode))
-     rows.sort((a,b)=>Number(inView(...nodes[b.a])&&inView(...nodes[b.b]))-Number(inView(...nodes[a.a])&&inView(...nodes[a.b])))
+     const visible=r=>inView(...nodes[r.a])&&inView(...nodes[r.b])
+     rows.sort((a,b)=>Number(visible(b))-Number(visible(a))||b.w-a.w)
+     let group
      el(head,'small',tr('Pfeil = Nettofluss · ⚡ = Erzeugung des Gebiets · Zeiten in Berlin','Arrow = net flow · ⚡ = area generation · Berlin time'))
      for(const r of rows){
+      if(group!==visible(r)){
+       group=visible(r)
+       el(list,'strong',group?tr('Im Kartenausschnitt','In view'):tr('Weitere Verbindungen','Other transfers'))
+      }
       const label=fullName(r.a)+' → '+fullName(r.b)
       item(list,label,power(r.w*1000),r.provider+' · '+date(r.t),()=>{
        const [x,y]=nodes[r.a],[u,v]=nodes[r.b]
@@ -3479,6 +3486,7 @@ body:has(#dayHz[open]){overflow:hidden}
   const get=path=>request(path).then(r=>r.json()).catch(()=>null)
   try{
    const [d,e,h]=await Promise.all([get(root+'daten.json'),get(root+'europa.json'),get(home+'globe/highlights.json')])
+   window.dispatchEvent(new CustomEvent('ttnfacts',{detail:[d?.fr?.v?.at(-1)?.[0]||0,!!e,!!h]}))
    if(d)german=d
    if(e)regional=e
    if(h)highlights=h
@@ -3792,6 +3800,110 @@ body:has(#dayHz[open]){overflow:hidden}
  }
  document.addEventListener('toggle',e=>{if(e.target.matches?.('[data-grid-status]')&&e.target.open)refreshGridStatus()},true)
  window.addEventListener('gridstatus',refreshGridStatus)
+})()
+</script>
+<style>
+[data-ttn-log]{margin:12px 0;padding:12px;border:1px solid var(--edge);background:var(--panel);color:var(--ink);border-radius:12px;line-height:1.45;text-align:left}
+[data-ttn-log] summary{font-weight:650;cursor:pointer;padding:7px 0}
+[data-ttn-log] button{min-height:44px;padding:7px 12px;margin:6px 6px 6px 0;color:var(--ink);background:var(--tint);border-radius:9px;border:1px solid var(--edge)}
+[data-ttn-log] button:first-of-type{background:var(--accent);color:var(--panel);font-weight:bold}
+[data-ttn-log] ol{margin:8px 0 0;padding:0;max-height:34vh;overflow:auto;list-style:none}
+[data-ttn-log] li{border-top:1px solid var(--edge);padding:7px 0;font-size:13px;overflow-wrap:anywhere}
+[data-ttn-log] small{display:block;color:var(--soft)}
+</style>
+<script>
+;(()=>{
+ const key='ttn-diag-v1',max=500
+ const en=()=>document.documentElement.lang==='en'
+ const tr=(a,b)=>en()?b:a
+ let version=document.querySelector('header h1 small')?.textContent.trim()||'web'
+ try{if(window.Region)version=Region.installedVersion()}catch{}
+ const codes={
+  start:['Start','Start'],ok:['OK','OK'],offline:['Offline','Offline'],online:['Online','Online'],
+  missing:['Keine Daten','No data'],old:['Veraltet','Stale'],error:['Abruffehler','Fetch failed'],
+  runtime:['Anwendungsfehler','Application error'],rejection:['Nicht behandelte Anfrage','Unhandled request'],
+  cache:['Zwischenspeicher','Cache'],archive:['Archiv','Archive'],manual:['Aktualisierung','Refresh']
+ }
+ const known=new Set(['REE','Energy-Charts GE','SO UPS','PJM','NYISO','BC Hydro','NS Power','ONS','CAMMESA','IESO','EIA-930','HEPCO','Kyuden','Transpower','Elexon','AEMO','Energy-Charts'])
+ const routes=new Set(['cache','API','API → CSV','API → cache','direct','Android','HA','GitHub','archive','error','ok'])
+ let log=[],stored=true
+ try{const a=JSON.parse(localStorage.getItem(key));if(Array.isArray(a))log=a.filter(r=>Array.isArray(r)&&r.length===6&&Object.hasOwn(codes,r[3])).slice(-max)}catch{}
+ const box=document.createElement('details')
+ box.dataset.ttnLog='';box.dataset.original=''
+ box.innerHTML='<summary></summary><small></small><button type="button"></button><button type="button"></button><small role="status"></small><ol></ol>'
+ const [summary,desc,save,clear,note,list]=box.children
+ const iso=t=>t?new Date(t*1000).toISOString():''
+ const age=(t,s)=>s?Math.max(0,Math.floor((t-s)/60)):''
+ function render(){
+  summary.textContent=tr('Diagnoseprotokoll','Diagnostic log')+' · '+log.length
+  if(!box.open)return
+  desc.textContent=tr('Bis zu 500 Ereignisse lokal. Export mit UTC-Zeiten, ohne Schlüssel oder URLs.','Up to 500 local events. Export uses UTC times, without keys or URLs.')
+  save.textContent=tr('CSV exportieren','Export CSV');clear.textContent=tr('Löschen','Clear')
+  clear.disabled=save.disabled=!log.length
+  if(!stored)note.textContent=tr('Speichern nicht möglich · nur diese Sitzung','Storage unavailable · this session only')
+  list.replaceChildren()
+  for(const [t,v,src,code,route,s] of log.slice(-60).reverse()){
+   const li=document.createElement('li'),sub=document.createElement('small')
+   li.textContent=src+' · '+codes[code][+en()]+(route?' · '+route:'')
+   sub.textContent=new Date(t*1000).toLocaleString(en()?'en-GB':'de-DE')+(s?' · '+tr('Messalter ','Data age ')+age(t,s)+' min':'')
+   li.append(sub);list.append(li)
+  }
+ }
+ function mount(){
+  const target=document.querySelector('#themeBox')||document.querySelector('#releaseInfo h2')||document.querySelector('#releaseInfo > :first-child')
+  if(target&&!box.isConnected){target.after(box);render()}
+ }
+ function record(rows){
+  const t=Math.floor(Date.now()/1000)
+  for(const [src,code,route='',stamp=0] of rows)log.push([t,version,src,code,route,stamp])
+  log=log.slice(-max)
+  try{localStorage.setItem(key,JSON.stringify(log));stored=true}catch{stored=false}
+  render()
+ }
+ window.addEventListener('gridstatus',e=>{
+  if(!Array.isArray(e.detail))return
+  const rows=[]
+  for(const [name,time,via,ttl] of e.detail){
+   if(!known.has(name))continue
+   const s=Number.isFinite(time)&&time>0&&time<=Date.now()/1000?time:0
+   const code=!s?'missing':Date.now()/1000-s>ttl*3600?'old':via==='error'?'error':via==='archive'?'archive':via==='cache'||via==='API → cache'?'cache':'ok'
+   rows.push([name,code,routes.has(via)&&via!==code?via:'',s])
+  }
+  record(rows)
+ })
+ window.addEventListener('ttnfacts',e=>{
+  const [stamp,eu,h]=e.detail
+  const t=Number.isFinite(stamp)&&stamp>0&&stamp<=Date.now()/1000?stamp:0
+  record([['Hz',!t?'missing':Date.now()/1000-t>900?'old':'ok','',t],['EU',eu?'ok':'error'],['Highlights',h?'ok':'error']])
+ })
+ for(const name of ['online','offline'])window.addEventListener(name,()=>record([['Net',name]]))
+ window.addEventListener('error',()=>record([['JS','runtime']]))
+ window.addEventListener('unhandledrejection',()=>record([['JS','rejection']]))
+ document.addEventListener('click',e=>{if(e.target.closest('#refreshData'))record([['TTN','manual']])},true)
+ box.ontoggle=render
+ clear.onclick=()=>{
+  if(!confirm(tr('Alle Diagnoseeinträge auf diesem Gerät löschen?','Clear all local diagnostic events?')))return
+  log=[];record([]);note.textContent=tr('Gelöscht','Cleared')
+ }
+ save.onclick=()=>{
+  try{
+   const quote=x=>{let s=String(x);if(/^\s*[=+@-]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"'}
+   const header=tr('Zeit UTC;Version;Quelle;Status;Abrufweg;Messzeit UTC;Alter min','Time UTC;Version;Source;Status;Route;Reading UTC;Age min')
+   const csv='\uFEFF'+header+'\r\n'+log.map(([t,v,src,code,route,s])=>[iso(t),v,src,codes[code][+en()],route.trim(),iso(s),age(t,s)].map(quote).join(';')).join('\r\n')+'\r\n'
+   if(window.FileExport?.save)FileExport.save('csv',csv)
+   else{
+    const link=document.createElement('a')
+    link.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}))
+    link.download='TTN-Diagnose-'+Date.now()+'.csv';link.click()
+    setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+   }
+   note.textContent=tr('Export gestartet','Export started')
+  }catch{note.textContent=tr('Export fehlgeschlagen','Export failed')}
+ }
+ window.addEventListener('ttnlanguage',render)
+ const pane=document.getElementById('ttn-about')
+ if(pane)new MutationObserver(mount).observe(pane,{childList:true})
+ mount();record([['TTN','start'],['Net',navigator.onLine?'online':'offline']])
 })()
 </script>
 <style>

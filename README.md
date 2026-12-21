@@ -45,7 +45,7 @@ Die Dateien in `wetterkarten` enthalten vereinfachte Grenzen aus [Natural Earth 
 
 Der Schalter mit Mond oder Sonne zeigt das aktuelle Design. Ein Klick wechselt zwischen **Obsidian** (dunkel) und **Pearl** (hell). Die Startauswahl folgt dem System. Die manuelle Auswahl gilt für alle Rubriken und den Bildschirmschoner und bleibt im jeweiligen Browser pro Website gespeichert. Die öffentliche Seite und die lokale HA-Seite können unabhängig eingestellt werden.
 
-Die gemeinsame Vorlage `theme.html` wird mit `python3 prepare.py v4.13.0` vor der Prüfsummenberechnung in alle drei HTML-Dateien eingebettet.
+Die gemeinsame Vorlage `theme.html` wird mit `python3 prepare.py v4.30.0` vor der Prüfsummenberechnung in alle drei HTML-Dateien eingebettet.
 
 ## Was wird angezeigt?
 
@@ -62,7 +62,7 @@ Der Europa-Dienst holt Wetterdaten in vier Gruppen etwa alle 30 Minuten. Nach de
 Für Debian 12 oder neuer mit Python ab 3.11, systemd, Git und Home Assistant Container mit einem auf dem Host zugänglichen Konfigurationsverzeichnis. Für Home Assistant OS ist dieses Installationsskript nicht vorgesehen. Alle Befehle auf dem Linux-Host ausführen. Vor dem Installieren den Code und die Update-Hinweise unten prüfen.
 
 ```bash
-git clone --depth 1 --branch v4.25.0 https://github.com/starbase64/TTN-Stromnetz-Live-HA.git
+git clone --depth 1 --branch v4.30.0 https://github.com/starbase64/TTN-Stromnetz-Live-HA.git
 cd TTN-Stromnetz-Live-HA
 sudo python3 -I install.py
 ```
@@ -289,3 +289,9 @@ Die Pfeile zeigen gemeldete Nettoflüsse an schematischen Positionen, keine Leit
 - Jahresdaten aus [Our World in Data Energy](https://github.com/owid/energy-data) und Ember, CC BY 4.0, jüngstes vollständiges Jahr je Land ab 2020. [Länderpositionen](https://github.com/gavinr/world-countries-centroids).
 - © [OpenStreetMap-Mitwirkende](https://www.openstreetmap.org/copyright), Auszug [graid-ch](https://huggingface.co/datasets/graid-ch/osm-power-grid) vom 1.12.2026, von TTN vereinfacht und gerundet. Abgeleitete Datenbanken unter [ODbL 1.0](https://opendatacommons.org/licenses/odbl/), gzip-JSON für [Leitungen ab 220 kV](https://starbase64.github.io/TTN-Stromnetz-Live-HA/globe/infra-highvolt.gz), [Gleichstrom](https://starbase64.github.io/TTN-Stromnetz-Live-HA/globe/infra-hvdc.gz), [Seekabel](https://starbase64.github.io/TTN-Stromnetz-Live-HA/globe/infra-seaPower.gz) und [Umspannwerke](https://starbase64.github.io/TTN-Stromnetz-Live-HA/globe/infra-switchyards.gz). Nur erfasste Knoten und entsprechend gekennzeichnete Segmente. Unvollständig, keine Betriebsdaten.
 - [NYISO](https://mis.nyiso.com/public/csv/ExternalLimitsFlows/), [PJM](https://www.pjm.com/Charts/MISO.aspx), [BC Hydro](https://www.bchydro.com/bctc/system_cms/actual_flow/latest_values.txt) und [Nova Scotia Power](https://resourcesprd-nspower.aws.silvertech.net/oasis/current_report.shtml) ergänzen die EIA-Daten mit regionalen Messungen. Bei konkurrierenden Meldungen zum gleichen Paar zählt die jüngste, inklusive Null. Bei blockiertem EIA-Abruf gilt für den mitgelieferten Stand vom 19.12.2026 ebenfalls die 120-Stunden-Grenze. Verbundgebiete entsprechen nicht immer Verwaltungsgrenzen. Die Nettobilanz ist eine Teilsumme verfügbarer Meldungen, keine synchronisierte Handelsbilanz.
+
+### Netzfrequenz und Diagnose
+
+Unter Weltkarte öffnet die Netzfrequenz den Verlauf für 1, 6, 12, 24 Stunden oder 7 Tage. Energy-Charts liefert die Messwerte. Für ältere Tage bleiben Minima und Maxima je fünf Minuten erhalten. Elexon liefert britische Messwerte ohne Stromimporte in der Erzeugung. Unvollständige Reihen können fehlen. Bei EIA-930 gilt der Messzeitpunkt der Meldung. Bei einem Ausfall bleibt der letzte gültige Stand höchstens 120 Stunden sichtbar.
+
+Im Info-Bereich zeigt die Diagnose bis zu 500 lokal gespeicherte Ereignisse. Der CSV-Export enthält UTC-Zeiten, Version, Quelle, Abrufstatus und Messalter. Die Daten lassen sich dort löschen.

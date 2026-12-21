@@ -13,7 +13,7 @@ probe="""
  window.testTicker=()=>{
   const base={source:'GDACS',t:now(),url:'https://www.gdacs.org/'}
   reports=[{...base,title:'Gewitterwarnung '.repeat(30)},{...base,title:'Kurz'}]
-  story=0;showNews()
+  tech=[];story=0;showNews()
   const timing=scrollNews.effect.getTiming()
   if(timing.iterations!==3)throw Error('ticker iterations')
   pauseNews.click()
@@ -77,13 +77,14 @@ probe="""
  for(let j=0;j<a.length;j+=4)if(a[j]>110&&a[j]>a[j+2]&&a[j+3]>100)n++
  return n}
 """
-anchor=' localize();initAtlas();earthUpdate()'
+anchor=' localize();initAtlas();'
 assert html.count(anchor)==1
 html=html.replace(anchor,probe+anchor)
 with sync_playwright() as pw:
-    b=pw.chromium.launch(channel='chrome',args=['--disable-webgl'])
+    b=pw.chromium.launch(**({'executable_path':os.environ['CHROME_BIN']} if 'CHROME_BIN' in os.environ else {'channel':'chrome'}),args=['--disable-webgl'])
     for width in [1540,390]:
         p=b.new_page(viewport={'width':width,'height':940},locale='de-DE')
+        p.add_init_script("localStorage.setItem('ttn-pixelshift','off')")
         errors=[]
         p.on('pageerror',lambda e: errors.append(str(e)))
         p.route('https://localhost/europa.html*',lambda r:r.fulfill(body=html,content_type='text/html'))

@@ -18,13 +18,14 @@ probe="""
  }
  window.mapReady=()=>[!!cityBins,atlas.length,!!temps,temps?.t]
 """
-anchor=' localize();initAtlas();earthUpdate()'
+anchor=' localize();initAtlas();'
 assert html.count(anchor)==1
 html=html.replace(anchor,probe+anchor)
 with sync_playwright() as pw:
-    b=pw.chromium.launch(channel='chrome')
+    b=pw.chromium.launch(**({'executable_path':os.environ['CHROME_BIN']} if 'CHROME_BIN' in os.environ else {'channel':'chrome'}))
     for width in [1540,390]:
         p=b.new_page(viewport={'width':width,'height':940},locale='de-DE')
+        p.add_init_script("localStorage.setItem('ttn-pixelshift','off')")
         errors=[]
         p.on('pageerror',lambda e: errors.append(str(e)))
         p.route('https://localhost/europa.html*',lambda r:r.fulfill(body=html,content_type='text/html'))
@@ -49,6 +50,7 @@ with sync_playwright() as pw:
         assert p.is_disabled('#earthRotate')
         p.click('#earthFlat')
         print('Rotation OK',width)
+        p.select_option('#categoryMenu','earth')
         p.select_option('#layerMenu','base')
         for x,y,z,flat in [(-101,46,2,False),(-100,48,1.5,False),(-77,39,3,False),(98,61,2.4,False),(14,24,2.8,False),(79,31,2,False),(-105,52,2,True),(37.62,55.75,3.8,False),(139.75,35.67,4.2,False),(179,0,1.7,True)]:
             data=p.evaluate('args=>inspectMap(...args)',[x,y,z,flat])

@@ -23,13 +23,14 @@ probe="""
   spinning=false;return results.sort((a,b)=>a-b)[3]
  }
 """
-anchor=' localize();initAtlas();earthUpdate()'
+anchor=' localize();initAtlas();'
 assert html.count(anchor)==1
 html=html.replace(anchor,probe+anchor)
 with sync_playwright() as pw:
- b=pw.chromium.launch(channel='chrome',args=['--enable-unsafe-swiftshader','--use-angle=swiftshader'])
+ b=pw.chromium.launch(**({'executable_path':os.environ['CHROME_BIN']} if 'CHROME_BIN' in os.environ else {'channel':'chrome'}),args=['--enable-unsafe-swiftshader','--use-angle=swiftshader'])
  for gpu,width in [(True,1910),(True,390),(False,1280)]:
   p=b.new_page(viewport={'width':width,'height':1410 if width>500 else 855},device_scale_factor=1 if width>500 else 2,locale='de-DE')
+  p.add_init_script("localStorage.setItem('ttn-pixelshift','off')")
   errors=[]
   p.on('pageerror',lambda e: errors.append(str(e)))
   p.on('console',lambda msg:print(msg.text[:240]) if 'fallback' in msg.text else None)

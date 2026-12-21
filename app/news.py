@@ -44,7 +44,7 @@ def parse(k,body,now):
   except (ValueError,TypeError,OverflowError):continue
  return out
 def fetch(k):
- req=urllib.request.Request(feeds[k][1],headers={'User-Agent':'Stromnetz-HA/4.2 (private RSS reader)','Accept':'application/rss+xml, application/xml, text/xml, */*'})
+ req=urllib.request.Request(feeds[k][1],headers={'User-Agent':'TTN-Stromnetz-HA (private RSS reader)','Accept':'application/rss+xml, application/xml, text/xml, */*'})
  with urllib.request.urlopen(req,timeout=12) as res:return res.read(4000001)
 def run():
  p=Path('nachrichten.json')

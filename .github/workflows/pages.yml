@@ -29,6 +29,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Check collectors, updater and release sizes
+        run: |
+          python3 -m unittest test_update test_manual_update test_frequency test_grid_reports test_data_quality
+          python3 prepare.py "$(python3 -c 'import json;print(json.load(open("app/manifest.json"))["version"])')"
+          git diff --exit-code --stat -- app
       - name: Build dashboard and compact weather frames in parallel
         env:
           EIA_SECRET: ${{ secrets.EIAAPIKey || secrets.EIA_API_KEY }}

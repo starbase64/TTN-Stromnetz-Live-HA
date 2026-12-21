@@ -11,9 +11,26 @@ def parse(k,a,t):
     if k=="p":
         step=60*(a.get('interval_minutes') or 15)
         return [[s,s+step,round(v['day_ahead_price']/10,3)] for s,v in r if t-3600<s<t+90000 and ok(v.get('day_ahead_price'))]
+    # Learn which fuels normally report here. Do not treat a missing value as zero.
+    fuels={name for group in G for name in group.split()}
+    def total(row):
+        return sum(max(row[x],0) for x in fuels if ok(row.get(x)))
+    if k in ('g','l'):
+        from statistics import median
+        recent=[v for s,v in r if t-28800<s<=t]
+        values=[total(x) if k=='g' else x.get('load') for x in recent]
+        valid=[x for x in values if ok(x) and x>0]
+        baseline=median(valid) if len(valid)>=4 else None
+        required={x for x in fuels if len(recent)>=4 and sum(ok(v.get(x)) for v in recent)>=.8*len(recent)}
     for s,v in r:
         if not t-8*3600<s<=t:continue
-        if k=='l' and ok(v.get('load')) and v['load']>0:return [s,v['load']/1000]
+        if k in ('g','l'):
+            val=total(v) if k=='g' else v.get('load')
+            if not ok(val) or val<=0 or (baseline and val<baseline*.55):continue
+            if k=='l':return [s,round(val/1000,5)]
+            if any(not ok(v.get(x)) for x in required):continue
+            # UK partial feed only covers a subset of generators. GB is supplied by Elexon.
+            if a.get('country')=='uk' and not all(ok(v.get(x)) for x in ('nuclear','fossil_gas','wind_onshore')):continue
         if k=='f':
             f={N[key]:x for key,x in v.items() if key in N and ok(x)}
             if f and any(f.values()):return [s,f]
@@ -25,6 +42,11 @@ def run():
     p=Path('europa.json')
     try:d=json.loads(p.read_text())
     except (OSError,ValueError):d={}
+    for country in ('it','uk'):
+        entry=d.get(country,{})
+        if entry and not entry.get('validated'):
+            for field in ('g','l'):entry.pop(field,None)
+            entry['validated']=True
     t=int(time.time())
     import urllib.error
     state=Path('.europa-abrufe.json')
@@ -52,7 +74,7 @@ def run():
         url='https://api.energy-charts.info/v2/'+route+'?'+arg+(f'&start={t-28800}&end={t}' if k!='p' else '')
         h['attempt'][c]=t
         try:
-            with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'Stromnetz-HA/4.1'}),timeout=15) as res:a=json.loads(res.read(4000000))
+            with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'TTN-Stromnetz-HA'}),timeout=15) as res:a=json.loads(res.read(4000000))
             for j in ('gl' if k=='g' else k):
                 val=parse(j,a,t)
                 old=d.get(c,{}).get(j)
@@ -127,7 +149,7 @@ def forecast(group):
         current='temperature_2m,apparent_temperature,weather_code,cloud_cover,wind_speed_10m,relative_humidity_2m,precipitation,snowfall,is_day',
         hourly='temperature_2m,weather_code,precipitation_probability,wind_speed_10m,shortwave_radiation',
         timeformat='unixtime',forecast_hours=26)
-    req=urllib.request.Request('https://api.open-meteo.com/v1/forecast?'+urllib.parse.urlencode(params,safe=','),headers={'User-Agent':'TTN-Stromnetz-HA/4.4'})
+    req=urllib.request.Request('https://api.open-meteo.com/v1/forecast?'+urllib.parse.urlencode(params,safe=','),headers={'User-Agent':'TTN-Stromnetz-HA'})
     with urllib.request.urlopen(req,timeout=36) as res:
         data=json.loads(res.read(2000000))
     if isinstance(data,dict):data=[data]
@@ -189,7 +211,7 @@ from pathlib import Path
 UTC=dt.timezone.utc
 
 def get(url,limit=8000000):
-    req=urllib.request.Request(url,headers={'User-Agent':'TTN-Stromnetz-Live/4.26 (public grid dashboard)'})
+    req=urllib.request.Request(url,headers={'User-Agent':'TTN-Stromnetz-Live (public grid dashboard)'})
     with urllib.request.urlopen(req,timeout=9) as r:
         raw=r.read(limit+1)
         if len(raw)>limit:raise ValueError('size')
@@ -254,10 +276,10 @@ CANADA={'BCHA':'BC','MHEB':'MB','SPC':'SK','HQT':'QC','NBSO':'NB','AESO':'AB'}
 def eia_api(key):
     from urllib.parse import urlencode
     # Request a few UTC hours per attempt. Reject truncated sets.
-    for lag in (5,29,53,77,101):
+    for lag in (26,36,46,56,66,76,86,96,106):
         end=dt.datetime.now(UTC)-dt.timedelta(hours=lag)
         query=urlencode({'frequency':'hourly','data[0]':'value','api_key':key,'length':5000,
-            'start':(end-dt.timedelta(hours=3)).strftime('%Y-%m-%dT%H'),'end':end.strftime('%Y-%m-%dT%H')})
+            'start':(end-dt.timedelta(hours=9)).strftime('%Y-%m-%dT%H'),'end':end.strftime('%Y-%m-%dT%H')})
         payload=json.loads(get('https://api.eia.gov/v2/electricity/rto/interchange-data/data/?'+query))['response']
         if int(payload['total'])!=len(payload['data']):continue
         samples=defaultdict(dict)
@@ -318,8 +340,15 @@ def usa():
     url='https://www.eia.gov/electricity/gridmonitor/sixMonthFiles/EIA930_INTERCHANGE_'+suffix+'.csv'
     data=get(url,180000000)
     if not data.endswith(b'\n'):raise ValueError('incomplete csv')
-    # One common UTC hour. Keep one report per BA pair, never add both directions.
-    times={(now-dt.timedelta(days=i)).strftime('%m/%d/%Y 12:00:00 AM'):int((now-dt.timedelta(days=i)).replace(hour=0,minute=0,second=0,microsecond=0).timestamp()) for i in [0,1,-1]}
+    return interchange_csv(data,time.time())
+
+def interchange_csv(data,now):
+    # Source hours refer to UTC end times. Newest hours may only include eastern BAs.
+    times={}
+    for hour in range(120):
+        t=int(now//3600-hour)*3600
+        stamp=dt.datetime.fromtimestamp(t,UTC)
+        times[stamp.strftime('%m/%d/%Y %I:%M:%S %p').replace(' 0',' ')]=t
     samples=defaultdict(dict)
     for row in csv.reader(io.StringIO(data.decode('utf-8-sig'))):
         if len(row)!=9 or row[6] not in times or row[7]==row[8] or not row[4]:continue
@@ -329,11 +358,13 @@ def usa():
             if not b:continue # IESO is covered at higher resolution
         if b=='MEX':b='MX'
         key=tuple(sorted((row[0],row[3])))
-        samples[times[row[6]]].setdefault(key,(a,b,float(row[4])))
+        v=float(row[4])
+        if math.isfinite(v):samples[times[row[6]]].setdefault(key,(a,b,v))
     return aggregate(samples)
 
 def aggregate(samples):
-    t=max(t for t,x in samples.items() if len(x)>=30)
+    required=max(30,math.ceil(.95*max(map(len,samples.values()),default=0)))
+    t=max(t for t,x in samples.items() if len(x)>=required)
     sums=defaultdict(float)
     for a,b,v in samples[t].values():
         if b<a:a,b,v=b,a,-v
@@ -381,10 +412,34 @@ def nz():
 def britain():
     now=dt.datetime.now(UTC)
     fmt='%Y-%m-%dT%H:%MZ'
-    url='https://data.elexon.co.uk/bmrs/api/v1/system/frequency?from='+(now-dt.timedelta(hours=1)).strftime(fmt)+'&to='+now.strftime(fmt)
-    rows=json.loads(get(url))['data']
-    t,hz=max((ts(r['measurementTime']),r['frequency']) for r in rows if 45<r['frequency']<55)
-    return [],[['uk',t,None,None,hz]]
+    base='https://data.elexon.co.uk/bmrs/api/v1/'
+    query='?from='+(now-dt.timedelta(hours=3)).strftime(fmt)+'&to='+now.strftime(fmt)
+    stats=[]
+    try:
+        rows=json.loads(get(base+'system/frequency'+query))['data']
+        t,hz=max((ts(r['measurementTime']),r['frequency']) for r in rows if 45<r['frequency']<55)
+        stats.append(['uk',t,None,None,hz])
+    except Exception as exc:print('GB frequency',type(exc).__name__)
+    try:
+        gen=json.loads(get(base+'generation/outturn/summary'+query))
+        stats.append(gb_generation(gen,time.time()))
+    except Exception as exc:print('GB generation',type(exc).__name__)
+    try:
+        load=json.loads(get(base+'demand/outturn'+query))['data']
+        t,mw=max((ts(r['startTime']),r['initialDemandOutturn']) for r in load if r.get('initialDemandOutturn') and ts(r['startTime'])+1800<=time.time())
+        stats.append(['uk',t,None,mw,None])
+    except Exception as exc:print('GB demand',type(exc).__name__)
+    return [],stats
+
+def gb_generation(rows,now):
+    # Metered generation in Great Britain only. Interconnectors represent imports/exports.
+    for row in sorted(rows,key=lambda x:x['startTime'],reverse=True):
+        t=ts(row['startTime'])
+        if t+1800>now:continue
+        fuels={x['fuelType']:x['generation'] for x in row['data'] if not x['fuelType'].startswith('INT') and isinstance(x.get('generation'),(int,float)) and math.isfinite(x['generation'])}
+        if {'NUCLEAR','CCGT','WIND','BIOMASS'}<=fuels.keys():
+            return ['uk',t,sum(max(v,0) for v in fuels.values()),None,None]
+    raise ValueError('incomplete GB generation')
 
 def new_york():
     zone=ZoneInfo('America/New_York')

@@ -34,6 +34,11 @@ def update_grid():
     data = read('daten.json')
     europe = read('europa.json')
     attempts = read('attempts.json')
+    if not attempts.get('_validated'):
+        for c in ('it','uk'):
+            for field in ('g','l'):europe.get(c,{}).pop(field,None)
+            attempts[c]=-1
+        attempts['_validated']=now
     from highlights import pumps
     def task(key):
         try:
@@ -79,7 +84,7 @@ def update_grid():
             except Exception as e:print(c,k,e)
         attempts[c]=now
     # Stagger requests and rotate through the least recently attempted countries.
-    for i,c in enumerate(sorted(eu.C[1:],key=lambda c:attempts.get(c,0))[:6 if attempts else 2]):
+    for i,c in enumerate(sorted(eu.C[1:],key=lambda c:attempts.get(c,0))[:6 if len(attempts)>3 else 2]):
         if 'g' in blocked:break
         if i:time.sleep(32)
         country(c)
@@ -95,6 +100,11 @@ def headlines():
             news.feeds[k][1],headers={'User-Agent':'TTN-Stromnetz-Web/1.0 (+https://github.com/starbase64/TTN-Stromnetz-Live-HA)'}),timeout=15).read(4000001)
         news.run()
 
+def replace_once(html,old,new):
+    count=html.count(old)
+    if count!=1:raise ValueError(f'Expected one match for {old[:60]!r}, found {count}')
+    return html.replace(old,new,1)
+
 def fast_weather(html):
     coords={name:[lat,lon] for _,name,lat,lon in eu.locations()}
     def literal(data):
@@ -104,13 +114,13 @@ def fast_weather(html):
     start=html.index(' async function read(){',html.index('function weatherView(){'))
     end=html.index('\n}',start)
     html=html[:start]+block+html[end:]
-    html=html.replace('<p id="wxmsg"></p>', '<div><span id="wxmsg" role="status"></span> <button hidden id="wxretry">Neu laden</button></div>')
+    html=replace_once(html,'<p id="wxmsg"></p>', '<div><span id="wxmsg" role="status"></span> <button hidden id="wxretry">Neu laden</button></div>')
     left=html.index("  put('wxmsg',")
     right=html.index('\n',left)
     html=html[:left]+"""  const stale=!data||needs(city)
   put('wxmsg',!data?(busy?'Aktuelles Wetter wird geladen …':'Wetter gerade nicht verfügbar. Neuer Versuch automatisch.'):(stale?'Letzter Stand · Aktualisierung ausstehend':''))
   $('wxretry').hidden=!!data||busy||clock()<limitUntil"""+html[right:]
-    return html.replace('Wetterdaten · <a','Wetterdaten · bei veraltetem Stand Direktabruf bei <a')
+    return replace_once(html,'Wetterdaten · <a','Wetterdaten · bei veraltetem Stand Direktabruf bei <a')
 
 def build():
     shutil.copytree(root/"wetterkarten",site/"wetterkarten",dirs_exist_ok=True)
@@ -134,8 +144,8 @@ def build():
             with tempfile.TemporaryDirectory() as work:
                 page=Path(work)/source.name
                 shutil.copyfile(source,page)
-                embed(page,web=True)
-                html=page.read_text().replace("$('ticker').textContent='Wetter in Europa'", "$('ticker').textContent=''")
+                embed(page,version,web=True)
+                html=replace_once(page.read_text(),"$('ticker').textContent='Wetter in Europa'", "$('ticker').textContent=''")
         else:html=source.read_text().replace((root/'ha-update.html').read_text(),'')
         html,marker,tools=html.partition('<!-- tools:begin -->')
         start=html.index(' async function check(){',html.index('<dialog id="releaseInfo"'))

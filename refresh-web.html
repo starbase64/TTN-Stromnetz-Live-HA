@@ -17,13 +17,14 @@ html.saving .webActions{display:none!important}
  const button=document.getElementById('refreshData'),msg=document.getElementById('refreshMessage')
  let timer
  button.onclick=async()=>{
+  const en=document.documentElement.lang==='en'
   clearTimeout(timer)
   button.disabled=true
-  msg.textContent='Daten werden geprüft …'
+  msg.textContent=en?'Checking data …':'Daten werden geprüft …'
   try{
    const result=await window.refreshTTN()
-   msg.textContent=result||'Datenstand geprüft'
-  }catch{msg.textContent='Abruf fehlgeschlagen · bisherige Daten bleiben erhalten'}
+   msg.textContent=en?(/fehl|Fehler|nicht verfügbar/i.test(result||'')?'Refresh failed':'Data checked'):(result||'Datenstand geprüft')
+  }catch{msg.textContent=en?'Refresh failed · Previous data retained':'Abruf fehlgeschlagen · bisherige Daten bleiben erhalten'}
   finally{button.disabled=false;timer=setTimeout(()=>msg.textContent='',4000)}
  }
 })()

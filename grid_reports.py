@@ -10,7 +10,7 @@ from pathlib import Path
 UTC=dt.timezone.utc
 
 def get(url,limit=8000000):
-    req=urllib.request.Request(url,headers={'User-Agent':'TTN-Stromnetz-Live/4.26 (public grid dashboard)'})
+    req=urllib.request.Request(url,headers={'User-Agent':'TTN-Stromnetz-Live (public grid dashboard)'})
     with urllib.request.urlopen(req,timeout=40) as r:
         raw=r.read(limit+1)
         if len(raw)>limit:raise ValueError('size')
@@ -75,10 +75,10 @@ CANADA={'BCHA':'BC','MHEB':'MB','SPC':'SK','HQT':'QC','NBSO':'NB','AESO':'AB'}
 def eia_api(key):
     from urllib.parse import urlencode
     # Request a few UTC hours per attempt. Reject truncated sets.
-    for lag in (5,29,53,77,101):
+    for lag in (26,36,46,56,66,76,86,96,106):
         end=dt.datetime.now(UTC)-dt.timedelta(hours=lag)
         query=urlencode({'frequency':'hourly','data[0]':'value','api_key':key,'length':5000,
-            'start':(end-dt.timedelta(hours=3)).strftime('%Y-%m-%dT%H'),'end':end.strftime('%Y-%m-%dT%H')})
+            'start':(end-dt.timedelta(hours=9)).strftime('%Y-%m-%dT%H'),'end':end.strftime('%Y-%m-%dT%H')})
         payload=json.loads(get('https://api.eia.gov/v2/electricity/rto/interchange-data/data/?'+query))['response']
         if int(payload['total'])!=len(payload['data']):continue
         samples=defaultdict(dict)
@@ -139,8 +139,15 @@ def usa():
     url='https://www.eia.gov/electricity/gridmonitor/sixMonthFiles/EIA930_INTERCHANGE_'+suffix+'.csv'
     data=get(url,180000000)
     if not data.endswith(b'\n'):raise ValueError('incomplete csv')
-    # One common UTC hour. Keep one report per BA pair, never add both directions.
-    times={(now-dt.timedelta(days=i)).strftime('%m/%d/%Y 12:00:00 AM'):int((now-dt.timedelta(days=i)).replace(hour=0,minute=0,second=0,microsecond=0).timestamp()) for i in [0,1,-1]}
+    return interchange_csv(data,time.time())
+
+def interchange_csv(data,now):
+    # Source hours refer to UTC end times. Newest hours may only include eastern BAs.
+    times={}
+    for hour in range(120):
+        t=int(now//3600-hour)*3600
+        stamp=dt.datetime.fromtimestamp(t,UTC)
+        times[stamp.strftime('%m/%d/%Y %I:%M:%S %p').replace(' 0',' ')]=t
     samples=defaultdict(dict)
     for row in csv.reader(io.StringIO(data.decode('utf-8-sig'))):
         if len(row)!=9 or row[6] not in times or row[7]==row[8] or not row[4]:continue
@@ -150,11 +157,13 @@ def usa():
             if not b:continue # IESO is covered at higher resolution
         if b=='MEX':b='MX'
         key=tuple(sorted((row[0],row[3])))
-        samples[times[row[6]]].setdefault(key,(a,b,float(row[4])))
+        v=float(row[4])
+        if math.isfinite(v):samples[times[row[6]]].setdefault(key,(a,b,v))
     return aggregate(samples)
 
 def aggregate(samples):
-    t=max(t for t,x in samples.items() if len(x)>=30)
+    required=max(30,math.ceil(.95*max(map(len,samples.values()),default=0)))
+    t=max(t for t,x in samples.items() if len(x)>=required)
     sums=defaultdict(float)
     for a,b,v in samples[t].values():
         if b<a:a,b,v=b,a,-v
@@ -202,10 +211,34 @@ def nz():
 def britain():
     now=dt.datetime.now(UTC)
     fmt='%Y-%m-%dT%H:%MZ'
-    url='https://data.elexon.co.uk/bmrs/api/v1/system/frequency?from='+(now-dt.timedelta(hours=1)).strftime(fmt)+'&to='+now.strftime(fmt)
-    rows=json.loads(get(url))['data']
-    t,hz=max((ts(r['measurementTime']),r['frequency']) for r in rows if 45<r['frequency']<55)
-    return [],[['uk',t,None,None,hz]]
+    base='https://data.elexon.co.uk/bmrs/api/v1/'
+    query='?from='+(now-dt.timedelta(hours=3)).strftime(fmt)+'&to='+now.strftime(fmt)
+    stats=[]
+    try:
+        rows=json.loads(get(base+'system/frequency'+query))['data']
+        t,hz=max((ts(r['measurementTime']),r['frequency']) for r in rows if 45<r['frequency']<55)
+        stats.append(['uk',t,None,None,hz])
+    except Exception as exc:print('GB frequency',type(exc).__name__)
+    try:
+        gen=json.loads(get(base+'generation/outturn/summary'+query))
+        stats.append(gb_generation(gen,time.time()))
+    except Exception as exc:print('GB generation',type(exc).__name__)
+    try:
+        load=json.loads(get(base+'demand/outturn'+query))['data']
+        t,mw=max((ts(r['startTime']),r['initialDemandOutturn']) for r in load if r.get('initialDemandOutturn') and ts(r['startTime'])+1800<=time.time())
+        stats.append(['uk',t,None,mw,None])
+    except Exception as exc:print('GB demand',type(exc).__name__)
+    return [],stats
+
+def gb_generation(rows,now):
+    # Metered generation in Great Britain only. Interconnectors represent imports/exports.
+    for row in sorted(rows,key=lambda x:x['startTime'],reverse=True):
+        t=ts(row['startTime'])
+        if t+1800>now:continue
+        fuels={x['fuelType']:x['generation'] for x in row['data'] if not x['fuelType'].startswith('INT') and isinstance(x.get('generation'),(int,float)) and math.isfinite(x['generation'])}
+        if {'NUCLEAR','CCGT','WIND','BIOMASS'}<=fuels.keys():
+            return ['uk',t,sum(max(v,0) for v in fuels.values()),None,None]
+    raise ValueError('incomplete GB generation')
 
 def new_york():
     zone=ZoneInfo('America/New_York')
@@ -264,7 +297,7 @@ def publish():
     out=Path('_site/globe');out.mkdir(parents=True,exist_ok=True)
     def single(item):
         name,(fn,ttl,delay)=item;f=cache/('flow-'+name+'.json')
-        api=os.getenv('EIA_API_KEY') if name=='EIA-930' else None
+        api=os.getenv('EIA_API_KEY','').strip() if name=='EIA-930' else None
         state='cache'
         if api or not f.exists() or time.time()-f.stat().st_mtime>delay:
             try:
@@ -273,8 +306,8 @@ def publish():
                     try:
                         edges,stats=eia_api(api)
                         state='API'
-                    except Exception:
-                        print('::warning::EIA API unavailable, checking CSV cache')
+                    except Exception as exc:
+                        print('::warning::EIA API unavailable',type(exc).__name__,getattr(exc,'code',''), 'checking CSV cache')
                         state='API → CSV'
                         if f.exists() and time.time()-f.stat().st_mtime<delay:
                             edges,stats=json.loads(f.read_text())
@@ -287,8 +320,11 @@ def publish():
                 else:state='cache' if state!='API → cache' else state
             except Exception as e:
                 state='error'
-                print('::warning::',name,type(e).__name__)
-        if not f.exists() and name=='EIA-930':f=Path(__file__).with_name('eia_20261219.json')
+                print('::warning::',name,type(e).__name__,getattr(e,'code',''))
+        if name=='EIA-930' and not f.exists():
+            state='archive'
+            f=Path(__file__).with_name('eia_20261219.json')
+            print('::warning::EIA-930 archived readings only')
         edges,stats=json.loads(f.read_text()) if f.exists() else ([],[])
         edges=[e for e in edges if 0<=time.time()-e[3]<ttl*3600 and math.isfinite(e[2])]
         stats=[s for s in stats if 0<=time.time()-s[1]<ttl*3600]

@@ -646,7 +646,7 @@
     return [name,best?.stamp||0,route,best?.row[0]||0]
    })))
    try{localStorage.setItem(gridCache,JSON.stringify({base:merged,reports,status}))}catch{}
-   window.dispatchEvent(new Event('gridstatus'))
+   window.dispatchEvent(new CustomEvent('gridstatus',{detail:status}))
    return [merged,reports]
   }
   function hybridGrid(){
@@ -705,9 +705,15 @@
    if(grid()){
     if(!readings()){
      const rows=data.filter(r=>r.until>now()&&(!focusCode||r.a===focusCode||r.b===focusCode))
-     rows.sort((a,b)=>Number(inView(...nodes[b.a])&&inView(...nodes[b.b]))-Number(inView(...nodes[a.a])&&inView(...nodes[a.b])))
+     const visible=r=>inView(...nodes[r.a])&&inView(...nodes[r.b])
+     rows.sort((a,b)=>Number(visible(b))-Number(visible(a))||b.w-a.w)
+     let group
      el(head,'small',tr('Pfeil = Nettofluss · ⚡ = Erzeugung des Gebiets · Zeiten in Berlin','Arrow = net flow · ⚡ = area generation · Berlin time'))
      for(const r of rows){
+      if(group!==visible(r)){
+       group=visible(r)
+       el(list,'strong',group?tr('Im Kartenausschnitt','In view'):tr('Weitere Verbindungen','Other transfers'))
+      }
       const label=fullName(r.a)+' → '+fullName(r.b)
       item(list,label,power(r.w*1000),r.provider+' · '+date(r.t),()=>{
        const [x,y]=nodes[r.a],[u,v]=nodes[r.b]
@@ -2403,6 +2409,7 @@
   const get=path=>request(path).then(r=>r.json()).catch(()=>null)
   try{
    const [d,e,h]=await Promise.all([get(root+'daten.json'),get(root+'europa.json'),get(home+'globe/highlights.json')])
+   window.dispatchEvent(new CustomEvent('ttnfacts',{detail:[d?.fr?.v?.at(-1)?.[0]||0,!!e,!!h]}))
    if(d)german=d
    if(e)regional=e
    if(h)highlights=h

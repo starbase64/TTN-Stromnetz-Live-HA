@@ -129,13 +129,13 @@ def parse(k,a,t):
     for s,v in rows:
         if not all(valid(v.get(m)) for m in 'load wind_onshore wind_offshore solar renewable_share_of_generation renewable_share_of_load fossil_gas fossil_hard_coal fossil_brown_coal_lignite biomass hydro_run_of_river'.split()) or v['load']<=0: continue
         mix=[round(sum(v[m] for m in g.split() if valid(v.get(m)))/1000,4) for g in groups]
-        result.append([s,v['load']/1000,v['renewable_share_of_generation'],v['renewable_share_of_load'],mix])
+        result.append([s,round(v['load']/1000,5),v['renewable_share_of_generation'],v['renewable_share_of_load'],mix])
     return [x for x in result if x[0]>=result[-1][0]-86400]
 
 def national_gas(t):
     import csv, re
     url='https://www.bundesnetzagentur.de/SiteGlobals/Functions/SVG/_functions/csv_export.html?view=renderCSV&id=870304'
-    with urllib.request.urlopen(url,timeout=15) as response:
+    with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'TTN-Stromnetz-HA'}),timeout=15) as response:
         rows=csv.reader(response.read(500000).decode('latin1').splitlines(),delimiter=';')
         columns=list(enumerate(next(rows)))
         today=dt.datetime.fromtimestamp(t,zone).date()
