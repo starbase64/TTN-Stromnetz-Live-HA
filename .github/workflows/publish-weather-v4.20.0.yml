@@ -1,0 +1,27 @@
+name: Publish Stromnetz HA v4.20.0
+on:
+  push:
+    branches: [publish-weather-v4.20.0]
+    paths: ['.github/workflows/publish-weather-v4.20.0.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m unittest test_update
+          python3 prepare.py v4.20.0
+          git diff --exit-code --stat -- app
+          echo '4c5cf2368efe9c1e27b4084bf836fa999cc6581e088a30d1e852aedbaea94b5d  app/manifest.json' | sha256sum -c
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo 'Die Weltansicht startet bei jedem Laden mit automatischer Drehung und flacherem Blickwinkel. Einheitliche Zeitfelder und mobiles Layout. Lange Meldungen im Wetterticker laufen dreimal durch.' > /tmp/notes
+          echo >> /tmp/notes
+          echo "Manifest-SHA256: $(sha256sum app/manifest.json | cut -d' ' -f1)" >> /tmp/notes
+          gh release create v4.20.0 --title 'TTN Stromnetz Live HA 4.20.0' --target 9dfef1c2461c7be7967132324fcb3d00227d65f1 --latest -F /tmp/notes
+
