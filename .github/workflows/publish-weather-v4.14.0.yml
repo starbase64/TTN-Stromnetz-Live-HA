@@ -1,0 +1,26 @@
+name: Publish Stromnetz HA v4.14.0
+on:
+  push:
+    branches: [publish-weather-v4.14.0]
+    paths: ['.github/workflows/publish-weather-v4.14.0.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m unittest test_update
+          python3 prepare.py v4.14.0
+          git diff --exit-code --stat -- app
+          echo '6cb29d0be18288811da7a94e8b8532258b81cfb094fcd55d99e9c3d8c7bf98b4  app/manifest.json' | sha256sum -c
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo 'Wetterticker mit Artikellinks auf Deutsch und Englisch, Aktuelle Temperaturextreme der verfügbaren Stationen, DWD und Sensor.Community. Verbesserte Maussteuerung, dynamische Kreis- und Gemeindegrenzen und zuverlässigeres Nachladen der Satellitenbilder. Manuelle Updateprüfung im Infofenster.' > /tmp/notes
+          echo >> /tmp/notes
+          echo "Manifest-SHA256: $(sha256sum app/manifest.json | cut -d' ' -f1)" >> /tmp/notes
+          gh release create v4.14.0 --title 'TTN Stromnetz Live HA 4.14.0' --target 843cff530fcf9ba2d235c3000fc61b0ac02b2386 --latest -F /tmp/notes
