@@ -512,8 +512,8 @@
    brush.save();brush.lineCap='round';brush.lineJoin='round'
    for(const i of paths.sort((a,b)=>Number(a===focused)-Number(b===focused))){
     const iss=names[i][1]===25544,focus=i===focused
-    const span=focus?40:iss?18:key==='starlink'?3:8
-    brush.strokeStyle=focus?'#ffe59bd9':iss?'#ffcd49a0':'#a0e9ff68'
+    const span=focus?40:iss?18:key==='starlink'?4:8
+    brush.strokeStyle=focus?'#ffe59bd9':iss?'#ffcd49a0':'#a0e9ff88'
     brush.lineWidth=focus?1.8:iss?1.5:1
     brush.setLineDash(focus?[]:[3,4])
     brush.beginPath()
@@ -538,7 +538,9 @@
    if(!data||dragging||soil()||key==='lights')return
    const space=orbit(),items=space?data.meta[2]:data
    if(space&&!position(data,0)){info.textContent=tr('Bahndaten abgelaufen','Orbit predictions expired');return}
-   const cells=new Map(),size=space?27:66
+   const dense=space&&items.length>500
+   const size=dense?Math.max(30,Math.min(W,H)<520?64-zoom*4:55-zoom*3):space?27:66
+   const cells=new Map()
    for(let i=0;i<items.length;i++){
     const v=items[i],pt=space?position(data,i):[v.x,v.y]
     if(!pt)continue
@@ -547,12 +549,36 @@
     const iss=space&&v[1]===25544
     const k=iss?'iss':Math.floor(p[0]/size)+','+Math.floor(p[1]/(space?size:29))
     const b=cells.get(k)
-    if(b){b.n++;b.x+=(p[0]-b.x)/b.n;b.y+=(p[1]-b.y)/b.n;continue}
-    cells.set(k,{index:i,x:p[0],y:p[1],pt,n:1,iss,label:space?(iss?'ISS':''):v.value,desc:space?v[0]+' · NORAD '+v[1]+' · '+coord(...pt):v.desc})
+    if(b){
+     b.n++;b.x+=(p[0]-b.x)/b.n;b.y+=(p[1]-b.y)/b.n
+     if(dense){
+      const d=Math.hypot(p[0]-b.mx,p[1]-b.my)
+      if(d<b.dist){b.index=i;b.pt=pt;b.dist=d}
+     }
+     continue
+    }
+    const mx=(Math.floor(p[0]/size)+.5)*size,my=(Math.floor(p[1]/size)+.5)*size
+    cells.set(k,{index:i,mx,my,dist:Math.hypot(p[0]-mx,p[1]-my),x:p[0],y:p[1],pt,n:1,iss,label:space?(iss?'ISS':''):v.value,desc:space?v[0]+' · NORAD '+v[1]+' · '+coord(...pt):v.desc})
+   }
+   if(dense){
+    // Align each group badge with a real track near the cell centre.
+    for(const [k,b] of cells){
+     const [x,y]=screen(...b.pt)
+     if((x<controlRight+12&&y<controlBottom+8)||(x>W-60&&y>H-104)){cells.delete(k);continue}
+     b.x=x;b.y=y
+    }
    }
    if(space)groundTracks(cells)
+   if(dense)info.textContent+=' · '+tr('Zahl = Gruppe','Number = group')
    brush.save();brush.textAlign='center';brush.textBaseline='middle';brush.font='bold 11px system-ui'
    for(const b of [...cells.values()].sort((a,b)=>a.iss-b.iss)){
+    if(dense&&b.n>1){
+     b.r=b.n>99?13:10
+     brush.fillStyle='#061d35c9';brush.strokeStyle='#89eaffcc';brush.lineWidth=1
+     brush.beginPath();brush.arc(b.x,b.y,b.r,0,Math.PI*2);brush.fill();brush.stroke()
+     brush.fillStyle='#b9f4ff';brush.fillText(String(b.n),b.x,b.y,b.r*2-2)
+     targets.push(b);continue
+    }
     const label=b.n>1?'×'+b.n:b.label
     b.r=label?Math.ceil(brush.measureText(label).width/2)+5:4
     brush.fillStyle=b.iss?'#ffcd49':space?'#69e6fd':'#90f1cb';brush.strokeStyle='#092036';brush.lineWidth=1.5
