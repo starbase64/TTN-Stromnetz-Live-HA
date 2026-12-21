@@ -1,0 +1,27 @@
+name: Publish Stromnetz HA v4.29.0
+on:
+  push:
+    branches: [publish-weather-v4.29.0]
+    paths: ['.github/workflows/publish-weather-v4.29.0.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m unittest test_update test_manual_update test_grid_reports test_frequency
+          python3 prepare.py v4.29.0
+          git diff --exit-code --stat -- app
+          echo '8726e2b52de7fc205e40f37b1d404a275989ecb5246211b9802be5b888e6e9a1  app/manifest.json' | sha256sum -c
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo 'Netzfrequenz mit Zeitraumauswahl von einer Stunde bis sieben Tagen. Die letzte Auswahl bleibt gespeichert.' > /tmp/notes
+          echo >> /tmp/notes
+          echo "Manifest-SHA256: $(sha256sum app/manifest.json | cut -d' ' -f1)" >> /tmp/notes
+          gh release create v4.29.0 --title 'TTN Stromnetz Live HA 4.29.0' --target 2b92bb8709b15bb8422a73e505722e83e1d835ac --latest -F /tmp/notes
+
