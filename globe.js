@@ -23,8 +23,47 @@
   if(files.size>12)files.delete(files.keys().next().value)
   return files.get(path)
  }
+ // The ranges are observations, independent of the model timeline.
+ function extremes(){
+  const ticker=id('ticker')
+  if(!ticker)return
+  ticker.dataset.original=''
+  ticker.replaceChildren()
+  const t=now()
+  let low,high
+  for(const s of obs){
+   if(!Number.isFinite(s[5])||s[5]<-90||s[5]>60||!Number.isFinite(s[4])||s[4]>t||t-s[4]>5400)continue
+   if(!low||s[5]<low[5]||s[5]===low[5]&&s[4]>low[4])low=s
+   if(!high||s[5]>high[5]||s[5]===high[5]&&s[4]>high[4])high=s
+  }
+  if(!low||low===high){
+   ticker.textContent=tr('Keine aktuellen Stationswerte','No current station readings')
+   return
+  }
+  for(const [s,name,cls] of [[high,tr('Heißester Ort','Hottest place'),'hot'],[low,tr('Kältester Ort','Coldest place'),'cold']]){
+   const btn=document.createElement('button'),value=document.createElement('b'),place=document.createElement('span'),when=document.createElement('small')
+   const country=atlas.find(v=>contains(v,s[1],s[2]))
+   const stamp=new Date(s[4]*1000).toLocaleTimeString(en()?'en-GB':'de-DE',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Berlin'})
+   value.textContent=s[5].toLocaleString(en()?'en-GB':'de-DE')+' °C'
+   place.textContent=s[0]+(country?' · '+labels(country):'')
+   when.textContent=stamp
+   btn.className=cls
+   btn.title=name+' · '+place.textContent+' ('+s[3]+') · '+value.textContent+' · '+date(s[4])+' Berlin · '+tr('weltweit gemeldete METAR-Werte der letzten 90 Minuten','worldwide METAR reports from the last 90 minutes')
+   btn.setAttribute('aria-label',btn.title)
+   const title=document.createElement('span')
+   title.className='extremeCaption';title.textContent=name
+   btn.append(title,value,place,when)
+   btn.onclick=()=>{
+    if(now()-s[4]>5400){extremes();return}
+    if(country){countries.value=country.c;regions(country)}
+    selectStation({n:s[0],x:s[1],y:s[2],obs:s},true)
+   }
+   ticker.append(btn)
+  }
+ }
+ setInterval(()=>{if(!document.hidden)extremes()},60000)
  function localize(){
-  if(id('ticker'))id('ticker').textContent=tr('Wetter weltweit','World weather')
+  extremes()
   id('worldTitle').textContent=tr('Wetter weltweit','World weather')
   id('worldTip').textContent=tr('Land antippen zum Zoomen','Tap a country to zoom')
   const former=style.value
@@ -73,6 +112,7 @@
   return projection={key,lon,lat,angle}
  }
  // Decode remote imagery as pixels only. Retain the global fallback when tiles fail.
+ let tileTimer,backgroundKey,textureVersion=0
  async function tile(k,url){
   if(texture.has(k)||pending.has(k)||cooldown.get(k)>now())return
   pending.add(k)
@@ -85,11 +125,18 @@
    texture.set(k,g.getImageData(0,0,c.width,c.height))
    if(texture.size>88)texture.delete([...texture.keys()].find(a=>a!=='blue'))
   }catch{cooldown.set(k,now()+180)}
-  finally{pending.delete(k);if(!dragging)earthUpdate()}
+  finally{
+   pending.delete(k);textureVersion++
+   if(!dragging&&!tileTimer)tileTimer=setTimeout(()=>{tileTimer=0;if(!dragging)earthUpdate()},65)
+  }
  }
  function ground(){
-  const scale=Math.min(1,Math.sqrt((dragging?50000:490000)/(W*H)))
-  const w=base.width=Math.ceil(W*scale),h=base.height=Math.ceil(H*scale)
+  const view=[W,H,cx,cy,zoom,flat,style.value,textureVersion,dragging].join(',')
+  if(view===backgroundKey)return
+  backgroundKey=view
+  const scale=Math.min(1,Math.sqrt((dragging?36000:490000)/(W*H)))
+  const w=Math.ceil(W*scale),h=Math.ceil(H*scale)
+  if(base.width!==w||base.height!==h){base.width=w;base.height=h}
   const g=base.getContext('2d'),im=g.createImageData(w,h),pixels=im.data
   const z=Math.max(0,Math.min(style.value==='s2cloudless'?13:14,Math.round(Math.log2(R*Math.PI/256))))
   const m=2**z,keys=new Map(),blue=texture.get('blue')
@@ -186,7 +233,9 @@
  }
  function decorate(){
   const ratio=Math.min(2,devicePixelRatio)
-  ink.width=W*ratio;ink.height=H*ratio;brush.scale(ratio,ratio)
+  if(ink.width!==Math.floor(W*ratio)||ink.height!==Math.floor(H*ratio)){
+   ink.width=W*ratio;ink.height=H*ratio;brush.setTransform(ratio,0,0,ratio,0,0)
+  }else brush.clearRect(0,0,W,H)
   hits=[]
   for(const v of atlas)outline(v,v===selected)
   if(zoom>=1.8)for(const v of rows)outline(v,false)
@@ -310,6 +359,7 @@
   flight=requestAnimationFrame(move)
  }
  function locate(){
+  if(fingers.size&&dragging)return
   dragging=false;earthUpdate()
   if(zoom<1.6){selected=null;rows=[];towns=[];areaKey=semantic='';serial++;showList();return}
   const v=atlas.slice().reverse().find(v=>contains(v,cx,cy))
@@ -343,39 +393,69 @@
   cancelAnimationFrame(flight);clearTimeout(settle)
   const [a,b]=geo(x-dx,y-dy)
   zoom=Math.min(16,Math.max(0,zoom+z));camera()
-  if(Number.isFinite(a)){
+  // Rotate by screen displacement. Inverting the cursor on every drag
+  // accumulates latitude drift and has a singularity at the poles.
+  if(!z){
+   const speed=flat?1:Math.max(C,.25)
+   cx=wrap(cx-dx/(R*rad*speed));cy=limit(cy+dy/(R*rad))
+  }else if(Number.isFinite(a)){
    for(let i=0;i<5;i++){
     const [u,v]=geo(x,y)
     if(!Number.isFinite(u))break
     cx=wrap(cx+wrap(a-u));cy=limit(cy+b-v);camera()
    }
   }else{cx=wrap(cx-dx/R/rad);cy=limit(cy+dy/R/rad)}
-  dragging=true;earthUpdate();settle=setTimeout(locate,170)
+  dragging=true;earthUpdate();if(!fingers.size)settle=setTimeout(locate,170)
  }
  const fingers=new Map()
- let tap
- function point(e){const b=eu.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top]}
+ let tap,origin
+ function point(e){const b=origin||eu.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top]}
  function gesture(){
   const [a,b=a]=fingers.values()
   return [(a[0]+b[0])/2,(a[1]+b[1])/2,Math.max(1,Math.hypot(a[0]-b[0],a[1]-b[1]))]
  }
- eu.onpointerdown=e=>{
-  if(e.target!==eu||e.button!==0)return
-  eu.setPointerCapture(e.pointerId);fingers.set(e.pointerId,point(e));tap=fingers.size===1?point(e):null
+ function cancelDrag(){
+  const ids=[...fingers.keys()]
+  fingers.clear();tap=null;origin=null
+  for(const id of ids)if(eu.hasPointerCapture(id))eu.releasePointerCapture(id)
+  if(ids.length&&dragging){clearTimeout(settle);settle=setTimeout(locate,0)}
  }
- eu.onpointermove=e=>{
+ eu.onpointerdown=e=>{
+  if(e.target.closest('button,select,input,a')||e.button!==0)return
+  if(e.pointerType==='mouse'&&fingers.size)cancelDrag()
+  e.preventDefault()
+  if(!fingers.size)origin=eu.getBoundingClientRect()
+  eu.setPointerCapture(e.pointerId)
+  fingers.set(e.pointerId,point(e));tap=fingers.size===1?point(e):null
+ }
+ function movePointer(e){
   if(!fingers.has(e.pointerId))return
   const [u,v,d]=gesture()
   fingers.set(e.pointerId,point(e))
   const [x,y,l]=gesture()
   if(tap&&Math.hypot(x-tap[0],y-tap[1])<5)return
-  tap=null;adjust(x,y,Math.log2(l/d),x-u,y-v)
+  const [prevX,prevY]=tap||[u,v]
+  tap=null
+  if(x!==prevX||y!==prevY||l!==d)adjust(x,y,Math.log2(l/d),x-prevX,y-prevY)
+ }
+ eu.onpointermove=e=>{
+  if(e.pointerType==='mouse'&&!(e.buttons&1)){if(fingers.has(e.pointerId))cancelDrag();return}
+  movePointer(e)
  }
  eu.onpointerup=e=>{
-  if(fingers.delete(e.pointerId)&&tap)action(...tap)
-  tap=null
+  if(!fingers.has(e.pointerId))return
+  movePointer(e)
+  fingers.delete(e.pointerId)
+  if(!fingers.size){
+   origin=null
+   if(dragging){clearTimeout(settle);settle=setTimeout(locate,110)}
+  }
+  const click=tap;tap=null
+  if(click)action(...click)
  }
- eu.onpointercancel=eu.onlostpointercapture=e=>{fingers.delete(e.pointerId);tap=null}
+ eu.onpointercancel=eu.onlostpointercapture=e=>{if(fingers.has(e.pointerId))cancelDrag()}
+ window.addEventListener('blur',cancelDrag)
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelDrag();else extremes()})
  eu.addEventListener('wheel',e=>{e.preventDefault();adjust(...point(e),-Math.sign(e.deltaY)*Math.min(.6,Math.abs(e.deltaY)*(e.deltaMode?.12:.003)))},{passive:false})
  id('zoomIn').onclick=()=>adjust(W/2,H/2,.8)
  id('zoomOut').onclick=()=>adjust(W/2,H/2,-.8)
@@ -408,7 +488,7 @@
    obs=await (await request(home+'globe/stations.json')).json()
   }catch{}
   if(station){station=obs.find(s=>s[3]===station[3]&&now()-s[4]<10800);showReport()}
-  showList();earthUpdate()
+  extremes();showList();earthUpdate()
  }
  async function temperature(){
   const items=frames.ifs||[],row=items[nearest(items,now())]

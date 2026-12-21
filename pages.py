@@ -112,10 +112,19 @@ def build():
     for f in ('daten.json','europa.json','wetter.json','nachrichten.json'):
         shutil.copyfile(f,site/f)
     shutil.make_archive(str(site/'Stromnetz-Bildschirmschoner'),'zip',root/'screensaver')
-    version=json.loads((root/'app/manifest.json').read_text())['version']
+    version=json.loads((root/'app/manifest.json').read_text())['version']+'-web.1'
     save(site/'version.json',dict(version=version,checked=int(time.time())))
     for name in ('index','europa','nachrichten'):
-        html=(root/'app'/(name+'.html')).read_text()
+        source=root/'app'/(name+'.html')
+        if name=='europa':
+            # Rebuild the public globe without touching the signed-off HA bundle.
+            from integrate import embed
+            with tempfile.TemporaryDirectory() as work:
+                page=Path(work)/source.name
+                shutil.copyfile(source,page)
+                embed(page)
+                html=page.read_text().replace("$('ticker').textContent='Wetter in Europa'", "$('ticker').textContent=''")
+        else:html=source.read_text()
         html,marker,tools=html.partition('<!-- tools:begin -->')
         start=html.index(' async function check(){',html.index('<dialog id="releaseInfo"'))
         end=html.index('})()',start)

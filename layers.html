@@ -30,7 +30,21 @@ body.wx .wxActive .cityTag rect{fill-opacity:.82!important}
 
 @media(max-width:440px){body.wx header time{display:none}}
 @media(max-width:620px){#mapScale{flex-basis:100%;justify-content:start}body.wx #mapTime :is(button,select){padding:4px 7px}}
-#wsvg{isolation:isolate;overflow:hidden;border-radius:12px;cursor:grab;touch-action:none;background:radial-gradient(ellipse,#163854,#040d19 78%)}
+body.wx header #ticker{flex:1 1 270px;min-width:0;max-width:530px;display:grid;grid-template-columns:minmax(0,1fr);gap:2px;margin:0;font:12px Arial,sans-serif}
+body.wx header #ticker button{background:var(--tint);border:none;display:flex;align-items:center;text-align:left;gap:7px;min-width:0;max-width:100%;padding:3px 7px;border-radius:5px;font:inherit;color:var(--ink)}
+body.wx #ticker button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+body.wx #ticker button .extremeCaption{flex:0 0 86px;font-weight:bold}
+body.wx #ticker b{min-width:53px;font-size:13px}
+body.wx #ticker small{font-size:11px;color:var(--soft)}
+body.wx #ticker .hot b{color:#ffac73}
+body.wx #ticker .cold b{color:#67d8ff}
+[data-theme=light] body.wx #ticker .hot b{color:#a0390f}
+[data-theme=light] body.wx #ticker .cold b{color:#00598c}
+@media(max-width:1470px){body.wx header #stamp{display:none}}
+@media(max-width:1270px){body.wx header #ticker{order:8;flex-basis:100%;max-width:none;grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){body.wx header .webActions{margin-right:12px}body.wx #ticker button .extremeCaption{flex-basis:81px}}
+@media(max-width:700px){body.wx header #ticker{grid-template-columns:minmax(0,1fr)}}
+#wsvg{user-select:none;isolation:isolate;overflow:hidden;border-radius:12px;cursor:grab;touch-action:none;background:radial-gradient(ellipse,#163854,#040d19 78%)}
 #weather #wsvg canvas,.wxField{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 :is([data-theme=light],[data-look=pearl]) #wsvg{background:radial-gradient(ellipse,#ffffff,#c5ddeb)}
 #earthTools,#earthNav{position:absolute;display:flex;gap:4px;top:7px;left:6px;max-width:96%;flex-wrap:wrap}
