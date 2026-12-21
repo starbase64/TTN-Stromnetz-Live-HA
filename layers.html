@@ -13,7 +13,7 @@ body.wx #wmodes,body.wx #rChoice,body.wx #rMap .rLegend,body.wx #wlegend{display
 body.wx :is(#mapBar,#mapTime) :is(button,select){background:var(--panel);color:var(--ink);border:1px solid var(--edge);border-radius:8px;cursor:pointer;font:600 13px Arial;padding:6px 9px;min-height:33px;min-width:32px}
 body.wx :is(#mapBar,#mapTime) button:is(:hover,[aria-pressed=true]){background:var(--tint);border-color:var(--accent);color:var(--accent)}
 body.wx #mapBar select{max-width:calc(100% - 85px);color:var(--accent)}
-#mapBar #mapOptions{position:absolute;z-index:10;left:0;top:100%;margin-top:4px;padding:12px;width:min(290px,100%);box-sizing:border-box;background:var(--panel);border:1px solid var(--edge);border-radius:10px;box-shadow:0 6px 22px var(--shadow)}
+#mapBar #mapOptions{position:absolute;z-index:10;left:0;top:100%;margin-top:4px;padding:12px;width:min(290px,100%);max-height:55dvh;overflow:auto;box-sizing:border-box;background:var(--panel);border:1px solid var(--edge);border-radius:10px;box-shadow:0 6px 22px var(--shadow)}
 #mapOptions label{display:flex;align-items:center;gap:8px;padding:6px 0;cursor:pointer}
 body.wx #mapOptions input{accent-color:var(--accent);min-height:18px;margin:0;width:18px;height:18px;padding:0}
 body.wx #mapOptions input[type=range]{width:105px;flex:1}
@@ -92,7 +92,7 @@ body.wx #ticker b{min-width:45px}
   const div=document.createElement('div');div.id=tag;div.dataset.original='';div.innerHTML=html;return div
  }
  const bar=ui('mapBar','<select id="layerMenu"></select><button id="optionsToggle" aria-expanded="false" aria-controls="mapOptions">☷</button><button id="townToggle">Aa</button><div id="mapScale"></div><div id="mapOptions" hidden></div>')
- const time=ui('mapTime','<div class="readout"><output></output><span id="mapStatus"></span></div><input id="mapScrub" type="range" min="0" value="0" step="1"><div class="transport"><button id="prevFrame">◀</button><button id="playFrames">▶</button><button id="nextFrame">▶</button><button id="nowFrame"></button><select id="rate"><option>1×</option><option>2×</option><option>4×</option><option>8×</option></select><span></span></div>')
+ const time=ui('mapTime','<div class="readout"><output></output><span id="mapStatus"></span></div><input id="mapScrub" type="range" min="0" value="0" step="1"><div class="transport"><button id="prevFrame">◀</button><button id="playFrames">▶</button><button id="nextFrame">▶</button><button id="nowFrame"></button><select id="rate"><option>1×</option><option>2×</option><option>4×</option><option>8×</option><option>12×</option><option>16×</option><option>20×</option></select><span></span></div>')
  eu.before(bar);id('eTime').append(time)
  const menu=id('layerMenu'),opts=id('mapOptions'),scrub=id('mapScrub'),play=id('playFrames'),status=id('mapStatus'),stamp=time.querySelector('output'),source=time.querySelector('.transport span')
  const en=()=>document.documentElement.lang==='en',tr=(a,b)=>en()?b:a
@@ -122,8 +122,8 @@ body.wx #ticker b{min-width:45px}
  }
  const grids={ifs:[-180,90,.5,.5,721,361,15],dwd:[1,57,.014,.014,1301,851,1],opera:[-30,75,.05,.05,1901,1001,1],sat:[-29.95,74.95,.1,.1,950,500,4],flash:[1+1/60,56-1/60,1/30,1/30,540,300,4]}
  const root='https://starbase64.github.io/TTN-Stromnetz-Live-HA/maps2/'
- let frames={},host=eu,layer='base',seq=[],pos=0,playing=false,anim=!matchMedia('(prefers-reduced-motion: reduce)').matches,visible=true
- let labelsChosen=false
+ let frames={},host=eu,layer='night',seq=[],pos=0,playing=false,anim=!matchMedia('(prefers-reduced-motion: reduce)').matches,visible=false
+ let labelsChosen=false,showZones=true,showLights=true,showTracks=true
  let revision=0,loaded=null,ready=false,loading=false,opacity=.76,clouds=false,flow=false,shade=false,follow=true
  const memo=new Map(),now=()=>Date.now()/1000
  const date=t=>new Date(t*1000).toLocaleString(en()?'en-GB':'de-DE',{timeZone:'Europe/Berlin',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})
@@ -143,7 +143,7 @@ body.wx #ticker b{min-width:45px}
   id('townToggle').setAttribute('aria-pressed',String(visible))
   opts.innerHTML='<label>'+tr('Deckkraft','Opacity')+' <input type="range" min="10" max="100" value="'+Math.round(opacity*100)+'"></label>'
   opts.querySelector('input').oninput=e=>{opacity=e.target.value/100;applyOpacity()}
-  for(const [title,checked,change] of [[tr('Animationen','Animations'),anim,v=>{anim=v;if(!v)pause()}],[tr('Wolken','Clouds'),clouds,v=>clouds=v],[tr('Windströmung · 10 m','Wind flow · 10 m'),flow,v=>flow=v],[tr('Nachtseite','Night shading'),shade,v=>shade=v],[tr('Lokale Messstationen','Local weather stations'),localEnabled,v=>{localEnabled=v;showList()}]]){
+  for(const [title,checked,change] of [[tr('Animationen','Animations'),anim,v=>{anim=v;if(!v)pause()}],[tr('Wolken','Clouds'),clouds,v=>clouds=v],[tr('Windströmung · 10 m','Wind flow · 10 m'),flow,v=>flow=v],[tr('Nachtseite','Night shading'),shade,v=>shade=v],[tr('Zeitzonen · Tag und Nacht','Time zones · Day and night'),showZones,v=>showZones=v],[tr('Stadtlichter · NASA 2012','City lights · NASA 2012'),showLights,v=>showLights=v],[tr('Satellitenbahnen','Satellite ground tracks'),showTracks,v=>showTracks=v],[tr('Lokale Messstationen','Local weather stations'),localEnabled,v=>{localEnabled=v;showList()}]]){
    const el=document.createElement('label')
    el.innerHTML='<input type="checkbox">'+title
    el.firstChild.checked=checked
@@ -155,7 +155,7 @@ body.wx #ticker b{min-width:45px}
  function legend(){
   const [,,k,min,max,unit,colors]=layers[layer]
   id('mapScale').innerHTML=colors?min+' <i style="background:linear-gradient(90deg,#'+colors.split(' ').join(',#')+')"></i> '+max+' '+unit:
-   k==='sat'?'METEOSAT · 3 h':k==='flash'?'DWD · 15 min':'☀︎ / ☾'
+   k==='sun'?'<b id="utcNow" style="font-variant-numeric:tabular-nums;color:var(--accent)">'+new Date().toISOString().slice(11,19)+' UTC</b>':k==='sat'?'METEOSAT · 3 h':k==='flash'?'DWD · 15 min':'☀︎ / ☾'
  }
  function controls(){
   label(play,...(playing?['Pause','Pause']:['Abspielen','Play']))
@@ -236,7 +236,7 @@ body.wx #ticker b{min-width:45px}
    status.textContent=loading?tr('Lade Karten …','Loading maps …'):tr('Keine Kartendaten verfügbar','Map data unavailable')
    return
   }
-  const [t,run]=row
+  const t=k==='sun'&&follow?now():row[0],run=row[1]
   if(loaded?.k!==k){loaded=null;clear()}
   const observed=['flash','sat','opera'].includes(k)||k==='dwd'&&t<=run
   stamp.textContent=date(t)+' · '+(k==='sun'?tr('Sonnenstand','Sun position'):observed?tr('Beobachtung','Observation'):k==='dwd'||t>now()?tr('Prognose','Forecast'):tr('Modell','Model'))
@@ -283,13 +283,15 @@ body.wx #ticker b{min-width:45px}
  const count=721*361
  function render(resize=false){
   if(!loaded||time.hidden||document.hidden||!W||!H)return
-  const scale=Math.min(1,Math.sqrt((dragging?48000:320000)/(W*H)))
+  const scale=Math.min(1,Math.sqrt((dragging?36000:spinning?175000:320000)/(W*H)))
   const w=Math.ceil(W*scale),h=Math.ceil(H*scale)
   const key=[w,h,cx,cy,zoom,flat].join(',')
   if(resize&&paintKey===key)return
   paintKey=key
   if(canvas.width!==w||canvas.height!==h){canvas.width=motion.width=w;canvas.height=motion.height=h}
-  const {lon,lat,angle}=project(w,h,key)
+  const cameraData=project(w,h,[w,h,spinning?0:cx,cy,zoom,flat,spinning].join(','))
+  const {lon,lat,angle}=cameraData,shift=spinning?cx-cameraData.center:0
+  const zones=layer==='night'&&showZones&&zoneMap&&!dragging?new Uint8Array(w*h):null
   const {data,model,t,k}=loaded,g=grids[k]
   const img=ctx.createImageData(w,h),pixels=img.data
   const [,,,low,high,,colors]=layers[layer],ramp=colors&&palette(colors)
@@ -303,7 +305,7 @@ body.wx #ticker b{min-width:45px}
    return ((1-fx)*model[j]+fx*model[j+1])*(1-fy)+((1-fx)*model[j+721]+fx*model[j+722])*fy
   }
   for(let p=0;p<w*h;p++){
-   const x=lon[p],y=lat[p],j=4*p
+   const x=shift?wrap(lon[p]+shift):lon[p],y=lat[p],j=4*p
    if(!Number.isFinite(x))continue
    let r=0,b=0,c=0,a=0,val=null,strength=1
    const mx=(x+180)*2,my=(90-y)*2
@@ -349,11 +351,29 @@ body.wx #ticker b{min-width:45px}
     if(total){const s=l/total;r+=(212-r)*s;c+=(225-c)*s;b+=(244-b)*s;a=total}
    }
    if(night){
+    if(zones)zones[p]=zoneAt(x,y)
     const sun=Math.sin(y*rad)*Math.sin(decl)+Math.cos(y*rad)*Math.cos(decl)*Math.cos((day%1-.5)*Math.PI*2+x*rad)
     const l=.76*clamp((.03-sun)*5),total=l+a*(1-l)
     if(total){const s=l/total;r+=(8-r)*s;c+=(19-c)*s;b+=(47-b)*s;a=total}
+    if(showLights&&nightImage&&sun<0&&Math.abs(y)<85){
+     const m=nightImage,q=4*(Math.floor((90-y)*m.height/180)*m.width+Math.floor((x+180)*m.width/360))
+     const glow=clamp((m.data[q]-18)/145)*clamp(-sun*7)
+     if(glow>0){
+      r+=(255-r)*glow;c+=(202-c)*glow;b+=(107-b)*glow;a+=(1-a)*glow
+     }
+    }
    }
    pixels[j]=r;pixels[j+1]=c;pixels[j+2]=b;pixels[j+3]=255*a
+  }
+  if(zones){
+   for(let i=w+1;i<w*h;i++){
+    const id=zones[i]
+    if(!id||!(i%w))continue
+    if((zones[i-1]&&zones[i-1]!==id)||(zones[i-w]&&zones[i-w]!==id)){
+     const j=i*4
+     pixels[j]=137;pixels[j+1]=211;pixels[j+2]=245;pixels[j+3]=167
+    }
+   }
   }
   if(pressure){
    for(let p=w+1;p<w*h;p++)if(pressure[p]&&pressure[p-w]&&pressure[p-1]&&

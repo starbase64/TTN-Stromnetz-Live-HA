@@ -125,7 +125,7 @@
   id('earthHome').title=id('earthHome').ariaLabel=tr('Weltansicht','World view')
   id('zoomIn').ariaLabel=tr('Vergrößern','Zoom in')
   id('zoomOut').ariaLabel=tr('Verkleinern','Zoom out')
-  id('credit').innerHTML='NASA Blue Marble · <a target="_blank" rel="noopener" href="https://maps.eox.at/">Sentinel-2 cloudless 2016 © EOX</a> · © OpenStreetMap · Natural Earth · GeoNames · NOAA METAR · '+tr('IFS °C · ≈ Modellwert · Einwohner der Orte (GeoNames, Schätzung) · Berliner Zeit','IFS °C · ≈ model value · city population (GeoNames estimate) · Berlin time')
+  id('credit').innerHTML='NASA Blue Marble · VIIRS 2012 · Timezone Boundary Builder / © OpenStreetMap (ODbL) · <a target="_blank" rel="noopener" href="https://maps.eox.at/">Sentinel-2 cloudless 2016 © EOX</a> · © OpenStreetMap · Natural Earth · GeoNames · NOAA METAR · '+tr('IFS °C · ≈ Modellwert · Einwohner der Orte (GeoNames, Schätzung) · Berliner Zeit','IFS °C · ≈ model value · city population (GeoNames estimate) · Berlin time')
   if(atlas.length){
    const code=countries.value
    countries.replaceChildren(...atlas.slice().sort((a,b)=>labels(a).localeCompare(labels(b))).map(v=>new Option(labels(v),v.c)))
@@ -391,7 +391,7 @@
   }
   async function load(run=false){
    const token=++serial
-   targets=[];data=null;detail.textContent='';message='';sample.hidden=!model()
+   focused=-1;targets=[];data=null;detail.textContent='';message='';sample.hidden=!model()
    earthUpdate()
    if(!key)return
    if(model()&&!run){
@@ -431,10 +431,7 @@
      if(!next.length)throw Error()
      message='WSV · PEGELONLINE · '+next.length
     }else if(key==='lights'){
-     const img=await createImageBitmap(await (await request(home+'globe/lights.jpg')).blob())
-     const c=document.createElement('canvas');c.width=img.width;c.height=img.height
-     const g=c.getContext('2d');g.drawImage(img,0,0);img.close()
-     next=g.getImageData(0,0,c.width,c.height)
+     next=await lightsImage()
      message='NASA VIIRS 2012 · '+tr('Lichtquellen, keine Himmelshelligkeit','Light sources, not sky brightness')
     }else{
      next=await binary(key)
@@ -458,8 +455,8 @@
    }catch{if(token===serial)message=tr('Keine Daten · erneut aktualisieren','No data · try refreshing')}
    finally{if(token===serial)earthUpdate()}
   }
-  function position(obj,i){
-   const [start,n]=obj.meta,k=(now()-start)/60
+  function position(obj,i,instant=now()){
+   const [start,n]=obj.meta,k=(instant-start)/60
    if(i<0||k<0||k>=n-1)return null
    const j=2*(i*n+Math.floor(k)),f=k%1,a=obj.pos,x=a[j]/100
    return [wrap(x+wrap(a[j+2]/100-x)*f),(a[j+1]*(1-f)+a[j+3]*f)/100]
@@ -499,6 +496,41 @@
    }
    brush.drawImage(raster,0,0,W,H)
   }
+  let focused=-1
+  function groundTracks(cells){
+   if(!showTracks)return
+   const [start,n,names]=data.meta,t=now(),index=(t-start)/60
+   const buckets=new Set()
+   const paths=[]
+   for(const b of cells.values()){
+    const k=Math.floor(b.x/75)+','+Math.floor(b.y/60)
+    if(!b.iss&&buckets.has(k))continue
+    buckets.add(k)
+    paths.push(b.index)
+   }
+   if(focused>=0&&focused<names.length&&!paths.includes(focused))paths.push(focused)
+   brush.save();brush.lineCap='round';brush.lineJoin='round'
+   for(const i of paths.sort((a,b)=>Number(a===focused)-Number(b===focused))){
+    const iss=names[i][1]===25544,focus=i===focused
+    const span=focus?40:iss?18:key==='starlink'?4:8
+    brush.strokeStyle=focus?'#ffe59bd9':iss?'#ffcd49a0':'#a0e9ff88'
+    brush.lineWidth=focus?1.8:iss?1.5:1
+    brush.setLineDash(focus?[]:[3,4])
+    brush.beginPath()
+    let last=null
+    const from=Math.max(0,index-Math.min(index,span*.35)),to=Math.min(n-1.001,index+span)
+    for(let k=from;k<=to+.249;k+=.25){
+     const pt=position(data,i,start+Math.min(k,to)*60)
+     const p=pt&&screen(...pt)
+     if(!p){last=null;continue}
+     if(!last||flat&&Math.abs(p[0]-last[0])>Math.PI*R)brush.moveTo(...p)
+     else brush.lineTo(...p)
+     last=p
+    }
+    brush.stroke()
+   }
+   brush.restore()
+  }
   function draw(){
    targets=[]
    info.textContent=message
@@ -506,7 +538,9 @@
    if(!data||dragging||soil()||key==='lights')return
    const space=orbit(),items=space?data.meta[2]:data
    if(space&&!position(data,0)){info.textContent=tr('Bahndaten abgelaufen','Orbit predictions expired');return}
-   const cells=new Map(),size=space?27:66
+   const dense=space&&items.length>500
+   const size=dense?Math.max(30,Math.min(W,H)<520?64-zoom*4:55-zoom*3):space?27:66
+   const cells=new Map()
    for(let i=0;i<items.length;i++){
     const v=items[i],pt=space?position(data,i):[v.x,v.y]
     if(!pt)continue
@@ -515,11 +549,36 @@
     const iss=space&&v[1]===25544
     const k=iss?'iss':Math.floor(p[0]/size)+','+Math.floor(p[1]/(space?size:29))
     const b=cells.get(k)
-    if(b){b.n++;b.x+=(p[0]-b.x)/b.n;b.y+=(p[1]-b.y)/b.n;continue}
-    cells.set(k,{x:p[0],y:p[1],pt,n:1,iss,label:space?(iss?'ISS':''):v.value,desc:space?v[0]+' · NORAD '+v[1]+' · '+coord(...pt):v.desc})
+    if(b){
+     b.n++;b.x+=(p[0]-b.x)/b.n;b.y+=(p[1]-b.y)/b.n
+     if(dense){
+      const d=Math.hypot(p[0]-b.mx,p[1]-b.my)
+      if(d<b.dist){b.index=i;b.pt=pt;b.dist=d}
+     }
+     continue
+    }
+    const mx=(Math.floor(p[0]/size)+.5)*size,my=(Math.floor(p[1]/size)+.5)*size
+    cells.set(k,{index:i,mx,my,dist:Math.hypot(p[0]-mx,p[1]-my),x:p[0],y:p[1],pt,n:1,iss,label:space?(iss?'ISS':''):v.value,desc:space?v[0]+' · NORAD '+v[1]+' · '+coord(...pt):v.desc})
    }
+   if(dense){
+    // Align each group badge with a real track near the cell centre.
+    for(const [k,b] of cells){
+     const [x,y]=screen(...b.pt)
+     if((x<controlRight+12&&y<controlBottom+8)||(x>W-60&&y>H-104)){cells.delete(k);continue}
+     b.x=x;b.y=y
+    }
+   }
+   if(space)groundTracks(cells)
+   if(dense)info.textContent+=' · '+tr('Zahl = Gruppe','Number = group')
    brush.save();brush.textAlign='center';brush.textBaseline='middle';brush.font='bold 11px system-ui'
    for(const b of [...cells.values()].sort((a,b)=>a.iss-b.iss)){
+    if(dense&&b.n>1){
+     b.r=b.n>99?13:10
+     brush.fillStyle='#061d35c9';brush.strokeStyle='#89eaffcc';brush.lineWidth=1
+     brush.beginPath();brush.arc(b.x,b.y,b.r,0,Math.PI*2);brush.fill();brush.stroke()
+     brush.fillStyle='#b9f4ff';brush.fillText(String(b.n),b.x,b.y,b.r*2-2)
+     targets.push(b);continue
+    }
     const label=b.n>1?'×'+b.n:b.label
     b.r=label?Math.ceil(brush.measureText(label).width/2)+5:4
     brush.fillStyle=b.iss?'#ffcd49':space?'#69e6fd':'#90f1cb';brush.strokeStyle='#092036';brush.lineWidth=1.5
@@ -538,7 +597,7 @@
    const b=targets.findLast(t=>Math.abs(t.x-x)<=Math.max(10,t.r)&&Math.abs(t.y-y)<=12)
    if(!b)return false
    if(b.n>1&&zoom<16){detail.textContent='';fly(...b.pt,zoom+2)}
-   else detail.textContent=b.desc
+   else {detail.textContent=b.desc;if(orbit()){focused=focused===b.index?-1:b.index;earthUpdate()}}
    return true
   }
   picker.onchange=()=>{pauseSpin();key=picker.value;last='';load()}
@@ -548,8 +607,95 @@
   setInterval(()=>{if(!document.hidden&&orbit()&&!dragging)earthUpdate()},5000)
   setInterval(()=>{if(!document.hidden&&(orbit()||gauge()))load(true)},900000)
   language()
-  return {draw,paint,tap,active:()=>!!data}
+  return {binary,draw,paint,tap,active:()=>!!data}
  })()
+ // Live clocks remain independent of the forecast scrubber.
+ let zoneMap,nightImage,nightPromise,zonesBusy=false
+ const zoneFormat=new Map(),zoneCache=new Map()
+ let clockMinute=-1
+ function utcTick(){
+  if(document.hidden)return
+  const d=new Date(),clock=id('utcNow')
+  if(clock)clock.textContent=d.toISOString().slice(11,19)+' UTC'
+  if(clockMinute===Math.floor(+d/60000))return
+  clockMinute=Math.floor(+d/60000);zoneCache.clear()
+  if(layer==='night'&&follow&&!playing&&loaded?.k==='sun'){
+   loaded.t=now();stamp.textContent=date(loaded.t)+' · '+tr('Sonnenstand','Sun position')
+  }
+  if(layer==='night'||shade){paintKey='';earthUpdate()}
+ }
+ function zoneAt(x,y){
+  if(!zoneMap)return 0
+  const i=Math.min(3599,Math.max(0,Math.floor((x+180)*10)))
+  const j=Math.min(1799,Math.max(0,Math.floor((90-y)*10)))
+  return zoneMap.bytes[j*3600+i]
+ }
+ function clockAt(code){
+  if(!code||!zoneMap)return null
+  if(zoneCache.has(code))return zoneCache.get(code)
+  let result=null
+  try{
+   const zone=zoneMap.meta[0][code]
+   if(!zoneFormat.has(zone))zoneFormat.set(zone,new Intl.DateTimeFormat('en-GB',{timeZone:zone,hourCycle:'h23',hour:'2-digit',minute:'2-digit',timeZoneName:'longOffset'}))
+   const parts=Object.fromEntries(zoneFormat.get(zone).formatToParts(new Date()).map(a=>[a.type,a.value]))
+   const offset=parts.timeZoneName.replace('GMT','UTC').replace(/:00$/,'').replace(/([+-])0(\d)/,'$1$2')
+   result={offset,time:parts.hour+':'+parts.minute}
+  }catch{}
+  zoneCache.set(code,result)
+  return result
+ }
+ async function lightsImage(){
+  if(!nightPromise)nightPromise=(async()=>{
+   const img=await createImageBitmap(await (await request(home+'globe/lights.jpg')).blob())
+   const c=document.createElement('canvas');c.width=img.width;c.height=img.height
+   const g=c.getContext('2d');g.drawImage(img,0,0);img.close()
+   return g.getImageData(0,0,c.width,c.height)
+  })().catch(e=>{nightPromise=null;throw e})
+  return nightPromise
+ }
+ function loadNight(){
+  if(!nightImage)lightsImage().then(img=>{nightImage=img;paintKey='';earthUpdate()}).catch(()=>{})
+  if(zoneMap||zonesBusy)return
+  zonesBusy=true
+  extra.binary('zones').then(obj=>{
+   if(obj.meta[1]!==3600||obj.meta[2]!==1800||obj.bytes.length!==6480000)throw Error()
+   zoneMap=obj;paintKey='';earthUpdate()
+  }).catch(()=>{}).finally(()=>{zonesBusy=false})
+ }
+ function zoneLabels(){
+  if(!zoneMap||!showZones||layer!=='night'||visible||dragging||extra.active())return
+  const placed=[],offsets=new Set()
+  const step=Math.max(16,Math.min(W,H)/18),cap=Math.min(20,Math.max(3,Math.floor(W*H/39000)))
+  brush.save();brush.textAlign='center';brush.textBaseline='middle'
+  // Search outwards from the centre for readable, separated time labels.
+  const candidates=[]
+  for(let y=21;y<H-21;y+=step)for(let x=39;x<W-39;x+=step){
+   if(x<controlRight+40&&y<controlBottom+18||x>W-86&&y>H-110)continue
+   const [lon,lat]=geo(x,y)
+   if(!Number.isFinite(lon))continue
+   const zone=zoneAt(lon,lat)
+   if(!zone)continue
+   const c=clockAt(zone)
+   if(!c)continue
+   const d=Math.hypot((x-W/2)/W,(y-H/2)/H)
+   const edge=[[-14,0],[14,0],[0,13],[0,-13]].filter(([a,b])=>{
+    const p=geo(x+a,y+b)
+    return !Number.isFinite(p[0])||zoneAt(...p)!==zone
+   }).length
+   candidates.push({x,y,c,score:edge*.18+d})
+  }
+  for(const {x,y,c} of candidates.sort((a,b)=>a.score-b.score)){
+   if(offsets.has(c.offset)||placed.some(p=>Math.abs(p.x-x)<91&&Math.abs(p.y-y)<65))continue
+   placed.push({x,y});offsets.add(c.offset)
+   brush.fillStyle='#06162db8';brush.beginPath();brush.roundRect(x-34,y-17,68,34,7);brush.fill()
+   brush.font='600 10px system-ui';brush.fillStyle='#90dcff';brush.fillText(c.offset,x,y-7)
+   brush.font='bold 12px system-ui';brush.fillStyle='#fff';brush.fillText(c.time,x,y+7)
+   if(placed.length>=cap)break
+  }
+  brush.restore()
+ }
+ setInterval(utcTick,1000)
+ document.addEventListener('visibilitychange',utcTick)
  // Country boundaries and the sidebar follow the selection. City labels span the whole viewport.
  let cityBins=null,cityLoading=false,cityView='',cityPicks=[]
  async function loadCities(){
@@ -671,6 +817,7 @@
   if(visible&&!dragging&&!extra.active()){
    placeLabels()
   }
+  zoneLabels()
   extra.draw()
   if(marker){
    const p=screen(marker.x,marker.y)
@@ -959,7 +1106,7 @@
   if(row)try{temps={data:await bytes(row,'ifs'),t:row[0]};earthUpdate()}catch{}
  }
  function initAtlas(){
-  loadCities()
+  loadCities();loadNight()
   tile('blue',home+'globe/blue.jpg')
   json('globe/atlas.json').then(data=>{atlas=data;cityView='';atlasError=false;localize();earthUpdate()}).catch(()=>{atlasError=true;showList()})
   observations()
