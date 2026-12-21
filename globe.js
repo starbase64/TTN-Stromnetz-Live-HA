@@ -662,35 +662,63 @@
    zoneMap=obj;paintKey='';earthUpdate()
   }).catch(()=>{}).finally(()=>{zonesBusy=false})
  }
- function zoneLabels(){
-  if(!zoneMap||!showZones||layer!=='night'||visible||dragging||extra.active())return
-  const placed=[],offsets=new Set()
-  const step=Math.max(16,Math.min(W,H)/18),cap=Math.min(20,Math.max(3,Math.floor(W*H/39000)))
-  brush.save();brush.textAlign='center';brush.textBaseline='middle'
-  // Search outwards from the centre for readable, separated time labels.
-  const candidates=[]
-  for(let y=21;y<H-21;y+=step)for(let x=39;x<W-39;x+=step){
-   if(x<controlRight+40&&y<controlBottom+18||x>W-86&&y>H-110)continue
-   const [lon,lat]=geo(x,y)
-   if(!Number.isFinite(lon))continue
-   const zone=zoneAt(lon,lat)
-   if(!zone)continue
-   const c=clockAt(zone)
+ // The meridian of each badge is fixed even when the camera moves. At a
+ // boundary use the clock of the zone immediately to its east.
+ let equatorList=[],equatorMinute=-1
+ function equatorAnchors(){
+  if(!zoneMap)return []
+  if(equatorMinute===clockMinute)return equatorList
+  equatorMinute=clockMinute
+  const bands=[]
+  let last
+  for(let i=0;i<3600;i++){
+   const lon=i/10-180,c=clockAt(zoneAt(lon+.05,0))
    if(!c)continue
-   const d=Math.hypot((x-W/2)/W,(y-H/2)/H)
-   const edge=[[-14,0],[14,0],[0,13],[0,-13]].filter(([a,b])=>{
-    const p=geo(x+a,y+b)
-    return !Number.isFinite(p[0])||zoneAt(...p)!==zone
-   }).length
-   candidates.push({x,y,c,score:edge*.18+d})
+   if(last?.clock.offset===c.offset){last.span++;continue}
+   last={lon,span:1,clock:c};bands.push(last)
   }
-  for(const {x,y,c} of candidates.sort((a,b)=>a.score-b.score)){
-   if(offsets.has(c.offset)||placed.some(p=>Math.abs(p.x-x)<91&&Math.abs(p.y-y)<65))continue
-   placed.push({x,y});offsets.add(c.offset)
-   brush.fillStyle='#06162db8';brush.beginPath();brush.roundRect(x-34,y-17,68,34,7);brush.fill()
-   brush.font='600 10px system-ui';brush.fillStyle='#90dcff';brush.fillText(c.offset,x,y-7)
-   brush.font='bold 12px system-ui';brush.fillStyle='#fff';brush.fillText(c.time,x,y+7)
-   if(placed.length>=cap)break
+  if(bands.length>1&&bands[0].clock.offset===last.clock.offset)last.span+=bands.shift().span
+  // Prefer broad continuous bands over tiny islands sharing their offset.
+  const seen=new Set()
+  equatorList=bands.sort((a,b)=>b.span-a.span).filter(b=>{
+   if(seen.has(b.clock.offset))return false
+   seen.add(b.clock.offset);return true
+  })
+  return equatorList
+ }
+ function equatorFields(){
+  const compact=W<520,hw=compact?26:32,hh=compact?15:17
+  const anchors=[],fields=[]
+  const smooth=t=>{t=Math.min(1,Math.max(0,t));return t*t*(3-2*t)}
+  for(const band of equatorAnchors()){
+   const {lon,clock}=band
+   // Resolve density by map scale, never by distance to the viewport centre.
+   if(anchors.some(a=>2*R*Math.sin(Math.abs(wrap(lon-a.lon))*rad/2)<2*hw+8))continue
+   const d=wrap(lon-cx)*rad
+   const x=W/2+R*(flat?d:Math.sin(d)),y=H/2+R*(flat?cy*rad:S*Math.cos(d))
+   let fade=flat?1:smooth((Math.PI/2-Math.abs(d))/.32)
+   fade*=smooth(Math.min(x-hw,W-x-hw,y-hh,H-y-hh)/18)
+   fade*=smooth(Math.max(x-hw-controlRight,y-hh-controlBottom)/13)
+   fade*=smooth(Math.max(W-54-x-hw,H-96-y-hh)/13)
+   // Include just-hidden neighbours when fading to avoid a sudden change
+   // in spacing as a higher-priority line crosses the horizon.
+   for(const a of anchors){
+    if(Math.abs(wrap(lon-a.lon))>90)continue
+    fade*=smooth(Math.max(Math.abs(x-a.x)-2*hw-3,Math.abs(y-a.y)-2*hh-3)/12)
+   }
+   anchors.push({lon,x,y})
+   if(fade>0)fields.push({lon,x,y,clock,hw,hh,fade})
+  }
+  return fields
+ }
+ function zoneLabels(){
+  if(!zoneMap||!showZones||layer!=='night'||visible||extra.active())return
+  brush.save();brush.textAlign='center';brush.textBaseline='middle'
+  for(const {x,y,hw,hh,clock,fade} of equatorFields()){
+   brush.globalAlpha=fade
+   brush.fillStyle='#06162dd6';brush.beginPath();brush.roundRect(x-hw,y-hh,2*hw,2*hh,7);brush.fill()
+   brush.font='600 10px system-ui';brush.fillStyle='#90dcff';brush.fillText(clock.offset,x,y-7,2*hw-4)
+   brush.font='bold 12px system-ui';brush.fillStyle='#fff';brush.fillText(clock.time,x,y+7)
   }
   brush.restore()
  }

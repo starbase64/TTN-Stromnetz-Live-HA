@@ -8,7 +8,7 @@ if os.getenv('CHECK_DEPLOYED'):
     import urllib.request
     for _ in range(32):
         html=urllib.request.urlopen(root+'europa.html?ci='+str(int(time.time())),timeout=15).read().decode()
-        if 'function zoneLabels()' in html:break
+        if 'function equatorFields()' in html:break
         time.sleep(15)
 probe="""
  window.spinStatus=()=>[spinning,cx,inView]

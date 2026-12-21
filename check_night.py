@@ -7,12 +7,39 @@ html=Path('app/europa.html').read_text()
 if os.getenv('CHECK_DEPLOYED'):
     for _ in range(34):
         html=urllib.request.urlopen(root+'europa.html?ci='+str(int(time.time())),timeout=15).read().decode()
-        if 'function zoneLabels()' in html:break
+        if 'function equatorFields()' in html:break
         time.sleep(15)
 probe="""
  window.dayInfo=()=>[!!zoneMap,!!nightImage,layer,follow,loaded?.t]
  window.clocks=()=>[[13.4,52.5],[77.2,28.6],[85.32,27.7],[-74,40.7],[139.7,35.6]].map(p=>clockAt(zoneAt(...p)))
  window.nightView=()=>{pauseSpin();cx=15;cy=38;zoom=.55;camera();earthUpdate()}
+ window.sweep=()=>{
+   const save=[cx,cy,zoom,flat]
+   const counts=[]
+   for(const mode of [false,true]){
+    flat=mode;cy=mode?0:39;zoom=0
+    const longitude=new Map()
+    let last=new Map(),maxChange=0
+    for(let i=0;i<=1440;i++){
+     cx=i/4-180;camera()
+     const fields=equatorFields()
+     const next=new Map()
+     for(const a of fields){
+      const offset=a.clock.offset,p=screen(a.lon,0)
+      if(!p||Math.hypot(p[0]-a.x,p[1]-a.y)>.01)throw Error('off equator')
+      if(longitude.has(offset)&&longitude.get(offset)!==a.lon)throw Error('anchor changed')
+      longitude.set(offset,a.lon);next.set(offset,a.fade)
+      if(fields.some(b=>a!==b&&Math.abs(a.x-b.x)<2*a.hw&&Math.abs(a.y-b.y)<2*a.hh))throw Error('overlap')
+     }
+     for(const k of new Set([...last.keys(),...next.keys()]))if(i)maxChange=Math.max(maxChange,Math.abs((last.get(k)||0)-(next.get(k)||0)))
+     last=next
+     if(!mode)counts.push(fields.length)
+    }
+    if(maxChange>.35)throw Error('abrupt opacity '+maxChange)
+   }
+   ;[cx,cy,zoom,flat]=save;camera()
+   return [Math.min(...counts),Math.max(...counts),equatorAnchors().map(b=>[b.lon,b.clock.offset])]
+ }
  window.seeLights=()=>{const a=ctx.getImageData(0,0,canvas.width,canvas.height).data;let n=0
  for(let j=0;j<a.length;j+=4)if(a[j]>110&&a[j]>a[j+2]&&a[j+3]>100)n++
  return n}
@@ -36,6 +63,7 @@ with sync_playwright() as pw:
         assert 'UTC' in p.inner_text('#utcNow')
         p.evaluate('nightView()')
         p.wait_for_function('dayInfo()[0]&&dayInfo()[1]')
+        print('Equator',p.evaluate('sweep()'))
         clocks=p.evaluate('clocks()')
         print('Clocks',clocks)
         assert clocks[1]['offset']=='UTC+5:30' and clocks[2]['offset']=='UTC+5:45'

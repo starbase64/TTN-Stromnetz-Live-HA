@@ -291,7 +291,7 @@ body.wx #ticker b{min-width:45px}
   if(canvas.width!==w||canvas.height!==h){canvas.width=motion.width=w;canvas.height=motion.height=h}
   const cameraData=project(w,h,[w,h,spinning?0:cx,cy,zoom,flat,spinning].join(','))
   const {lon,lat,angle}=cameraData,shift=spinning?cx-cameraData.center:0
-  const zones=layer==='night'&&showZones&&zoneMap&&!dragging?new Uint8Array(w*h):null
+  const zones=layer==='night'&&showZones&&zoneMap?new Uint8Array(w*h):null
   const {data,model,t,k}=loaded,g=grids[k]
   const img=ctx.createImageData(w,h),pixels=img.data
   const [,,,low,high,,colors]=layers[layer],ramp=colors&&palette(colors)
