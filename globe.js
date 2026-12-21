@@ -2246,6 +2246,23 @@
  dayHz.innerHTML='<div class="hzHead"><strong id="hzTitle"></strong><button type="button" autofocus>×</button></div><div class="hzStats"><button></button><button></button></div><canvas></canvas><div class="hzRead"></div><small></small>'
  document.body.append(dayHz)
  const [hzHead,hzStats,hzPlot,hzRead,hzNote]=dayHz.children
+ const hzRanges=document.createElement('div')
+ hzRanges.className='hzRanges'
+ hzRanges.setAttribute('role','group')
+ hzHead.after(hzRanges)
+ const periods=[1,6,12,24,168]
+ let hours=24
+ try{const saved=Number(localStorage.getItem('ttn-hz-hours'));if(periods.includes(saved))hours=saved}catch{}
+ for(const h of periods){
+  const button=document.createElement('button')
+  button.type='button'
+  button.onclick=()=>{
+   hours=h;hzPick=null
+   try{localStorage.setItem('ttn-hz-hours',String(h))}catch{}
+   paintDay()
+  }
+  hzRanges.append(button)
+ }
  hzHead.lastChild.onclick=()=>dayHz.close()
  dayHz.onclick=e=>{
   if(e.target===dayHz){const r=dayHz.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dayHz.close()}}
@@ -2257,11 +2274,20 @@
  hzBand.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();hzBand.click()}}
  new ResizeObserver(()=>{if(dayHz.open)paintDay()}).observe(hzPlot)
  function paintDay(){
-  const end=now(),start=end-86400
-  const samples=new Map(german.frDay||[])
+  const end=now(),duration=hours*3600,start=end-duration,week=hours===168
+  const samples=new Map(week?german.frWeek||[]:[])
+  for(const [t,v] of german.frDay||[])samples.set(t,v)
   for(const [t,v] of german.fr?.v||[])samples.set(t,v)
   const rows=[...samples].filter(([t,v])=>t>=start&&t<=end&&Number.isFinite(v)).sort((a,b)=>a[0]-b[0])
-  hzHead.firstChild.textContent=tr('Netzfrequenz · 24 Stunden','Grid frequency · 24 hours')
+  const period=h=>h===168?tr('7 Tage','7 days'):h+' '+(h===1?tr('Stunde','hour'):tr('Stunden','hours'))
+  hzHead.firstChild.textContent=tr('Netzfrequenz','Grid frequency')+' · '+period(hours)
+  hzRanges.ariaLabel=tr('Zeitraum','Time range')
+  periods.forEach((h,i)=>{
+   const btn=hzRanges.children[i]
+   btn.textContent=h===168?period(h):h+' h'
+   btn.ariaLabel=period(h)
+   btn.setAttribute('aria-pressed',String(h===hours))
+  })
   hzHead.lastChild.ariaLabel=tr('Schließen','Close')
   const theme=getComputedStyle(dayHz),ink=theme.color,accent=theme.getPropertyValue('--accent').trim()||'#1298ac'
   const lo='#1688ef',hi='#f06932'
@@ -2273,7 +2299,7 @@
   let min=rows[0],max=rows[0]
   for(const a of rows){if(a[1]<min[1])min=a;if(a[1]>max[1])max=a}
   const range=Math.max(.066,50-(min?.[1]??50)+.009,(max?.[1]??50)-50+.009)
-  const x=t=>l+(r-l)*(t-start)/86400,y=v=>mid-(v-50)*(mid-10)/range
+  const x=t=>l+(r-l)*(t-start)/duration,y=v=>mid-(v-50)*(mid-10)/range
   const fmt=v=>v.toLocaleString(en()?'en-GB':'de-DE',{minimumFractionDigits:2})
   const line=(x1,y1,x2,y2,color,width=1)=>{c.strokeStyle=color;c.lineWidth=width;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke()}
   c.font='11px system-ui';c.textAlign='right';c.textBaseline='middle'
@@ -2283,14 +2309,15 @@
    c.fillStyle=ink;c.fillText(fmt(v),l-6,y(v))
   }
   c.textAlign='center'
-  const step=w<520?21600:10800
+  const step=({1:600,6:3600,12:7200,24:10800,168:86400})[hours]*(w<520?2:1)
+  const ticks=new Intl.DateTimeFormat(en()?'en-GB':'de-DE',{timeZone:'Europe/Berlin',...(week?{day:'2-digit',month:'2-digit'}:{hour:'2-digit',minute:'2-digit'})})
   for(let t=Math.ceil(start/step)*step;t<end;t+=step){
    if(x(t)>r-20)continue
    c.globalAlpha=.15;line(x(t),10,x(t),b,ink);c.globalAlpha=1
-   c.fillText(new Date(t*1000).toLocaleTimeString('de-DE',{timeZone:'Europe/Berlin',hour:'2-digit',minute:'2-digit'}),x(t),b+14)
+   c.fillText(ticks.format(t*1000),x(t),b+14)
   }
   c.beginPath();c.strokeStyle=accent;c.lineWidth=1.1
-  rows.forEach(([t,v],i)=>c[i&&t-rows[i-1][0]<=65?'lineTo':'moveTo'](x(t),y(v)))
+  rows.forEach(([t,v],i)=>c[i&&t-rows[i-1][0]<=(week&&t<end-86400?600:65)?'lineTo':'moveTo'](x(t),y(v)))
   c.stroke()
   const dot=(a,color,size)=>{c.fillStyle=color;c.beginPath();c.arc(x(a[0]),y(a[1]),size,0,Math.PI*2);c.fill()}
   for(const a of rows)if(a[1]<49.95||a[1]>50.05)dot(a,a[1]<49.95?lo:hi,3)
@@ -2302,7 +2329,8 @@
    if(a){const time=document.createElement('small');time.textContent=stampHz(a[0]);btn.append(time);btn.onclick=()=>select(a[0])}
   }
   hzNote.textContent=tr('Blau unter 49,95 Hz · Orange über 50,05 Hz · Berliner Zeit · Energy-Charts','Blue below 49.95 Hz · Orange above 50.05 Hz · Berlin time · Energy-Charts')
-  if(!rows.length){hzRead.textContent=tr('Keine Messdaten für die letzten 24 Stunden','No readings in the last 24 hours');hzPlot.onpointermove=hzPlot.onpointerdown=null;return}
+  if(rows.length&&(rows[0][0]>start+(week?600:90)||rows.at(-1)[0]<end-900))hzNote.textContent+=tr(' · Teilweise Daten',' · Partial data')
+  if(!rows.length){hzRead.textContent=tr('Keine Messdaten für diesen Zeitraum','No readings in this period');hzPlot.onpointermove=hzPlot.onpointerdown=null;return}
   // Read the plotted line once. Moving the cursor only copies the bitmap.
   const base=document.createElement('canvas')
   base.width=hzPlot.width;base.height=hzPlot.height
@@ -2316,10 +2344,10 @@
    hzRead.textContent=stampHz(a[0])+' · '+fmtHz(a[1])
   }
   select(hzPick)
-  hzPlot.onpointerdown=hzPlot.onpointermove=e=>select(start+86400*(e.clientX-hzPlot.getBoundingClientRect().left-l)/(r-l))
+  hzPlot.onpointerdown=hzPlot.onpointermove=e=>select(start+duration*(e.clientX-hzPlot.getBoundingClientRect().left-l)/(r-l))
  }
  function drawFrequency(){
-  hzBand.title=tr('24-Stunden-Verlauf öffnen','Open 24-hour chart')
+  hzBand.title=tr('Frequenzverlauf öffnen','Open frequency chart')
   if(dayHz.open)paintDay()
   const [main,spark,low,high]=hzBand.children,rows=german.fr?.v||[]
   const last=rows.at(-1),log=german.excursions||{}

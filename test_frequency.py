@@ -18,3 +18,16 @@ class Frequency(unittest.TestCase):
         de.frequency_history(data,now+1,lambda q:self.fail('repeated fetch'))
         self.assertEqual(data['frDay'],[(now-86399,49.95)])
         self.assertEqual(data['excursions'],{})
+    def test_week(self):
+        now=1800000000
+        data={'frWeek':[[now-604801,46],[now-90000,50.06]],'frDay':[[now-89999,49.94],[now-89998,50.12],[now-89997,50.04],[now-89996,None]]}
+        queries=[]
+        def fetch(q):
+            queries.append(q)
+            return {'data':[]}
+        de.weekly_frequency(data,now,fetch,limit=1)
+        self.assertEqual(len(queries),1)
+        self.assertEqual(data['frWeek'],[(now-89999,49.94),(now-89998,50.12)])
+        de.weekly_frequency(data,now+1,fetch)
+        self.assertEqual(len(queries),6)
+        self.assertIn('start='+str(now+1-7*86400),queries[-1])

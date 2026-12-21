@@ -40,7 +40,7 @@ def embed(page,web=False):
     s=re.sub(r'<!-- sources:start -->.*?<!-- sources:end -->\n','',s,flags=re.S)
     pos=s.index('<a ',s.index('<dialog id="releaseInfo"'))
     s=s[:pos]+'<!-- sources:start -->'+(root/'sources.html').read_text()+'<!-- sources:end -->\n'+s[pos:]
-    s=s.replace('>4.28.0</small>','>4.28.1</small>')
+    s=s.replace('>4.28.0</small>','>4.28.1</small>').replace('>4.28.1</small>','>4.29.0</small>')
     add+='<script>'+(root/'drift.js').read_text()+'</script>'
     add+=(root/'grid-status.html').read_text()+(root/'language.html').read_text().replace('__ENGLISH__',(root/'en.json').read_text())
     page.write_text(s.replace('</html>','<!-- tools:begin -->'+add+'<!-- tools:end -->\n</html>'))

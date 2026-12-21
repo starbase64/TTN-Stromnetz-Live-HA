@@ -55,6 +55,7 @@ def update_grid():
     with ThreadPoolExecutor(4) as pool:
         list(pool.map(task,queries))
     de.storage(data,now,public=True)
+    de.weekly_frequency(data,now,api)
     de.frequency_history(data,now,api)
     save('daten.json',data)
     blocked=set()
@@ -147,7 +148,7 @@ def build():
    }
    const late=Date.now()/1000-checked>5400
    button.textContent=late?'Stand prüfen':'Web · Info'
-   status.textContent='Webversion '+version+' · Letzter Seitenaufbau '+new Date(checked*1000).toLocaleString('de-DE',{timeZone:'Europe/Berlin'})+' (Berlin). Die Datenquellen melden zeitversetzt. Nur öffentlich freigegebene Preise. Netzfrequenz mit 24-Stunden-Verlauf.'
+   status.textContent='Webversion '+version+' · Letzter Seitenaufbau '+new Date(checked*1000).toLocaleString('de-DE',{timeZone:'Europe/Berlin'})+' (Berlin). Die Datenquellen melden zeitversetzt. Nur öffentlich freigegebene Preise. Netzfrequenz mit Verlauf bis zu sieben Tagen.'
   }catch{button.textContent='Info'}
  }
  check();setInterval(check,300000)
