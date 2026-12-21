@@ -1,0 +1,27 @@
+name: Publish Stromnetz HA v4.19.0
+on:
+  push:
+    branches: [publish-weather-v4.19.0]
+    paths: ['.github/workflows/publish-weather-v4.19.0.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m unittest test_update
+          python3 prepare.py v4.19.0
+          git diff --exit-code --stat -- app
+          echo '0006de542b3bea1b804da5e09274d533855948784af186c93faba5cdc308d593  app/manifest.json' | sha256sum -c
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo 'Die Wetterkarte zeigt Kategorie, Ebene und bei Bedarf eine Unterebene nebeneinander. Über Ebenen kombinieren bleiben Zusatzdaten verfügbar. Die Zeitfelder sind an den Vektorgrenzen am Äquator ausgerichtet und nutzen den Platz bei schmalen Zeitzonen besser.' > /tmp/notes
+          echo >> /tmp/notes
+          echo "Manifest-SHA256: $(sha256sum app/manifest.json | cut -d' ' -f1)" >> /tmp/notes
+          gh release create v4.19.0 --title 'TTN Stromnetz Live HA 4.19.0' --target f56f2014ba1975f02719bfd90da15bd0dcc48cd1 --latest -F /tmp/notes
+
