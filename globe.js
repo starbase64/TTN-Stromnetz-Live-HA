@@ -1,0 +1,424 @@
+ // Shared orthographic camera. All layers use the same inverse transform.
+ const rad=Math.PI/180,wrap=x=>((x+540)%360+360)%360-180,limit=y=>Math.max(-90,Math.min(90,y))
+ const seats=__SEATS__,people=__POPULATION__,home=root.replace('maps2/','')
+ const base=document.createElement('canvas'),ink=document.createElement('canvas'),brush=ink.getContext('2d')
+ const tools=ui('earthTools','<select id="earthStyle"></select><button id="earthFlat">2D</button><button id="earthHome">◎</button>')
+ const nav=ui('earthNav','<button id="zoomIn">+</button><button id="zoomOut">−</button>')
+ eu.replaceChildren(base,foreign,ink,tools,nav)
+ const find=ui('findPlace','<input type="search" maxlength="90"><button>⌕</button><select hidden></select>')
+ const report=ui('metar',''),countries=id('wcountry'),list=id('cities'),style=id('earthStyle')
+ id('wxloc').parentNode.after(find,report)
+ for(const node of [countries,list,id('citytitle'),id('wxloc'),id('worldTip'),id('worldTitle')])node.dataset.original=''
+ const [query,go,results]=find.children
+ let W,H,cx=12,cy=39,zoom=0,flat=false,dragging=false,R,S,C,atlas=[],obs=[],selected=null,rows=[],hits=[],frame,settle,flight,station=null,marker,temps,atlasError=false
+ const labels=v=>en()&&v.e||v.n,format=n=>n?' · '+n.toLocaleString(en()?'en-GB':'de-DE'):''
+ const files=new Map(),texture=new Map(),pending=new Set(),cooldown=new Map()
+ const request=async path=>{
+  const r=await fetch(path,{credentials:'omit',signal:AbortSignal.timeout(22000)})
+  if(!r.ok)throw Error(path)
+  return r
+ }
+ function json(path){
+  if(!files.has(path))files.set(path,request(home+path).then(r=>r.json()).catch(e=>{files.delete(path);throw e}))
+  if(files.size>12)files.delete(files.keys().next().value)
+  return files.get(path)
+ }
+ function localize(){
+  if(id('ticker'))id('ticker').textContent=tr('Wetter weltweit','World weather')
+  id('worldTitle').textContent=tr('Wetter weltweit','World weather')
+  id('worldTip').textContent=tr('Land antippen zum Zoomen','Tap a country to zoom')
+  const former=style.value
+  style.replaceChildren(new Option(tr('Satellit','Satellite'),'s2cloudless'),new Option(tr('Gelände','Terrain'),'terrain'),new Option(tr('Karte','Map'),'osm'))
+  if(former)style.value=former
+  style.ariaLabel=tr('Grundkarte','Basemap')
+  query.placeholder=query.ariaLabel=tr('Ort weltweit suchen','Find a place worldwide')
+  go.textContent=tr('Suchen','Search')
+  results.ariaLabel=query.placeholder
+  id('earthHome').title=id('earthHome').ariaLabel=tr('Weltansicht','World view')
+  id('zoomIn').ariaLabel=tr('Vergrößern','Zoom in')
+  id('zoomOut').ariaLabel=tr('Verkleinern','Zoom out')
+  id('credit').innerHTML='NASA Blue Marble · <a target="_blank" rel="noopener" href="https://maps.eox.at/">Sentinel-2 cloudless 2016 © EOX</a> · © OpenStreetMap · Natural Earth · GeoNames · NOAA METAR · '+tr('IFS aktuell °C · Einwohner (Schätzung) · Berliner Zeit','Current IFS °C · estimated population · Berlin time')
+  if(atlas.length){
+   const code=countries.value
+   countries.replaceChildren(...atlas.slice().sort((a,b)=>labels(a).localeCompare(labels(b))).map(v=>new Option(labels(v),v.c)))
+   countries.value=code||'de'
+  }
+  showList();showReport()
+ }
+ function camera(){
+  W=eu.clientWidth;H=eu.clientHeight
+  R=(flat?Math.min(W/2,H)/Math.PI:Math.min(W,H)*.46)*2**zoom
+  S=Math.sin(cy*rad);C=Math.cos(cy*rad)
+ }
+ function geo(x,y){
+  const u=(x-W/2)/R,v=(H/2-y)/R
+  if(flat){const b=cy+v/rad;return Math.abs(b)>90||Math.abs(u)>Math.PI?[NaN,NaN]:[wrap(cx+u/rad),b]}
+  const z=Math.sqrt(1-u*u-v*v)
+  return [wrap(cx+Math.atan2(u,z*C-v*S)/rad),Math.asin(Math.max(-1,Math.min(1,v*C+z*S)))/rad]
+ }
+ function screen(x,y){
+  const d=wrap(x-cx)*rad,b=y*rad
+  if(flat)return [W/2+R*d,H/2-R*(y-cy)*rad]
+  const u=Math.cos(b),v=Math.sin(b),w=u*Math.cos(d)
+  if(S*v+C*w<0)return null
+  return [W/2+R*u*Math.sin(d),H/2-R*(C*v-S*w)]
+ }
+ function project(w,h,key){
+  if(projection?.key===key)return projection
+  const n=w*h,lon=new Float32Array(n),lat=new Float32Array(n),angle=new Float32Array(n)
+  for(let j=0,p=0;j<h;j++)for(let i=0;i<w;i++,p++){
+   const [x,y]=geo((i+.5)*W/w,(j+.5)*H/h)
+   lon[p]=x;lat[p]=y;angle[p]=flat?0:wrap(x-cx)*rad*S
+  }
+  return projection={key,lon,lat,angle}
+ }
+ // Decode remote imagery as pixels only. Retain the global fallback when tiles fail.
+ async function tile(k,url){
+  if(texture.has(k)||pending.has(k)||cooldown.get(k)>now())return
+  pending.add(k)
+  try{
+   const blob=await (await request(url)).blob()
+   if(blob.size>3000000)throw Error()
+   const im=await createImageBitmap(blob),c=document.createElement('canvas')
+   c.width=im.width;c.height=im.height
+   const g=c.getContext('2d');g.drawImage(im,0,0);im.close()
+   texture.set(k,g.getImageData(0,0,c.width,c.height))
+   if(texture.size>88)texture.delete([...texture.keys()].find(a=>a!=='blue'))
+  }catch{cooldown.set(k,now()+180)}
+  finally{pending.delete(k);if(!dragging)earthUpdate()}
+ }
+ function ground(){
+  const scale=Math.min(1,Math.sqrt((dragging?50000:490000)/(W*H)))
+  const w=base.width=Math.ceil(W*scale),h=base.height=Math.ceil(H*scale)
+  const g=base.getContext('2d'),im=g.createImageData(w,h),pixels=im.data
+  const z=Math.max(0,Math.min(style.value==='s2cloudless'?13:14,Math.round(Math.log2(R*Math.PI/256))))
+  const m=2**z,keys=new Map(),blue=texture.get('blue')
+  const {lon,lat}=project(w,h,[w,h,cx,cy,zoom,flat].join(','))
+  const detail=style.value!=='s2cloudless'||z>=3
+  for(let p=0;p<w*h;p++){
+   if(!Number.isFinite(lon[p]))continue
+   let x=Math.min(.99999999,(lon[p]+180)/360),y=Math.min(.99999999,(90-lat[p])/180),src=blue
+   if(detail){
+    const u=x*2*m,v=y*m,i=u|0,j=v|0,key=j*2*m+i
+    let row=keys.get(key)
+    if(!row){
+     const path=style.value+'/default/WGS84/'+z+'/'+j+'/'+i+'.jpg'
+     keys.set(key,row={path,img:texture.get(path),n:0})
+    }
+    row.n++
+    if(row.img){src=row.img;x=u-i;y=v-j}
+   }
+   const q=p*4
+   if(src){
+    const a=4*((y*src.height|0)*src.width+(x*src.width|0))
+    pixels[q]=src.data[a];pixels[q+1]=src.data[a+1];pixels[q+2]=src.data[a+2]
+   }else{pixels[q]=22;pixels[q+1]=74;pixels[q+2]=112}
+   pixels[q+3]=255
+  }
+  g.putImageData(im,0,0)
+  if(!dragging)for(const {path,img} of [...keys.values()].sort((a,b)=>b.n-a.n).slice(0,48)){
+   if(pending.size>=5)break
+   if(!img)tile(path,'https://tiles.maps.eox.at/wmts/1.0.0/'+path)
+  }
+  base.style.filter=flat||zoom>1?'none':'drop-shadow(0 0 7px #48b9fd99)'
+ }
+ function bounds(r){
+  if(!r.b){
+   let a=180,b=90,c=-180,d=-90
+   for(let i=0;i<r.length;i+=2){a=Math.min(a,r[i]);b=Math.min(b,r[i+1]);c=Math.max(c,r[i]);d=Math.max(d,r[i+1])}
+   r.b=[a,b,c,d]
+  }
+  return r.b
+ }
+ function contains(v,x,y){
+  return v.g?.some(r=>{
+   const [a,b,c,d]=bounds(r)
+   if(x<a||y<b||x>c||y>d)return false
+   let hit=false
+   for(let i=0,j=r.length-2;i<r.length;j=i,i+=2)
+    if((r[i+1]>y)!==(r[j+1]>y)&&x<(r[j]-r[i])*(y-r[i+1])/(r[j+1]-r[i+1])+r[i])hit=!hit
+   return hit
+  })
+ }
+ function outline(v,bright){
+  brush.beginPath()
+  for(const r of v.g||[]){
+   const [a,b,c,d]=bounds(r),range=90*Math.min(1,H/2/R)
+   if(d<cy-range||b>cy+range||(c-a+d-b)*R*rad<1)continue
+   let last=null
+   for(let i=0;i<r.length;i+=2){
+    const p=screen(r[i],r[i+1])
+    if(p){if(!last||flat&&Math.abs(p[0]-last[0])>R*Math.PI)brush.moveTo(...p);else brush.lineTo(...p)}
+    last=p
+   }
+  }
+  brush.strokeStyle=bright?'#ffe9a7':style.value==='s2cloudless'||layer!=='base'?'#effbff99':'#214764aa'
+  brush.lineWidth=bright?1.7:.8;brush.stroke()
+ }
+ function locationOf(v){
+  if(v.seat)return v.seat.length===4?[v.seat[+en()],...v.seat.slice(2)]:v.seat
+  if(Number.isFinite(v.x))return [labels(v),v.x,v.y]
+  const [a,b,c,d]=bounds(v.g[0])
+  return [labels(v),(a+c)/2,(b+d)/2]
+ }
+ function tempAt(x,y){
+  if(!temps||Math.abs(temps.t-now())>14400)return ''
+  const t=temps.data[Math.round((90-y)*2)*721+Math.round((x+180)*2)]
+  return t==null||t===255?'':' '+Math.round((t-120)/2)+'°'
+ }
+ function drawPlace(v,kind){
+  const [name,x,y]=locationOf(v),p=screen(x,y)
+  if(!p||p[0]<0||p[0]>W||p[1]<0||p[1]>H)return
+  const s=v.obs
+  const text=(name||'').slice(0,26)+(s?(s[5]!=null?' '+s[5]+'°':''):tempAt(x,y))
+  const extra=s?s[7]!=null?(s[6]?s[6]+(s[6]==='VRB'?'':'°')+' ':'')+s[7]+' km/h':'METAR':format(v.p).slice(3)
+  const w=brush.measureText(text).width+14,h=extra?35:21
+  const a=Math.max(0,Math.min(W-w,p[0]-w/2)),b=p[1]<h+5?p[1]+4:p[1]-h-4
+  if(hits.some(r=>a<r.a+r.w+3&&a+w+3>r.a&&b<r.b+r.h+3&&b+h+3>r.b))return
+  hits.push({a,b,w,h,v,kind})
+  brush.fillStyle=s?'#ffcd70':'#71e6ff';brush.beginPath();brush.arc(...p,3,0,Math.PI*2);brush.fill()
+  brush.fillStyle=s?'#392c13ed':'#091a2bde';brush.beginPath();brush.roundRect(a,b,w,h,6);brush.fill()
+  brush.fillStyle=s?'#ffe197':'#fff';brush.fillText(text,a+w/2,b+14)
+  if(extra){brush.fillStyle='#cee8fa';brush.fillText(extra,a+w/2,b+28,w-6)}
+ }
+ function nearby(){
+  return obs.filter(s=>now()-s[4]<10800&&now()>=s[4]-300).map(s=>({n:s[0],x:s[1],y:s[2],obs:s,d:Math.hypot(wrap(s[1]-cx)*C,s[2]-cy)})).sort((a,b)=>a.d-b.d)
+ }
+ function decorate(){
+  const ratio=Math.min(2,devicePixelRatio)
+  ink.width=W*ratio;ink.height=H*ratio;brush.scale(ratio,ratio)
+  hits=[]
+  for(const v of atlas)outline(v,v===selected)
+  if(zoom>=1.8)for(const v of rows)outline(v,false)
+  brush.textAlign='center';brush.font='600 12px system-ui'
+  if(visible&&!dragging){
+   if(zoom>=5)for(const v of nearby().slice(0,160))drawPlace(v,'station')
+   if(zoom>=1.8)for(const v of rows)drawPlace(v,'area')
+   if(zoom>=4)for(const v of townsHere())drawPlace(v,'town')
+   if(zoom<5)for(const v of atlas)if(v.seat)drawPlace(v,'country')
+  }
+  if(marker){
+   const p=screen(marker.x,marker.y)
+   if(p){brush.strokeStyle='#ffcf54';brush.lineWidth=3;brush.beginPath();brush.arc(...p,6,0,7);brush.stroke()}
+  }
+ }
+ function earthUpdate(){
+  if(frame)return
+  frame=requestAnimationFrame(()=>{
+   frame=0;camera()
+   if(!W||!H)return
+   ground();decorate();render(true)
+  })
+ }
+ window.earthUpdate=earthUpdate
+ const asTown=([n,x,y,p,d])=>({n,x,y,p,d})
+ let towns=[],areaKey='',serial=0
+ function townsHere(){
+  const span=90*Math.min(1,H/2/R)
+  return towns.filter(v=>Math.abs(v.y-cy)<span&&Math.abs(wrap(v.x-cx))*C<90*W/2/R).slice(0,200)
+ }
+ function decode(v){
+  const g=v.d.split('M').slice(1).map(s=>s.match(/-?\d+/g).map((a,i)=>i%2?-a/10000:a/6400)).sort((a,b)=>b.length-a.length)
+  return {...v,g,p:v.pop||people[v.id],seat:v.seat||seats[v.id]}
+ }
+ async function regions(v,path='',explicit=false){
+  const key=v?.id+path
+  if(!v||key===areaKey)return
+  areaKey=key;selected=v;rows=[];towns=[];showList()
+  const token=++serial
+  try{
+   const data=await json('globe/'+v.id+'.json')
+   let areas=data.a,places=data.t
+   if(v.c==='de')areas=(await json('bundesgebiet/'+(path||'de')+'.json')).map(decode)
+   else if(window.earthData.towns[v.c]){
+    try{areas=(await json('wetterkarten/'+v.c+'.json')).map(decode)}catch{}
+   }
+   if(token!==serial)return
+   rows=areas;towns=places.map(asTown)
+   semantic=path
+   showList();earthUpdate()
+   if(!explicit&&zoom>5)locate()
+  }catch{if(token===serial){areaKey='';id('citytitle').textContent=tr('Regionen nicht verfügbar','Regions unavailable')}}
+ }
+ function showList(){
+  const v=selected
+  id('citytitle').textContent=atlasError?tr('Kartendaten fehlen','Map data unavailable'):v?labels(v)+format(v.p)+' · '+rows.length+' '+tr('Regionen','regions'):tr('Länder','Countries')
+  list.replaceChildren()
+  function add(text,fn){
+   const b=document.createElement('button');b.textContent=text;b.onclick=fn;list.append(b)
+  }
+  if(v)add('↖ '+labels(v),()=>country(v))
+  if(zoom>=5)for(const m of nearby().slice(0,6))if(m.d<3)add('◉ '+m.n+(m.obs[5]!=null?' '+m.obs[5]+'°':''),()=>selectStation(m,true))
+  for(const a of (v?rows:atlas).slice().sort((a,b)=>labels(a).localeCompare(labels(b))))add(labels(a)+format(a.p),()=>v?area(a):country(a))
+  if(v)for(const a of townsHere().slice(0,24))add('• '+a.n+format(a.p),()=>town(a))
+ }
+ function showReport(){
+  report.replaceChildren()
+  const s=station
+  if(!s)return
+  const head=document.createElement('strong')
+  head.textContent=s[0]+' · '+s[3]+' · '+date(s[4])+' Berlin'
+  report.append(head)
+  const parts=[]
+  for(const [a,b,n,u] of [['Messung','Observed',5,' °C'],['Wind','Wind',7,' km/h'],['Böen','Gusts',8,' km/h'],['Taupunkt','Dew point',9,' °C'],['QNH','QNH',10,' hPa'],['Sicht','Visibility',11,' mi'],['Höhe','Elevation',12,' m']]){
+   if(s[n]!=null&&s[n]!=='')parts.push(tr(a,b)+' '+s[n]+u+(n===7&&s[6]?' '+s[6]+(s[6]==='VRB'?'':'°'):''))
+  }
+  const raw=document.createElement('details'),head2=document.createElement('summary')
+  head2.textContent='METAR';raw.append(head2,s[13])
+  report.append(document.createElement('br'),parts.join(' · '),raw,tr('Ortsmodell und Vorhersage ↓','Local model and forecast ↓'))
+ }
+ function pick(v){
+  const [name,x,y]=locationOf(v)
+  marker={x,y};station=v.obs||null;showReport()
+  window.pickWeather(selected?.c,name,x,y);id('wdetail').scrollTop=0;earthUpdate()
+ }
+ function selectStation(v,focus){
+  if(now()-v.obs[4]>10800)return
+  pick(v)
+  if(focus)fly(v.x,v.y,Math.max(zoom,8))
+ }
+ let semantic=''
+ function country(v){
+  countries.value=v.c;semantic=''
+  regions(v,'',true);pick(v);fit(v)
+ }
+ function area(v){
+  pick(v)
+  if(selected?.c==='de'&&[2,5].includes(v.id?.length))regions(selected,v.id,true)
+  else if(v.districts?.length||v.towns?.length){
+   rows=(v.districts?.length?v.districts:v.towns).map(asTown)
+   towns=v.towns.map(asTown);showList()
+  }
+  if(v.g)fit(v);else fly(v.x,v.y,Math.max(zoom,9))
+ }
+ function town(v){pick(v);fly(v.x,v.y,Math.max(zoom,9))}
+ function fit(v){
+  const [a,b,c,d]=bounds(v.g[0]),lat=(b+d)/2
+  const factor=Math.max((c-a)*(flat?1:Math.cos(lat*rad))*rad/W,(d-b)*rad/H,.000001)
+  fly((a+c)/2,lat,Math.max(1.3,Math.log2(.77/(factor*(R/2**zoom)))))
+ }
+ function fly(x,y,z){
+  clearTimeout(settle);cancelAnimationFrame(flight)
+  const start=performance.now(),a=cx,b=cy,c=zoom
+  function move(t){
+   const f=anim?1-(1-clamp((t-start)/540))**3:1
+   cx=wrap(a+wrap(x-a)*f);cy=b+(y-b)*f;zoom=c+(Math.min(16,z)-c)*f
+   dragging=f<1;camera();earthUpdate()
+   if(dragging)flight=requestAnimationFrame(move)
+   else showList()
+  }
+  flight=requestAnimationFrame(move)
+ }
+ function locate(){
+  dragging=false;earthUpdate()
+  if(zoom<1.6){selected=null;rows=[];towns=[];areaKey=semantic='';serial++;showList();return}
+  const v=atlas.slice().reverse().find(v=>contains(v,cx,cy))
+  if(v){
+   if(v!==selected||zoom<4.2&&semantic)regions(v)
+   else if(v.c==='de'&&zoom>5){
+    const row=rows.find(a=>contains(a,cx,cy))
+    if(row?.id?.length===2||row?.id?.length===5&&zoom>7)regions(v,row.id)
+   }
+  }
+  showList()
+ }
+ function action(x,y){
+  const [lon,lat]=geo(x,y)
+  const hit=hits.find(r=>x>=r.a&&x<=r.a+r.w&&y>=r.b&&y<=r.b+r.h)
+  if(hit){
+   if(hit.kind==='station')return selectStation(hit.v)
+   if(hit.kind==='town')return town(hit.v)
+   if(hit.kind==='area')return area(hit.v)
+   return country(hit.v)
+  }
+  if(!Number.isFinite(lon))return
+  const a=zoom>=1.8&&rows.find(v=>contains(v,lon,lat))
+  if(a&&zoom<11)return area(a)
+  const v=atlas.slice().reverse().find(v=>contains(v,lon,lat))
+  if(v&&(selected!==v||zoom<1.8))return country(v)
+  pick({n:lat.toFixed(3)+'°, '+lon.toFixed(3)+'°',x:lon,y:lat})
+  fly(lon,lat,zoom+1.5)
+ }
+ function adjust(x,y,z,dx=0,dy=0){
+  cancelAnimationFrame(flight);clearTimeout(settle)
+  const [a,b]=geo(x-dx,y-dy)
+  zoom=Math.min(16,Math.max(0,zoom+z));camera()
+  if(Number.isFinite(a)){
+   for(let i=0;i<5;i++){
+    const [u,v]=geo(x,y)
+    if(!Number.isFinite(u))break
+    cx=wrap(cx+wrap(a-u));cy=limit(cy+b-v);camera()
+   }
+  }else{cx=wrap(cx-dx/R/rad);cy=limit(cy+dy/R/rad)}
+  dragging=true;earthUpdate();settle=setTimeout(locate,170)
+ }
+ const fingers=new Map()
+ let tap
+ function point(e){const b=eu.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top]}
+ function gesture(){
+  const [a,b=a]=fingers.values()
+  return [(a[0]+b[0])/2,(a[1]+b[1])/2,Math.max(1,Math.hypot(a[0]-b[0],a[1]-b[1]))]
+ }
+ eu.onpointerdown=e=>{
+  if(e.target!==eu||e.button!==0)return
+  eu.setPointerCapture(e.pointerId);fingers.set(e.pointerId,point(e));tap=fingers.size===1?point(e):null
+ }
+ eu.onpointermove=e=>{
+  if(!fingers.has(e.pointerId))return
+  const [u,v,d]=gesture()
+  fingers.set(e.pointerId,point(e))
+  const [x,y,l]=gesture()
+  if(tap&&Math.hypot(x-tap[0],y-tap[1])<5)return
+  tap=null;adjust(x,y,Math.log2(l/d),x-u,y-v)
+ }
+ eu.onpointerup=e=>{
+  if(fingers.delete(e.pointerId)&&tap)action(...tap)
+  tap=null
+ }
+ eu.onpointercancel=eu.onlostpointercapture=e=>{fingers.delete(e.pointerId);tap=null}
+ eu.addEventListener('wheel',e=>{e.preventDefault();adjust(...point(e),-Math.sign(e.deltaY)*Math.min(.6,Math.abs(e.deltaY)*(e.deltaMode?.12:.003)))},{passive:false})
+ id('zoomIn').onclick=()=>adjust(W/2,H/2,.8)
+ id('zoomOut').onclick=()=>adjust(W/2,H/2,-.8)
+ id('earthHome').onclick=()=>{clearTimeout(settle);serial++;rows=[];towns=[];areaKey=semantic='';selected=marker=station=null;showReport();fly(flat?0:12,flat?0:39,0)}
+ id('earthFlat').onclick=e=>{flat=!flat;e.target.textContent=flat?'3D':'2D';if(!zoom)id('earthHome').click();else earthUpdate()}
+ style.onchange=earthUpdate
+ countries.onchange=()=>{const v=atlas.find(a=>a.c===countries.value);if(v)pick(v)}
+ let searchId=0
+ go.onclick=async()=>{
+  const text=query.value.trim(),n=++searchId
+  if(text.length<2)return
+  results.hidden=false;results.replaceChildren(new Option('…',''))
+  try{
+   const r=await request('https://geocoding-api.open-meteo.com/v1/search?'+new URLSearchParams({name:text,count:15,language:en()?'en':'de'}))
+   const found=(await r.json()).results||[]
+   if(n!==searchId)return
+   results.replaceChildren(new Option(found.length?tr('Ort auswählen','Select a place'):tr('Kein Ergebnis','No results'),''),...found.map((v,i)=>new Option([v.name,v.admin1,v.country].filter(Boolean).join(' · '),i)))
+   results.onchange=()=>{
+    const a=found[results.value]
+    if(!a)return
+    const v=atlas.find(v=>contains(v,a.longitude,a.latitude))
+    if(v){regions(v);countries.value=v.c}
+    town({n:a.name,x:a.longitude,y:a.latitude})
+   }
+  }catch{results.replaceChildren(new Option(tr('Suche nicht verfügbar','Search unavailable'),''))}
+ }
+ query.onkeydown=e=>{if(e.key==='Enter')go.click()}
+ async function observations(){
+  try{
+   obs=await (await request(home+'globe/stations.json')).json()
+  }catch{}
+  if(station){station=obs.find(s=>s[3]===station[3]&&now()-s[4]<10800);showReport()}
+  showList();earthUpdate()
+ }
+ async function temperature(){
+  const items=frames.ifs||[],row=items[nearest(items,now())]
+  if(row)try{temps={data:await bytes(row,'ifs'),t:row[0]};earthUpdate()}catch{}
+ }
+ function initAtlas(){
+  tile('blue',home+'globe/blue.jpg')
+  json('globe/atlas.json').then(data=>{atlas=data;atlasError=false;localize();earthUpdate()}).catch(()=>{atlasError=true;showList()})
+  observations()
+ }
+ id('refreshData').addEventListener('click',initAtlas)
+ setInterval(()=>{if(!document.hidden)observations()},600000)
+ localize();initAtlas();earthUpdate()

@@ -33,10 +33,13 @@ jobs:
         run: |
           python3 -u pages.py &
           dashboard=$!
-          if python3 -m pip install -q numpy==2.3.5 pillow==12.1.1 h5py==3.16.0 pyproj==3.8.0 eccodes==2.51.0; then
-            timeout 520 python3 -u weather_layers.py || python3 -c 'import weather_layers as w; w.publish()'
-          fi
+          python3 -m pip install -q numpy==2.3.5 pillow==12.1.1 h5py==3.16.0 pyproj==3.8.0 eccodes==2.51.0 pyshp==3.2.0 shapely==2.2.0
+          python3 -u earth_data.py &
+          earth=$!
+          timeout 520 python3 -u weather_layers.py || python3 -c 'import weather_layers as w; w.publish()'
           wait "$dashboard"
+          wait "$earth"
+          test -s _site/globe/atlas.json
           test -s _site/maps2/frames.json || echo "::warning::No overlay data available"
       - uses: actions/cache@v4
         with:

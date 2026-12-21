@@ -49,25 +49,25 @@ def field(item):
                 try:
                     if ec.codes_get(g,'Ni')!=1440 or ec.codes_get(g,'Nj')!=721:raise ValueError('grid')
                     first=ec.codes_get(g,'longitudeOfFirstGridPointInDegrees')
-                    data=ec.codes_get_values(g).reshape(721,1440)[60:261,(np.arange(-120,261)-round(4*first))%1440].astype('f')
+                    data=ec.codes_get_values(g).reshape(721,1440)[:,(np.arange(-720,720)-round(4*first))%1440].astype('f')
                     return key,data
                 finally:ec.codes_release(g)
         except Exception:
             if attempt:raise
             time.sleep(.6)
 def fields(pool,run,step,prev=False):
-    path=cache/f'raw-{run}-{step}.npz'
+    path=cache/f'geo-{run}-{step}.npz'
     if path.exists():
         with np.load(path) as a:
-            if 'rsn' in a or prev:return dict(a)
-            existing=dict(a)
+            if prev:return dict(a)
+            existing={}
     else:existing={}
     url,idx=index(run,step)
     subset=['ssrd','sf'] if prev else names
     a=existing or dict(pool.map(field,[(url,k,idx[k]) for k in subset]))
     if not prev:
         a['rsn']=field((url,'rsn',idx['rsn']))[1]
-    if not prev:np.savez_compressed(path,**a)
+    if not prev:np.savez_compressed(path,sf=a["sf"],ssrd=a["ssrd"])
     return a
 def byte(a):return np.clip(np.rint(a),0,254).astype('uint8')
 def encode(a,b):
@@ -89,13 +89,15 @@ def model():
             t=run+step*3600
             if t<now-9*3600 or t>now+29*3600:continue
             path=cache/f'ifs-{t}-{run}.gz'
-            if path.exists() and len(gzip.decompress(path.read_bytes()))==15*381*201:prev=None;continue
+            world=cache/f"world-{t}-{run}.gz"
+            if world.exists() and path.exists() and len(gzip.decompress(path.read_bytes()))==15*381*201:prev=None;continue
             a=safe(fields,pool,run,step)
             if a is None:prev=None;continue
             if prev is None:prev=safe(fields,pool,run,step-3,True)
             if prev is not None:
                 packed=encode(a,prev)
-                path.write_bytes(gzip.compress(packed.tobytes(),4))
+                path.write_bytes(gzip.compress(packed[:,60:261,600:981].tobytes(),4))
+                world.write_bytes(gzip.compress(packed[:,::2,np.r_[0:1440:2,0]].tobytes(),4))
                 print('IFS',utc(t),packed.shape,flush=True)
             prev=a
 
@@ -180,11 +182,11 @@ def publish():
         k,stamp,base=p.stem.split('-')
         t,run=int(stamp),int(base)
         age=now-t
-        if age>dict(sat=20*3600,ifs=11*3600,opera=8100,dwd=8100,flash=5400)[k] or (k=='dwd' and run<latest and t>run):
+        if age>dict(world=11*3600,sat=20*3600,ifs=11*3600,opera=8100,dwd=8100,flash=5400)[k] or (k=='dwd' and run<latest and t>run):
             p.unlink();continue
         if k=='ifs' and len(gzip.decompress(p.read_bytes()))!=15*381*201:continue
         frames.setdefault(k,{})[t]=[t,run,p.name]
-    for p in cache.glob('raw-*.npz'):
+    for p in cache.glob('geo-*.npz'):
         if now-int(p.name.split('-')[1])>86400:p.unlink()
     for k,items in frames.items():
         for _,_,name in items.values():(out/name).write_bytes((cache/name).read_bytes())

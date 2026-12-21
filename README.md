@@ -45,7 +45,7 @@ Die Dateien in `wetterkarten` enthalten vereinfachte Grenzen aus [Natural Earth 
 
 Der Schalter mit Mond oder Sonne zeigt das aktuelle Design. Ein Klick wechselt zwischen **Obsidian** (dunkel) und **Pearl** (hell). Die Startauswahl folgt dem System. Die manuelle Auswahl gilt für alle Rubriken und den Bildschirmschoner und bleibt im jeweiligen Browser pro Website gespeichert. Die öffentliche Seite und die lokale HA-Seite können unabhängig eingestellt werden.
 
-Die gemeinsame Vorlage `theme.html` wird mit `python3 prepare.py v4.12.0` vor der Prüfsummenberechnung in alle drei HTML-Dateien eingebettet.
+Die gemeinsame Vorlage `theme.html` wird mit `python3 prepare.py v4.13.0` vor der Prüfsummenberechnung in alle drei HTML-Dateien eingebettet.
 
 ## Was wird angezeigt?
 
@@ -62,7 +62,7 @@ Der Europa-Dienst holt Wetterdaten in vier Gruppen etwa alle 30 Minuten. Nach de
 Für Debian 12 oder neuer mit Python ab 3.11, systemd, Git und Home Assistant Container mit einem auf dem Host zugänglichen Konfigurationsverzeichnis. Für Home Assistant OS ist dieses Installationsskript nicht vorgesehen. Alle Befehle auf dem Linux-Host ausführen. Vor dem Installieren den Code und die Update-Hinweise unten prüfen.
 
 ```bash
-git clone --depth 1 --branch v4.12.0 https://github.com/starbase64/TTN-Stromnetz-Live-HA.git
+git clone --depth 1 --branch v4.13.0 https://github.com/starbase64/TTN-Stromnetz-Live-HA.git
 cd TTN-Stromnetz-Live-HA
 sudo python3 -I install.py
 ```
@@ -164,6 +164,11 @@ Für Windows, Linux und macOS bei geöffnetem Browser. Dies ist ein Browser-Voll
 4. Zum Abschalten die Wartezeit auf **Aus** stellen oder die Erweiterung entfernen.
 
 Die Erweiterung verwendet nur Inaktivitätsstatus und lokale Einstellungen. Sie lädt die öffentliche GitHub-Seite in einem separaten Fenster. Die Webseite wird automatisch aktualisiert. Die entpackte Erweiterung selbst bei Änderungen neu herunterladen und auf der Erweiterungsseite neu laden.
+
+### Wetterglobus ab 4.13
+Die gemeinsame Wetteransicht lädt den Atlas, aktuelle METAR-Meldungen und IFS-Felder von GitHub Pages. Der Globus lässt sich drehen und in eine flache Karte umschalten. Ein Klick zoomt direkt in ein Gebiet. Die Länderauswahl oben rechts ändert nur die Vorhersage. Die Ortssuche verwendet Open-Meteo. Zeitangaben beziehen sich auf Berlin.
+ 
+Die Grundkarte kombiniert NASA Blue Marble mit älteren Sentinel-2-Aufnahmen von EOX. Sie zeigt keine Live-Aufnahme. Die Wetterebene Satellit liefert europäische Meteosat-Bilder. Modelltemperaturen der Beschriftungen beziehen sich auf den aktuellen Modellzeitpunkt. METAR-Messungen werden maximal drei Stunden angezeigt. Abdeckung und regionale Verwaltungsebenen variieren je nach Land. Die Stationsdetails und die Prognose für diesen Standort stehen getrennt im Wetterbereich.
 
 ### Wetter im Browser
 
