@@ -13,6 +13,6 @@ jobs:
           persist-credentials: false
       - run: |
           pip install -q playwright
-          python -u check_night.py
-          python -u check_city_labels.py
-          SCREEN=1 python -u check_quality.py
+          CHECK_DEPLOYED=1 python -u check_night.py
+          CHECK_DEPLOYED=1 python -u check_city_labels.py
+          CHECK_DEPLOYED=1 python -u check_quality.py
