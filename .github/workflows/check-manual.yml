@@ -17,3 +17,22 @@ jobs:
           git diff --exit-code --stat -- app
           pip install -q playwright
           python3 -u check_manual_update.py
+      - name: Fetch and verify the actual stable release in isolated directories
+        run: |
+          python3 - <<'PY'
+          import manager as m
+          from pathlib import Path
+          from tempfile import TemporaryDirectory
+          with TemporaryDirectory() as tmp:
+              m.WEB=Path(tmp)/'web'
+              m.STATE=Path(tmp)/'private'
+              m.WEB.mkdir()
+              m.STATE.mkdir()
+              m.report({'version':'v4.21.0'},'ok')
+              m.main('update')
+              print('Verified local test status',m.current())
+              assert m.current()['version']=='v4.22.0'
+              for file in m.FILES:
+                  root=m.WEB if file.endswith('.html') else m.STATE
+                  assert (root/'v4.22.0'/file).read_bytes()==(Path('app')/file).read_bytes()
+          PY
