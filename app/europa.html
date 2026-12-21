@@ -150,7 +150,7 @@ body.wx #wdetail #forecast{flex:1 0 auto}
 }
 </style>
 <!-- theme:end -->
-<main><header><h1><span style="color:var(--c)">∿</span> Stromnetz <small style="font-size:.53em">4.11</small></h1><nav><button onclick="goDE()">DE</button><button class="on">Europa</button><button id="newsbtn" onclick="location.replace('nachrichten.html')">Nachrichten</button><button id="weatherButton" onclick="location.replace('europa.html?view=wetter#wetter')">Wetter</button></nav><span id="ticker"></span><small id="stamp"></small><time id="clock"></time><div class="webActions"><button type="button" id="themeSwitch" aria-label="Design wechseln"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><g class="dayIcon"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><path class="nightIcon" d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z"/></svg><span></span></button><button type="button" id="refreshData" title="Daten aktualisieren" aria-label="Daten aktualisieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8.3 8.3 0 1 0-.8 6M20 4v6h-6"/></svg></button></div><button id="saverOpen">Bildschirmschoner</button><button id="releaseState" style="font-size:.77em" title="Update-Status und Quellen">GitHub</button></header>
+<main><header><h1><span style="color:var(--c)">∿</span> Stromnetz <small style="font-size:.53em">4.12</small></h1><nav><button onclick="goDE()">DE</button><button class="on">Europa</button><button id="newsbtn" onclick="location.replace('nachrichten.html')">Nachrichten</button><button id="weatherButton" onclick="location.replace('europa.html?view=wetter#wetter')">Wetter</button></nav><span id="ticker"></span><small id="stamp"></small><time id="clock"></time><div class="webActions"><button type="button" id="themeSwitch" aria-label="Design wechseln"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><g class="dayIcon"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><path class="nightIcon" d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z"/></svg><span></span></button><button type="button" id="refreshData" title="Daten aktualisieren" aria-label="Daten aktualisieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8.3 8.3 0 1 0-.8 6M20 4v6h-6"/></svg></button></div><button id="saverOpen">Bildschirmschoner</button><button id="releaseState" style="font-size:.77em" title="Update-Status und Quellen">GitHub</button></header>
 <section id="map"><nav id="tabs"></nav><div class="row"><small id="unit"></small><small id="low"></small><div id="scale"></div><small id="high"></small></div><div id="geo"></div><small id="status">Erste Meldungen werden geladen …</small><h2>Stromflüsse <small>Stärkste gemeldete Verbindungen</small></h2><div id="flows">—</div></section>
 <div id="k"></div><section id="mix"><h2>Strommix Europa <small id="coverage"></small></h2><div id="all" class="bar"></div><div id="legend"></div></section>
 <section id="rank"><h2>Strommix je Land <span><button id="prev">‹</button> <small id="pg"></small> <button id="next">›</button></span></h2><div id="rows"></div><small>Nach Erzeugung sortiert · Land für Details wählen</small></section>
@@ -221,7 +221,7 @@ function weatherView(){
  const modes=['Übersicht','Wolken','Niederschlag','Wind','Solar']
  const box=document.createElement('div')
  box.id='weather'
- box.innerHTML=`<section class="wmap"><h2>Wetter in Europa <small>Land anklicken für Ortswetter</small></h2><div id="wmodes"></div><div class="row" id="wlegend"></div><div id="wsvg"></div><small>Hauptstädte · Temperatur in °C · Einwohner je Land · Für Ortswetter Land anklicken.</small></section>
+ box.innerHTML=`<section class="wmap"><h2>Wetter in Europa <small>Land anklicken für Ortswetter</small></h2><div id="wmodes" hidden></div><div class="row" id="wlegend"></div><div id="wsvg"></div><div id="eTime"></div><small>Hauptstädte · Temperatur in °C · Einwohner je Land · Für Ortswetter Land anklicken.</small></section>
  <div id="wdetail"><section class="hero"><div class="row"><select id="wcountry" aria-label="Land"></select><span id="wxloc"></span><small id="wtime"></small></div><p id="wxmsg"></p><div id="wcurrent"></div><div id="metrics"></div></section>
  <section id="forecast"></section>
  <section><h2 id="citytitle"></h2><div id="cities"></div></section>
@@ -253,7 +253,7 @@ function weatherView(){
  const snap=c=>{let v=db[c];return v?.cur&&Math.abs(Date.now()/1000-v.cur.time)<7200?v:null}
  const value=(n,unit,d=0)=>Number.isFinite(n)?fmt(n,d)+unit:'—'
  function weatherMap(){
-  $('wmodes').innerHTML=modes.map((x,i)=>'<button data-mode="'+i+'" class="'+(i===mode?'on':'')+'">'+x+'</button>').join('')
+  if(!$('wmodes').hidden)$('wmodes').innerHTML=modes.map((x,i)=>'<button data-mode="'+i+'" class="'+(i===mode?'on':'')+'">'+x+'</button>').join('')
   let label=['Temperatur · °C','Bewölkung · %','Niederschlag · mm / 15 min','Wind · km/h','Globalstrahlung · W/m² (letzte volle Stunde)'][mode]
   const tint=['#ff995d','#d5e8ff','#478cff','#54dfcd','#ffca45'][mode],max=[25,100,2,60,800][mode],min=mode===0?-10:0
   $('wlegend').innerHTML='<span>'+label+'</span><div>'+min+' <i style="background:linear-gradient(90deg,var(--sky),'+tint+')"></i> '+max+'+</div>'
@@ -463,6 +463,20 @@ html.saving{overflow-x:hidden}
 <p id="updateStatus"></p>
 <p>Grundidee · StromLive DE von Mikhail Solovev aus Chemnitz. Europaansicht inspiriert von Europe Live Grid.</p>
 <p>Energy-Charts / Fraunhofer ISE · ENTSO-E · SMARD · DWD · StromLive DE · GIE · ENTSOG · Natural Earth · deutschlandGeoJSON</p>
+<!-- sources:start --><div data-original class="mapSources">
+<style>
+.mapSources{font-size:.91em;border-block:1px solid var(--edge);margin:1em 0;padding:.85em 0}
+.mapSources a{color:var(--accent)}
+.mapSources div+div{margin-top:.45em}
+html[lang=de] .mapSources [lang=en],html[lang=en] .mapSources [lang=de]{display:none}
+</style>
+<b lang="de">Wetterkarten · Daten und Lizenzen</b><b lang="en">Weather maps · Data and licensing</b>
+<div><a href="https://www.ecmwf.int/en/forecasts/datasets/open-data" target="_blank" rel="noopener">© ECMWF · IFS Open Data</a> · <span lang="de">Modellfelder, Wind in 10 und 100 m, Strahlung, Schnee und Luftdruck. Nebelrisiko aus Taupunktabstand und Wind abgeleitet.</span><span lang="en">Model fields, 10 and 100 m winds, radiation, snow and pressure. Fog potential derived from dew-point spread and wind.</span></div>
+<div><a href="https://www.eumetnet.eu/data-access/" target="_blank" rel="noopener">EUMETNET OPERA · MeteoGate</a> · <span lang="de">Europäische Radarreflektivität (CIRRUS), regional lückenhaft.</span><span lang="en">European radar reflectivity (CIRRUS), coverage varies.</span></div>
+<div><a href="https://opendata.dwd.de/weather/radar/composite/rv/" target="_blank" rel="noopener">DWD · RV</a> · <a href="https://maps.dwd.de/" target="_blank" rel="noopener">DWD GeoServer</a> · <span lang="de">Deutsches Radar mit Kurzfristprognose, Blitzdichte und METEOSAT-Satellitenbilder (EUMETSAT).</span><span lang="en">German radar and nowcast, lightning density and METEOSAT imagery (EUMETSAT).</span></div>
+<div><a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · <span lang="de">Ortswetter und Vorhersage. Raster durch TTN zugeschnitten, umgerechnet und visualisiert. Zeitangaben in Berliner Zeit.</span><span lang="en">Local weather and forecasts. Grids cropped, converted and visualised by TTN. Berlin time.</span> <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0 (ECMWF, OPERA, Open-Meteo)</a> · <a href="https://www.dwd.de/copyright" target="_blank" rel="noopener">DWD</a></div>
+</div>
+<!-- sources:end -->
 <a style="color:var(--accent)" target="_blank" rel="noopener noreferrer" href="https://github.com/starbase64/TTN-Stromnetz-Live-HA#quellen">GitHub · Quellen und Updates ↗</a>
 <p><button onclick="this.closest('dialog').close()">Schließen</button></p></dialog>
 <style>#releaseInfo:not([open]){display:none!important}</style>
@@ -661,9 +675,9 @@ function drawLabels(s,points,europe){
  if(!rows.length)return
  // Leave zoom controls and the legend unobstructed.
  for(const row of rows){
-  if(europe&&row.y<52)row.gaps[0][0]=123
+
   if(row.y>H-137)row.gaps[0][1]-=49
-  if(!europe&&row.y>H-45)row.gaps[0][0]=Math.min(260,W*.65)
+  if(!europe&&!wx&&row.y>H-45)row.gaps[0][0]=Math.min(260,W*.65)
  }
  measure.font='600 '+size+'px Arial'
  let lines='',dots='',tags=''
@@ -1183,7 +1197,7 @@ if(wx)window.showWeatherCountry=(c,m)=>{
 }
 const host=wx?el('wsvg'):el('atlas')||el('geo')
 if(host){
- pan(host,el('atlas')?'Regionen':'Deutschland')
+ pan(host,wx?'':el('atlas')?'Regionen':'Deutschland')
  host.addEventListener('click',e=>{
   if(e.target.closest('button'))return
   const c=e.target.closest('[data-code]')?.dataset.code
@@ -1191,6 +1205,439 @@ if(host){
   
  },true)
 }
+})()
+</script>
+<style>
+body.wx #wmodes,body.wx #rChoice,body.wx #rMap .rLegend,body.wx #wlegend{display:none}
+.wxStack{display:flex;flex-direction:column;min-width:0;min-height:0;gap:6px}
+#regions .wxStack #rMap{flex:1}
+@media(max-width:820px){#regions .wxStack #rMap{flex:none}}
+#mapBar,#mapTime{color:var(--ink);font:13px/1.35 Arial,sans-serif;position:relative;flex:none}
+#mapBar{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:3px 0}
+body.wx :is(#mapBar,#mapTime) :is(button,select){background:var(--panel);color:var(--ink);border:1px solid var(--edge);border-radius:8px;cursor:pointer;font:600 13px Arial;padding:6px 9px;min-height:33px;min-width:32px}
+body.wx :is(#mapBar,#mapTime) button:is(:hover,[aria-pressed=true]){background:var(--tint);border-color:var(--accent);color:var(--accent)}
+body.wx #mapBar select{max-width:calc(100% - 85px);color:var(--accent)}
+#mapBar #mapOptions{position:absolute;z-index:10;left:0;top:100%;margin-top:4px;padding:12px;width:min(290px,100%);box-sizing:border-box;background:var(--panel);border:1px solid var(--edge);border-radius:10px;box-shadow:0 6px 22px var(--shadow)}
+#mapOptions label{display:flex;align-items:center;gap:8px;padding:6px 0;cursor:pointer}
+body.wx #mapOptions input{accent-color:var(--accent);min-height:18px;margin:0;width:18px;height:18px;padding:0}
+body.wx #mapOptions input[type=range]{width:105px;flex:1}
+#mapScale{flex:1;display:flex;align-items:center;gap:5px;min-width:125px;font-size:12px;white-space:nowrap;justify-content:flex-end}
+#mapScale i{height:7px;min-width:48px;max-width:115px;flex:1;border-radius:4px;border:1px solid var(--edge)}
+#mapTime{margin-top:5px;border:1px solid var(--edge);border-radius:10px;padding:7px 9px;background:var(--panel);font-variant-numeric:tabular-nums}
+#mapTime[hidden]{display:none}
+#mapTime .readout,#mapTime .transport{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+#mapTime .readout{justify-content:space-between;font-size:12px}
+#mapTime output{color:var(--accent);font-weight:bold}
+body.wx #mapTime input{display:block;width:100%;height:18px;min-height:18px;accent-color:var(--accent);cursor:pointer;padding:0;margin:3px 0;border:none}
+#mapTime .transport span{margin-left:auto;font-size:11px;color:var(--soft)}
+#mapTime button:disabled,#mapTime select:disabled{opacity:.5;cursor:default}
+.wxField{pointer-events:none}
+.wxField canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.wxActive path:is([data-country],[data-area]){fill:transparent!important;stroke:var(--coast);stroke-width:1.15;vector-effect:non-scaling-stroke}
+body.wx .wxQuiet .cityLayer{display:none}
+body.wx .wxActive .cityTag rect{fill-opacity:.82!important}
+
+@media(max-width:440px){body.wx header time{display:none}}
+@media(max-width:620px){#mapScale{flex-basis:100%;justify-content:start}body.wx #mapTime :is(button,select){padding:4px 7px}}
+</style>
+<script>
+;(()=>{
+ if(!document.body.classList.contains('wx'))return
+ const id=x=>document.getElementById(x),eu=id('wsvg'),reg=id('rMap'),dlg=id('regions')
+ const stack=document.createElement('div')
+ stack.className='wxStack';reg.before(stack);stack.append(reg)
+ const ui=(tag,html)=>{
+  const div=document.createElement('div');div.id=tag;div.dataset.original='';div.innerHTML=html;return div
+ }
+ const bar=ui('mapBar','<select id="layerMenu"></select><button id="optionsToggle" aria-expanded="false" aria-controls="mapOptions">☷</button><button id="townToggle">Aa</button><div id="mapScale"></div><div id="mapOptions" hidden></div>')
+ const time=ui('mapTime','<div class="readout"><output></output><span id="mapStatus"></span></div><input id="mapScrub" type="range" min="0" value="0" step="1"><div class="transport"><button id="prevFrame">◀</button><button id="playFrames">▶</button><button id="nextFrame">▶</button><button id="nowFrame"></button><select id="rate"><option>1×</option><option>2×</option><option>4×</option><option>8×</option></select><span></span></div>')
+ eu.before(bar);id('eTime').append(time)
+ const menu=id('layerMenu'),opts=id('mapOptions'),scrub=id('mapScrub'),play=id('playFrames'),status=id('mapStatus'),stamp=time.querySelector('output'),source=time.querySelector('.transport span')
+ const en=()=>document.documentElement.lang==='en',tr=(a,b)=>en()?b:a
+ const temp='5856ae 3d9deb 5bd2d4 91d476 f7d569 f08749 b82651',rain='54cee9 348fe4 2053c8 8436be e23750 ffd34b',wind='67bdf6 28d4c3 70cd70 ffce54 f47c32 e33254 9244d0'
+ // DE, EN, dataset, range, units, colour stops
+ const layers={
+  base:['Übersicht','Overview','',-10,25,'°C',temp],
+  temp:['Temperatur','Temperature','ifs',-20,40,'°C',temp],
+  cloud:['Bewölkung','Cloud cover','ifs',0,100,'%', '8fa6c4 d1dbe8 ffffff'],
+  radar:['Regenradar · Europa','Radar · Europe','opera',5,60,'dBZ',rain],
+  de:['Regenradar · DE + 2 h','Radar · DE + 2 h','dwd',0,30,'mm/h',rain],
+  rain:['Niederschlag · Modell','Precipitation · model','ifs',0,15,'mm/h',rain],
+  wind:['Wind · 10 m','Wind · 10 m','ifs',0,100,'km/h',wind],
+  hub:['Windenergie · 100 m','Wind power · 100 m','ifs',0,120,'km/h',wind],
+  gust:['Windböen','Wind gusts','ifs',0,140,'km/h',wind],
+  solar:['Solar · Globalstrahlung','Solar irradiance','ifs',0,1000,'W/m²','35476c 529bc6 f7cf62 f58e27 e14e27'],
+  flash:['Blitzdichte · DE','Lightning density · DE','flash'],
+  storm:['Gewitterpotenzial · CAPE','Storm potential · CAPE','ifs',0,2500,'J/kg','4aa7bc f5bf35 e94547 993bda'],
+  snow:['Schneefall · 3 h','Snowfall · 3 h','ifs',0,10,'mm SWE','c5eaff 449aec 5643c7'],
+  height:['Schneehöhe · Modell','Snow depth · model','ifs',0,100,'cm','e0f6ff 67c9f8 3881d9 6d40b5'],
+  depth:['Schneedecke · Wasserwert','Snowpack · water equivalent','ifs',0,200,'mm SWE','dfedfc 71bedf 137bdb 4436a9'],
+  humidity:['Luftfeuchte','Humidity','ifs',0,100,'%','f4c252 80d7cb 3092cd 3634a8'],
+  fog:['Nebelpotenzial','Fog potential','ifs',0,100,'','7491a3 c4d4d7 ffffff'],
+  pressure:['Luftdruck · Isobaren','Pressure · Isobars','ifs',970,1040,'hPa','4c43b2 30b9dd ccebd8 ffc055 f06138'],
+  sat:['Satellit · Europa','Satellite · Europe','sat'],
+  night:['Tag und Nacht','Day and night','sun']
+ }
+ const grids={ifs:[-30,75,.25,.25,381,201,15],dwd:[1,57,.014,.014,1301,851,1],opera:[-30,75,.05,.05,1901,1001,1],sat:[-29.95,74.95,.1,.1,950,500,4],flash:[1+1/60,56-1/60,1/30,1/30,540,300,4]}
+ const root='https://starbase64.github.io/TTN-Stromnetz-Live-HA/maps2/'
+ let frames={},host=eu,layer='base',seq=[],pos=0,playing=false,anim=!matchMedia('(prefers-reduced-motion: reduce)').matches,visible=true
+ let labelsChosen=false
+ let revision=0,loaded=null,ready=false,loading=false,opacity=.76,clouds=false,flow=false,shade=false,follow=true
+ const memo=new Map(),now=()=>Date.now()/1000
+ const date=t=>new Date(t*1000).toLocaleString(en()?'en-GB':'de-DE',{timeZone:'Europe/Berlin',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})
+ const nearest=(list,t)=>list.reduce((i,x,j)=>Math.abs(x[0]-t)<Math.abs(list[i][0]-t)?j:i,0)
+ const dataSet=()=>layers[layer][2]
+ const hourly=()=>Array.from({length:37},(_,i)=>[Math.floor(now()/3600)*3600+(i-12)*3600])
+ function label(btn,de,eng){btn.title=btn.ariaLabel=tr(de,eng)}
+ function options(){
+  menu.replaceChildren()
+  for(const [k,v] of Object.entries(layers))menu.add(new Option(v[+en()],k))
+  menu.value=layer
+  label(menu,'Wetterebene','Weather layer');label(id('optionsToggle'),'Ebenen kombinieren','Combine layers')
+  label(id('townToggle'),'Ortsnamen und Werte','Place names and values')
+  label(scrub,'Zeitpunkt · Berlin','Time · Berlin');label(id('rate'),'Geschwindigkeit','Speed')
+  label(id('prevFrame'),'Zurück','Previous');label(id('nextFrame'),'Weiter','Next')
+  id('prevFrame').textContent='❮';id('nextFrame').textContent='❯';id('nowFrame').textContent=tr('Jetzt','Now')
+  id('townToggle').setAttribute('aria-pressed',String(visible))
+  opts.innerHTML='<label>'+tr('Deckkraft','Opacity')+' <input type="range" min="10" max="100" value="'+Math.round(opacity*100)+'"></label>'
+  opts.querySelector('input').oninput=e=>{opacity=e.target.value/100;applyOpacity()}
+  for(const [title,checked,change] of [[tr('Animationen','Animations'),anim,v=>{anim=v;if(!v)pause()}],[tr('Wolken','Clouds'),clouds,v=>clouds=v],[tr('Windströmung · 10 m','Wind flow · 10 m'),flow,v=>flow=v],[tr('Nachtseite','Night shading'),shade,v=>shade=v]]){
+   const el=document.createElement('label')
+   el.innerHTML='<input type="checkbox">'+title
+   el.firstChild.checked=checked
+   el.firstChild.onchange=e=>{change(e.target.checked);select(false)}
+   opts.append(el)
+  }
+  legend();controls()
+ }
+ function legend(){
+  const [,,k,min,max,unit,colors]=layers[layer]
+  id('mapScale').innerHTML=colors?min+' <i style="background:linear-gradient(90deg,#'+colors.split(' ').join(',#')+')"></i> '+max+' '+unit:
+   k==='sat'?'METEOSAT · 3 h':k==='flash'?'DWD · 15 min':'☀︎ / ☾'
+ }
+ function controls(){
+  label(play,...(playing?['Pause','Pause']:['Abspielen','Play']))
+  play.textContent=playing?'Ⅱ':'▶'
+  play.setAttribute('aria-pressed',String(playing))
+  for(const el of [play,id('prevFrame'),id('nextFrame'),scrub,id('rate')])el.disabled=seq.length<2
+  id('nowFrame').disabled=!seq.length
+  scrub.max=Math.max(0,seq.length-1);scrub.value=pos
+ }
+ function pause(){playing=false;clearTimeout(timer);controls()}
+ let timer
+ function queue(){
+  clearTimeout(timer)
+  if(playing&&!document.hidden)timer=setTimeout(()=>move(1),2000/parseInt(id('rate').value))
+ }
+ function move(step){if(!seq.length)return;follow=false;pos=(pos+step+seq.length)%seq.length;update()}
+ id('prevFrame').onclick=()=>{pause();move(-1)}
+ id('nextFrame').onclick=()=>{pause();move(1)}
+ play.onclick=()=>{if(playing)return pause();playing=true;anim=true;options();move(1)}
+ scrub.oninput=()=>{pos=+scrub.value;follow=false;pause();update()}
+ id('nowFrame').onclick=()=>{pause();follow=true;select(true)}
+ id('rate').onchange=queue
+ function toggle(open){opts.hidden=!open;id('optionsToggle').setAttribute('aria-expanded',String(open))}
+ id('optionsToggle').onclick=()=>toggle(opts.hidden)
+ document.addEventListener('pointerdown',e=>{if(!bar.contains(e.target))toggle(false)})
+ bar.addEventListener('keydown',e=>{if(e.key==='Escape'&&!opts.hidden){e.preventDefault();toggle(false);id('optionsToggle').focus()}})
+ id('townToggle').onclick=()=>{labelsChosen=true;visible=!visible;id('townToggle').setAttribute('aria-pressed',String(visible));styleMap()}
+ menu.onchange=()=>{pause();layer=menu.value
+  if(!labelsChosen){visible=layer==='base';id('townToggle').setAttribute('aria-pressed',String(visible))}
+  toggle(false);legend();select(true)}
+ function styleMap(){
+  for(const h of [eu,reg]){
+   h.classList.toggle('wxActive',layer!=='base')
+   h.classList.toggle('wxQuiet',!visible)
+  }
+ }
+ function select(reset){
+  const k=dataSet(),old=seq[pos]?.[0]
+  if(reset)follow=true
+  seq=k==='sun'?hourly():frames[k]||[]
+  pos=nearest(seq,reset||follow||!old?now():old)
+  time.hidden=!k&&!clouds&&!flow&&!shade
+  if(!k&&!time.hidden){seq=clouds||flow?frames.ifs||[]:hourly();pos=nearest(seq,reset||follow||!old?now():old)}
+  if(!seq.length||time.hidden)pause()
+  styleMap();update()
+ }
+ async function refresh(){
+  if(loading)return
+  loading=true
+  try{
+   const r=await fetch(root+'frames.json',{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(14000)})
+   if(!r.ok)throw Error()
+   const json=await r.json()
+   frames=json.frames
+   ready=true
+  }catch{ready=false}
+  loading=false;select(false)
+ }
+ async function bytes(row,k){
+  if(!row||!row[2])return null
+  const path=row[2]
+  if(!/^[a-z]+-\d+-\d+\.gz$/.test(path))throw Error()
+  if(memo.has(path))return memo.get(path)
+  const promise=(async()=>{
+   const r=await fetch(root+path,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)})
+   if(!r.ok)throw Error()
+   let a=new Uint8Array(await r.arrayBuffer())
+   if(a[0]===31&&a[1]===139)a=new Uint8Array(await new Response(new Blob([a]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
+   const g=grids[k]
+   if(a.length!==g[4]*g[5]*g[6])throw Error()
+   return a
+  })()
+  memo.set(path,promise)
+  if(memo.size>28)memo.delete(memo.keys().next().value)
+  try{return await promise}catch(e){memo.delete(path);throw e}
+ }
+ async function update(){
+  const ticket=++revision,row=seq[pos],k=dataSet()||(clouds||flow?'ifs':'sun')
+  controls();clearTimeout(timer)
+  if(time.hidden||!row){
+   loaded=null;clear()
+   stamp.textContent='';source.textContent=''
+   status.textContent=loading?tr('Lade Karten …','Loading maps …'):tr('Keine Kartendaten verfügbar','Map data unavailable')
+   return
+  }
+  const [t,run]=row
+  if(loaded?.k!==k){loaded=null;clear()}
+  const observed=['flash','sat','opera'].includes(k)||k==='dwd'&&t<=run
+  stamp.textContent=date(t)+' · '+(k==='sun'?tr('Sonnenstand','Sun position'):observed?tr('Beobachtung','Observation'):k==='dwd'||t>now()?tr('Prognose','Forecast'):tr('Modell','Model'))
+  const stale=!ready&&k!=='sun'||(k==='ifs'?now()-run>90000||seq.at(-1)[0]<now()-10800:k==='dwd'?now()-run>4500:k==='sat'?now()-seq.at(-1)[0]>18000:observed&&now()-seq.at(-1)[0]>4500)
+  source.textContent=({ifs:'ECMWF IFS',opera:'EUMETNET OPERA',dwd:'DWD RV',sat:'DWD · EUMETSAT',flash:'DWD NowCastMIX',sun:'☀'})[k]+(run?' · '+date(run):'')+' · Berlin'
+  if(loaded?.t!==t)foreign.style.visibility='hidden'
+  status.textContent=tr('Laden …','Loading …')
+  const withModel=(clouds||flow)&&k!=='ifs',candidates=frames.ifs||[],near=candidates[nearest(candidates,t)]
+  try{
+   const [data,extra]=await Promise.all([bytes(row,k),withModel&&near&&Math.abs(t-near[0])<=5500?bytes(near,'ifs').catch(()=>null):null])
+   if(ticket!==revision)return
+   loaded={k,t,data,model:k==='ifs'?data:extra}
+   status.textContent=stale?tr('Veralteter Stand','Stale data'):withModel&&!extra?tr('Zusatzebene fehlt','Extra layer unavailable'):extra?'IFS · '+date(near[0]):k==='flash'&&!data.some((v,i)=>i%4===3&&v)?tr('Keine Signale','No signals'):layer==='fog'?tr('Indikator','Indicator'):k==='opera'?tr('Radarreflektivität','Reflectivity'):k==='ifs'?tr('3-Stunden-Schritte','3-hour steps'):''
+   if(!stale&&layer==='solar'&&modelDark(loaded.model))status.textContent=tr('Nacht · keine Einstrahlung','Night · no sunshine')
+   render()
+  }catch{
+   if(ticket!==revision)return
+   loaded=null;clear();status.textContent=tr('Bild nicht verfügbar','Frame unavailable')
+  }
+  if(playing&&seq.length>1){
+   const next=seq[(pos+1)%seq.length]
+   bytes(next,k).catch(()=>{})
+  }
+  queue()
+ }
+ // Inverse ETRS89-LAEA for Europe, linear longitude/latitude for regional maps.
+ const rad=Math.PI/180,ell=.081819191,phi=52*rad
+ const q=s=>(1-ell**2)*(s/(1-ell**2*s*s)+Math.atanh(ell*s)/ell)
+ const qp=q(1),R=6378137*Math.sqrt(qp/2),sb=q(Math.sin(phi))/qp,cb=Math.sqrt(1-sb*sb)
+ const D=6378137*Math.cos(phi)/Math.sqrt(1-ell**2*Math.sin(phi)**2)/R/cb
+ function geo(x,y){
+  if(host===reg)return [x/6400,-y/10000]
+  const u=(7500*x-2221000)/D,v=(2290000-7500*y)*D,r=Math.hypot(u,v)||1
+  const c=2*Math.asin(Math.min(1,r/2/R)),s=Math.sin(c),z=Math.cos(c)
+  const b=Math.asin(z*sb+v*s*cb/r)
+  return [10+Math.atan2(u*s,r*cb*z-v*sb*s)/rad,(b+.00223921*Math.sin(2*b)+.000002884*Math.sin(4*b))/rad]
+ }
+ const foreign=document.createElementNS('http://www.w3.org/2000/svg','foreignObject')
+ foreign.setAttribute('class','wxField');foreign.setAttribute('aria-hidden','true')
+ const canvas=document.createElement('canvas'),motion=document.createElement('canvas')
+ foreign.append(canvas,motion)
+ const ctx=canvas.getContext('2d'),pen=motion.getContext('2d')
+ function modelDark(model){return model&&!model.subarray(13*count,14*count).some(x=>x>0)}
+ function applyOpacity(){canvas.style.opacity=opacity;motion.style.opacity=Math.min(1,opacity*1.35)}
+ let projection,loop,paintId,paintKey='',particles=[],field
+ function clear(){cancelAnimationFrame(loop);foreign.remove();paintKey='';field=null;particles=[]}
+ function schedule(){cancelAnimationFrame(paintId);paintId=requestAnimationFrame(()=>render(true))}
+ function project(w,h,x,y,dx,dy,key){
+  if(projection?.key===key)return projection
+  const n=w*h,lon=new Float32Array(n),lat=new Float32Array(n),angle=new Float32Array(n)
+  // Interpolate a fine mesh to avoid expensive trigonometry per pixel while panning.
+  const row=j=>Array.from({length:Math.ceil(w/8)+1},(_,i)=>geo(x+dx*(i*8+.5),y+dy*(j+.5)))
+  let top=row(0),bottom
+  for(let j=0;j<h;j++){
+   if(j%8===0){if(j)top=bottom;bottom=row(j+8)}
+   const b=j%8/8
+   for(let i=0;i<w;i++){
+    const p=j*w+i,l=i>>3,a=i%8/8
+    for(let k=0;k<2;k++){
+     const t=top[l][k]*(1-a)+top[l+1][k]*a,u=bottom[l][k]*(1-a)+bottom[l+1][k]*a
+     ;(k?lat:lon)[p]=t*(1-b)+u*b
+    }
+    angle[p]=host===reg?0:(lon[p]-10)*rad*.79
+   }
+  }
+  projection={key,lon,lat,angle};return projection
+ }
+ function palette(colors){
+  const stops=colors.split(' ').map(s=>[0,2,4].map(i=>parseInt(s.slice(i,i+2),16)))
+  return Array.from({length:256},(_,i)=>{
+   const a=i/255*(stops.length-1),k=Math.min(stops.length-2,Math.floor(a))
+   return stops[k].map((v,j)=>v+(stops[k+1][j]-v)*(a-k))
+  })
+ }
+ const clamp=x=>Math.min(1,Math.max(0,x))
+ const count=381*201
+ function render(resize=false){
+  if(!loaded||time.hidden||document.hidden||host!== (dlg.open?reg:eu))return
+  const svg=host.querySelector(':scope > svg'),m=svg?.getScreenCTM(),box=svg?.getBoundingClientRect()
+  if(!m?.a||!box.width||!box.height)return
+  const px=(box.left-m.e)/m.a,py=(box.top-m.f)/m.d,W=box.width/m.a,H=box.height/m.d
+  const key=[host.id,px,py,W,H,box.width,box.height].join(',')
+  if(foreign.parentNode!==svg)svg.insertBefore(foreign,svg.firstChild)
+  if(resize&&paintKey===key)return
+  paintKey=key
+  for(const [k,v] of Object.entries({x:px,y:py,width:W,height:H}))foreign.setAttribute(k,v)
+  const scale=Math.min(1,Math.sqrt(410000/(box.width*box.height)))
+  const w=Math.ceil(box.width*scale),h=Math.ceil(box.height*scale)
+  if(canvas.width!==w||canvas.height!==h){canvas.width=motion.width=w;canvas.height=motion.height=h}
+  const {lon,lat,angle}=project(w,h,px,py,W/w,H/h,key)
+  const {data,model,t,k}=loaded,g=grids[k]
+  const img=ctx.createImageData(w,h),pixels=img.data
+  const [,,,low,high,,colors]=layers[layer],ramp=colors&&palette(colors)
+  const night=shade||layer==='night',moving=flow||layer==='wind'||layer==='hub'||layer==='gust'
+  const day=t/86400,decl=.4091*Math.sin((day-Date.UTC(new Date(t*1000).getUTCFullYear(),0,1)/86400000-79.5)*2*Math.PI/365.2422)
+  const pressure=layer==='pressure'?new Float32Array(w*h):null
+  field=moving&&model?new Float32Array(2*w*h):null
+  let ix,fx,fy
+  const sample=i=>{
+   const j=i*count+ix
+   return ((1-fx)*model[j]+fx*model[j+1])*(1-fy)+((1-fx)*model[j+381]+fx*model[j+382])*fy
+  }
+  for(let p=0;p<w*h;p++){
+   const x=lon[p],y=lat[p],j=4*p
+   let r=0,b=0,c=0,a=0,val=null,strength=1
+   const mx=(x+30)*4,my=(75-y)*4
+   if(model&&mx>=0&&mx<380&&my>=0&&my<200){
+    ix=(my|0)*381+(mx|0);fx=mx%1;fy=my%1
+    const base=layer==='hub'?4:2,u=(sample(base)-127)/2,v=(sample(base+1)-127)/2
+    if(field){
+     const sin=Math.sin(angle[p]),cos=Math.cos(angle[p])
+     field[2*p]=(u*cos-v*sin)*(host===reg?.64/Math.cos(y*rad):1)
+     field[2*p+1]=-u*sin-v*cos
+    }
+    switch(layer){
+     case 'temp':val=(sample(0)-120)/2;break
+     case 'cloud':val=sample(1);strength=val*.01;break
+     case 'wind':case 'hub':val=Math.hypot(u,v)*3.6;strength=.74;break
+     case 'gust':val=sample(6);break
+     case 'rain':val=(sample(7)/25)**2;strength=clamp(val*3);break
+     case 'pressure':val=pressure[p]=880+sample(8);strength=.76;break
+     case 'humidity':{
+      const temp=(sample(0)-120)/2,dew=temp-sample(9)/10
+      val=100*Math.exp(17.625*(dew/(243.04+dew)-temp/(243.04+temp)));break
+     }
+     case 'fog':val=100*clamp(1-sample(9)/25)*clamp(1-Math.hypot(u,v)/7);strength=val*.01;break
+     case 'snow':val=(sample(10)/28)**2;strength=clamp(val*3);break
+     case 'height':val=(sample(14)/12)**2;strength=clamp(val);break
+     case 'depth':val=(sample(11)/10)**2;strength=clamp(val/3);break
+     case 'storm':val=(sample(12)/3)**2;strength=clamp(val/300);break
+     case 'solar':val=sample(13)*5;strength=.35+.65*clamp(val/200);break
+    }
+   }else if(field)field[2*p]=NaN
+   if(g&&k!=='ifs'){
+    const col=Math.round((x-g[0])/g[2]),row=Math.round((g[1]-y)/g[3])
+    if(col>=0&&col<g[4]&&row>=0&&row<g[5]){
+     const z=(row*g[4]+col)*g[6],n=data[z]
+     if(g[6]===4){r=n;c=data[z+1];b=data[z+2];a=data[z+3]/255}
+     else if(n===255){r=110;c=125;b=146;a=.23}
+     else if(n>0){val=k==='opera'?n-32:(n/25)**2;strength=clamp(k==='opera'?(val-2)/9:val*4)}
+    }
+   }
+   if(val!==null){[r,c,b]=ramp[Math.round(clamp((val-low)/(high-low))*255)];a=strength}
+   if(clouds&&model&&layer!=='cloud'&&mx>=0&&my>=0&&mx<380&&my<200){
+    const l=sample(1)*.0065*(1-a*.65),total=l+a*(1-l)
+    if(total){const s=l/total;r+=(212-r)*s;c+=(225-c)*s;b+=(244-b)*s;a=total}
+   }
+   if(night){
+    const sun=Math.sin(y*rad)*Math.sin(decl)+Math.cos(y*rad)*Math.cos(decl)*Math.cos((day%1-.5)*Math.PI*2+x*rad)
+    const l=.76*clamp((.03-sun)*5),total=l+a*(1-l)
+    if(total){const s=l/total;r+=(8-r)*s;c+=(19-c)*s;b+=(47-b)*s;a=total}
+   }
+   pixels[j]=r;pixels[j+1]=c;pixels[j+2]=b;pixels[j+3]=255*a
+  }
+  if(pressure){
+   for(let p=w+1;p<w*h;p++)if(pressure[p]&&pressure[p-w]&&pressure[p-1]&&
+     ((pressure[p]/5|0)!==(pressure[p-w]/5|0)||(pressure[p]/5|0)!==(pressure[p-1]/5|0))){
+    pixels.set([24,44,72,235],p*4)
+   }
+  }
+  ctx.putImageData(img,0,0);foreign.style.visibility=''
+  if(pressure)centres(pressure,w,h)
+  applyOpacity();startMotion(w,h)
+ }
+ function centres(values,w,h){
+  const candidates=[]
+  for(let j=25;j<h-25;j+=6)for(let i=24;i<w-24;i+=6){
+   const v=values[j*w+i]
+   if(!v)continue
+   let hi=true,lo=true
+   for(let y=-24;y<=24;y+=6)for(let x=-24;x<=24;x+=6){
+    const a=values[(j+y)*w+i+x]
+    if(!a||a>v)hi=false
+    if(!a||a<v)lo=false
+   }
+   if(hi!==lo)candidates.push([i,j,v,hi])
+  }
+  const marked=[]
+  for(const [x,y,v,hi] of candidates.sort((a,b)=>Math.abs(b[2]-1013)-Math.abs(a[2]-1013))){
+   if(marked.some(([u,v])=>Math.hypot(x-u,y-v)<90))continue
+   marked.push([x,y]);ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#fff'
+   ctx.fillStyle=hi?'#124bb5':'#b51c34'
+   for(const [txt,dy,size] of [[hi?'H':tr('T','L'),0,22],[Math.round(v),13,12]]){
+    ctx.font='bold '+size+'px Arial';ctx.strokeText(txt,x,y+dy);ctx.fillText(txt,x,y+dy)
+   }
+  }
+ }
+ let last=0
+ function startMotion(w,h){
+  cancelAnimationFrame(loop);pen.clearRect(0,0,w,h)
+  const blink=layer==='flash'
+  if(!field&&!blink)return
+  particles=Array.from({length:Math.ceil(w*h/370)},()=>[Math.random()*w,Math.random()*h,Math.random()*60])
+  function draw(ms){
+   if(document.hidden||!foreign.isConnected)return
+   if(anim)loop=requestAnimationFrame(draw)
+   if(anim&&ms-last<50)return
+   last=ms
+   if(blink)canvas.style.opacity=opacity*(anim?.8+.2*Math.cos(ms/280):1)
+   if(!field)return
+   pen.globalCompositeOperation='destination-out';pen.fillStyle='rgba(0,0,0,.13)';pen.fillRect(0,0,w,h)
+   pen.globalCompositeOperation='source-over';pen.lineCap='round';pen.lineWidth=1.45
+   const light=document.documentElement.dataset.theme==='light'
+   for(const pt of particles){
+    const [x,y]=pt,p=((y|0)*w+(x|0))*2,u=field[p],v=field[p+1],speed=Math.hypot(u,v)
+    if(x<0||x>=w||y<0||y>=h||!speed||--pt[2]<=0){pt[0]=Math.random()*w;pt[1]=Math.random()*h;pt[2]=30+Math.random()*45;continue}
+    const step=anim?.24:1.2
+    pt[0]+=u*step;pt[1]+=v*step
+    pen.strokeStyle=speed>24?'#7b28cb':speed>18?'#f33835':speed>12?(light?'#a15300':'#ffce54'):light?'#063b6c':'#d0fbff'
+    pen.beginPath();pen.moveTo(x,y);pen.lineTo(pt[0],pt[1]);pen.stroke()
+   }
+  }
+  draw(performance.now())
+ }
+ function relocate(){
+  host=dlg.open?reg:eu
+  host.before(bar)
+  if(dlg.open)stack.append(time);else id('eTime').append(time)
+  toggle(false);clear();schedule()
+ }
+ new MutationObserver(relocate).observe(dlg,{attributes:true,attributeFilter:['open']})
+ const observer=new MutationObserver(records=>{
+  if(records.some(r=>r.target===host||r.target===host.querySelector(':scope > svg')&&
+    (r.type==='attributes'||[...r.removedNodes].includes(foreign))))schedule()
+ })
+ for(const h of [reg,eu]){
+  observer.observe(h,{subtree:true,childList:true,attributes:true,attributeFilter:['viewBox']})
+  new ResizeObserver(schedule).observe(h)
+ }
+ window.addEventListener('ttnlanguage',()=>{options();select(false)})
+ new MutationObserver(()=>{if(loaded)render()}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']})
+ document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){clearTimeout(timer);cancelAnimationFrame(loop)}
+  else refresh()
+ })
+ for(const button of [id('refreshData'),id('rUpdate')])button.addEventListener('click',refresh)
+ setInterval(()=>{if(!document.hidden)refresh()},600000)
+ options();select(true);refresh()
 })()
 </script>
 <style>

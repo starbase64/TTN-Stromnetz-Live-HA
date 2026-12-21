@@ -139,9 +139,9 @@ function drawLabels(s,points,europe){
  if(!rows.length)return
  // Leave zoom controls and the legend unobstructed.
  for(const row of rows){
-  if(europe&&row.y<52)row.gaps[0][0]=123
+
   if(row.y>H-137)row.gaps[0][1]-=49
-  if(!europe&&row.y>H-45)row.gaps[0][0]=Math.min(260,W*.65)
+  if(!europe&&!wx&&row.y>H-45)row.gaps[0][0]=Math.min(260,W*.65)
  }
  measure.font='600 '+size+'px Arial'
  let lines='',dots='',tags=''
@@ -661,7 +661,7 @@ if(wx)window.showWeatherCountry=(c,m)=>{
 }
 const host=wx?el('wsvg'):el('atlas')||el('geo')
 if(host){
- pan(host,el('atlas')?'Regionen':'Deutschland')
+ pan(host,wx?'':el('atlas')?'Regionen':'Deutschland')
  host.addEventListener('click',e=>{
   if(e.target.closest('button'))return
   const c=e.target.closest('[data-code]')?.dataset.code

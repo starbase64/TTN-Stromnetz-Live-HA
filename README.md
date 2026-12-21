@@ -30,6 +30,11 @@ Außerhalb Deutschlands verwenden die Regionalkarten zugeordnete Hauptorte und V
 
 ## Wetter in Europa
 
+Das Menü links oben wechselt zwischen Übersicht und animierten Wetterebenen. Die Schaltfläche daneben kombiniert Wolken, Wind und Nachtseite und regelt die Deckkraft. „Aa“ zeigt Ortsnamen mit aktuellen Werten. Die Zeitleiste steuert ausschließlich die Kartenebenen. Die Prognose im Wetterpanel und die Ortsnamen behalten ihren eigenen Zeitbezug. Die Wiedergabe pausiert in ausgeblendeten Tabs.
+
+Die Pages-Aktion erzeugt mit `weather_layers.py` vereinfachte Raster für Browser und Home Assistant. Die Ansicht zeigt die Gültigkeitszeit des Bildes in Berliner Zeit und bei Vorhersagen den Modellstart. Modellwerte sind interpoliert und werden beim Zoomen nicht genauer. Die Radarhistorie kann Lücken haben. Modellzeitpunkte liegen in der Regel drei Stunden auseinander. Die Zeitsteuerung spielt die vorhandenen Bilder ab. Das Kartenangebot dient der Orientierung und ersetzt keine amtlichen Warnungen.
+
+
 Die Länderauswahl rechts wechselt nur den angezeigten Referenzort. Ein Kartenklick öffnet die Landesansicht mit Karte, Wetter und Gebietsliste. Für Länder dient zunächst die Hauptstadt als Referenz. Die Vorhersage zeigt die nächsten 8 oder 24 vollen Stunden oder ab morgen 3, 7 oder 14 Tage (Berliner Zeit). Tagesdaten ruft der Browser für die ausgewählten Koordinaten direkt bei Open-Meteo ab und speichert sie für 30 Minuten im Arbeitsspeicher.
 
 Auf der Wetterkarte ein Land oder dessen Wettersymbol anklicken. Auch beim Hineinzoomen mit dem Mausrad über einem Land öffnet sich die Detailansicht. Über „Europa“ geht es zurück. In Deutschland sind Bundesländer, Kreise und Gemeinden auswählbar. In den übrigen 42 Ländern stehen vereinfachte Regionsgrenzen und eine Auswahl an Orten bereit. Region wählen und einen Punkt auf der Karte anklicken oder nach einem Ort suchen. Die Länderansicht zeigt Modellwerte am jeweiligen Referenzpunkt, keine Flächenmittelwerte. Die Uhrzeiten beziehen sich auf Berlin.
@@ -40,7 +45,7 @@ Die Dateien in `wetterkarten` enthalten vereinfachte Grenzen aus [Natural Earth 
 
 Der Schalter mit Mond oder Sonne zeigt das aktuelle Design. Ein Klick wechselt zwischen **Obsidian** (dunkel) und **Pearl** (hell). Die Startauswahl folgt dem System. Die manuelle Auswahl gilt für alle Rubriken und den Bildschirmschoner und bleibt im jeweiligen Browser pro Website gespeichert. Die öffentliche Seite und die lokale HA-Seite können unabhängig eingestellt werden.
 
-Die gemeinsame Vorlage `theme.html` wird mit `python3 prepare.py v4.11.0` vor der Prüfsummenberechnung in alle drei HTML-Dateien eingebettet.
+Die gemeinsame Vorlage `theme.html` wird mit `python3 prepare.py v4.12.0` vor der Prüfsummenberechnung in alle drei HTML-Dateien eingebettet.
 
 ## Was wird angezeigt?
 
@@ -57,7 +62,7 @@ Der Europa-Dienst holt Wetterdaten in vier Gruppen etwa alle 30 Minuten. Nach de
 Für Debian 12 oder neuer mit Python ab 3.11, systemd, Git und Home Assistant Container mit einem auf dem Host zugänglichen Konfigurationsverzeichnis. Für Home Assistant OS ist dieses Installationsskript nicht vorgesehen. Alle Befehle auf dem Linux-Host ausführen. Vor dem Installieren den Code und die Update-Hinweise unten prüfen.
 
 ```bash
-git clone --depth 1 --branch v4.11.0 https://github.com/starbase64/TTN-Stromnetz-Live-HA.git
+git clone --depth 1 --branch v4.12.0 https://github.com/starbase64/TTN-Stromnetz-Live-HA.git
 cd TTN-Stromnetz-Live-HA
 sudo python3 -I install.py
 ```
@@ -109,6 +114,9 @@ sudo xargs -r systemctl enable --now < /usr/local/lib/ttn-stromnetz/previous-tim
 | [StromLive DE](https://stromnetz-live.de/) · [Daten](https://stromnetz-live.de/api/live) · [Methodik](https://stromnetz-live.de/info) | Grundidee und Zusatzdaten zu Regelzonen, Pumpspeichern, Prognosen und Gas. Diese Schnittstelle kann sich ändern. |
 | [Fraunhofer ISE Energy-Charts](https://www.energy-charts.info/) · [API](https://api.energy-charts.info/) | Öffentliche Nettoerzeugung, Last, Frequenz, physikalische Flüsse, Handel und Day-Ahead-Preise. Daten gruppiert, Einheiten umgerechnet und Länder aggregiert. |
 | [ENTSO-E](https://transparency.entsoe.eu/) · [Bundesnetzagentur / SMARD](https://www.smard.de/) | Vorgelagerte Strommarktdaten über die genannten Dienste. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) soweit im Datensatz ausgewiesen. |
+| [ECMWF Open Data · IFS](https://www.ecmwf.int/en/forecasts/datasets/open-data) | © ECMWF, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Durch TTN zugeschnittene und quantisierte 0,25°-Felder. Wind in 10 und 100 m, Druck, Temperatur, Wolken, Böen und Niederschlag. Globalstrahlung als 3-h-Mittel. Schneefall in mm Wasseräquivalent, Schneehöhe aus Schneewasser und Dichte geschätzt. Nebelpotenzial aus Taupunktabstand und Wind, CAPE als Hinweis auf Gewitterpotenzial. |
+| [EUMETNET OPERA](https://www.eumetnet.eu/data-access/) · MeteoGate | CIRRUS, maximale Radarreflektivität in dBZ. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), von TTN reprojiziert und eingefärbt. Grau weist im Radarraster auf fehlende Abdeckung hin. |
+| [DWD RV](https://opendata.dwd.de/weather/radar/composite/rv/) · [DWD GeoServer](https://maps.dwd.de/) | RV-Radar und Kurzfristprognose für Deutschland (auf mm/h umgerechnet), NowCastMIX-Blitzdichte, METEOSAT-Bilder (EUMETSAT). Durch TTN bearbeitet. [Nutzungsbedingungen](https://www.dwd.de/copyright). |
 | [Open-Meteo](https://open-meteo.com/) · [Forecast API](https://open-meteo.com/en/docs) | Wettermodelle und Vorhersage, gruppiert, gerundet und visualisiert. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Die kostenlose API ist für [nicht kommerzielle Nutzung](https://open-meteo.com/en/terms) vorgesehen. |
 | [DWD](https://www.dwd.de/DWD/warnungen/warnapp/json/warnings.json) | Wetterwarnungen für Deutschland. |
 | [GIE](https://www.gie.eu/) · [ENTSOG](https://www.entsog.eu/) | Gasinfrastruktur über StromLive DE. |

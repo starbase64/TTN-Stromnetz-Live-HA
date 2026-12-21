@@ -10,7 +10,7 @@ def buttons(html):
     return html[:pos]+'<div class="webActions">'+html[pos:end]+control+'</div>'+html[end:]
 
 def embed(page):
-    s=page.read_text().replace('>4.10</small>','>4.11</small>')
+    s=page.read_text().replace('>4.11</small>','>4.12</small>')
     s=re.sub(r'<!-- tools:begin -->.*?<!-- tools:end -->\n','',s,flags=re.S)
     if 'id="refreshData"' not in s:s=buttons(s)
     if page.stem=='europa':
@@ -31,5 +31,10 @@ def embed(page):
         seats=(root/'verwaltung.json').read_text().strip() if page.stem=='europa' else '{}'
         people=(root/'population.json').read_text().strip() if page.stem=='europa' else '{}'
         add+=(root/'region.html').read_text().replace('__SEATS__',seats).replace('__POPULATION__',people)
+    if page.stem=='europa':
+        add+=(root/'layers.html').read_text()
+    s=re.sub(r'<!-- sources:start -->.*?<!-- sources:end -->\n','',s,flags=re.S)
+    pos=s.index('<a ',s.index('<dialog id="releaseInfo"'))
+    s=s[:pos]+'<!-- sources:start -->'+(root/'sources.html').read_text()+'<!-- sources:end -->\n'+s[pos:]
     add+=(root/'language.html').read_text().replace('__ENGLISH__',(root/'en.json').read_text())
     page.write_text(s.replace('</html>','<!-- tools:begin -->'+add+'<!-- tools:end -->\n</html>'))
