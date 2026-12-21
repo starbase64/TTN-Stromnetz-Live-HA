@@ -222,11 +222,16 @@ body:has(#dayHz[open]){overflow:hidden}
  function legend(){
   const [,,k,min,max,unit,colors]=layers[layer]
   if(extra.isInfra()){id('mapScale').textContent='';return}
-  if(category.value==='energy'||category.value==='ocean'&&menu.value==='currents'){
+  const marine=category.value==='water'&&menu.value==='sea'
+  if(marine&&sub.value==='wave_height'){
+   id('mapScale').innerHTML='0 <i style="background:linear-gradient(90deg,#10235d,#155abc,#00b8bc,#9ada68,#f0d04e,#f07938,#bd2663)"></i> ≥8 m'
+   return
+  }
+  if(category.value==='energy'||category.value==='ocean'&&menu.value==='currents'||marine&&sub.value==='ocean_current_velocity'){
    id('mapScale').textContent=category.value==='energy'?(menu.value==='hertz'?'Hz':menu.value==='scope'?'':menu.value==='supplyNow'?'MW':tr('Nettofluss · MW','Net flow · MW')):tr('Strömung · m/s','Current · m/s')
    return
   }
-  if(category.value==='ocean'&&menu.value!=='currents'){
+  if(category.value==='ocean'&&menu.value!=='currents'||marine&&sub.value==='sea_surface_temperature'){
    id('mapScale').innerHTML='−2 <i style="background:linear-gradient(90deg,#362e82,#2764c3,#0abfce,#73dfaa,#f7e567,#ff8b34,#df2746)"></i> 34 °C'
    return
   }

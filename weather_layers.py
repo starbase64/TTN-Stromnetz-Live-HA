@@ -174,6 +174,47 @@ def wms(item):
 def images():
     tasks=[('sat',now//10800*10800-i*10800) for i in range(6)]+[('flash',now//300*300-i*300) for i in range(1,14,2)]
     with ThreadPoolExecutor(3) as pool:list(pool.map(lambda item:safe(wms,item),tasks))
+def waves():
+    """Global significant wave height in cm, valid at the last three-hour boundary."""
+    stamp=now//10800*10800
+    path=cache.parent/'waves.gz'
+    target=out.parent/'globe'/'waves.gz'
+    target.parent.mkdir(exist_ok=True)
+    if path.exists():
+        with gzip.open(path) as f:previous=json.loads(f.readline())[0]
+        if 0<=now-previous<86400:
+            target.write_bytes(path.read_bytes())
+            if previous==stamp:return
+    run=(now-8*3600)//43200*43200
+    for cycle in (run,run-43200):
+        step=(stamp-cycle)//3600
+        base=utc(cycle,'%Y%m%d/%Hz/ifs/0p25/wave/%Y%m%d%H0000')+f'-{step}h-wave-fc'
+        for host in ('https://storage.googleapis.com/ecmwf-open-data/','https://data.ecmwf.int/forecasts/','https://ecmwf-forecasts.s3.eu-central-1.amazonaws.com/'):
+            try:
+                rows=map(json.loads,get(host+base+'.index',timeout=12).splitlines())
+                row=next(r for r in rows if r['param']=='swh' and int(r['step'])==step)
+                start=row['_offset']
+                buf=get(host+base+'.grib2',(start,start+row['_length']-1))
+                with lock:
+                    g=ec.codes_new_from_message(buf)
+                    try:
+                        keys='shortName Ni Nj longitudeOfFirstGridPointInDegrees latitudeOfFirstGridPointInDegrees validityDate validityTime'
+                        if [ec.codes_get(g,k) for k in keys.split()]!=['swh',1440,721,180,90,int(utc(stamp,'%Y%m%d')),int(utc(stamp,'%H%M'))]:
+                            raise ValueError('unexpected wave grid')
+                        a=ec.codes_get_values(g).reshape(721,1440)[::-2,::2]
+                    finally:ec.codes_release(g)
+                ok=(a>=0)&(a<=40)
+                if ok.mean()<.3:raise ValueError('missing wave field')
+                meta=[stamp,[i/2-180 for i in range(720)],[i/2-90 for i in range(361)],cycle]
+                body=np.where(ok,np.rint(a*100),-32768).astype('<i2').tobytes()
+                data=gzip.compress(json.dumps(meta).encode()+b'\n'+body)
+                path.write_bytes(data)
+                target.write_bytes(data)
+                print('ECMWF waves',stamp,len(data),flush=True)
+                return
+            except Exception as exc:print('Wave grid',host,type(exc).__name__,flush=True)
+    if not target.exists():raise ValueError('no recent ECMWF wave grid')
+
 def publish():
     frames={}
     files=list(cache.glob('*.gz'))
@@ -194,5 +235,5 @@ def publish():
     print('Maps', {k:len(v) for k,v in frames.items()},flush=True)
     (out/'frames.json').write_text(json.dumps(dict(built=now,frames=frames)))
 if __name__=='__main__':
-    with ThreadPoolExecutor(4) as pool:list(pool.map(safe,[model,opera,dwd,images]))
+    with ThreadPoolExecutor(5) as pool:list(pool.map(safe,[waves,model,opera,dwd,images]))
     publish()

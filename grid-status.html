@@ -1,3 +1,11 @@
+<style>
+#releaseInfo{padding-top:0!important;scroll-padding-top:6rem}
+#releaseInfo>.infoBar,#ttn-about>.infoBar{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;background:var(--panel);border-bottom:1px solid var(--edge)}
+#releaseInfo>.infoBar button,#ttn-about>.infoBar button{flex:none;min-height:44px;white-space:nowrap}
+#ttn-about>.infoBar{background:var(--base);padding-top:max(8px,env(safe-area-inset-top))}
+#ttn-about>.infoBar h1{margin:0;font-size:clamp(16px,5vw,21px);line-height:1.2}
+#ttn-about :is(button,input,summary){scroll-margin-top:82px}
+</style>
 <script>
 ;(()=>{
  function refreshGridStatus(){

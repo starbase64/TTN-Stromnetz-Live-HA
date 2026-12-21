@@ -135,7 +135,7 @@ body.wx #wdetail #forecast{flex:1 0 auto}
 }
 </style>
 <!-- theme:end -->
-<main><header><h1><svg viewBox="0 0 46 32"><path d="M1 17H10L16 5L23 28L30 1L36 17H45" stroke="var(--accent)" stroke-width="3.5" stroke-linejoin="round" fill="none"/></svg>Stromnetz <small style="font-size:.53em">4.31.0</small></h1><nav><button id="weatherButton" onclick="location.replace('europa.html?view=wetter#wetter')">Weltkarte</button><button class="on">Nachrichten</button></nav><span id="status">Stündlicher Abruf</span><div class="webActions"><button type="button" id="themeSwitch" aria-label="Design wechseln"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><g class="dayIcon"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><path class="nightIcon" d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z"/></svg><span></span></button><button type="button" id="refreshData" title="Daten aktualisieren" aria-label="Daten aktualisieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8.3 8.3 0 1 0-.8 6M20 4v6h-6"/></svg></button></div><button id="saverOpen">Bildschirmschoner</button><button id="releaseState" style="font-size:.77em" title="Update-Status und Quellen">GitHub</button></header>
+<main><header><h1><svg viewBox="0 0 46 32"><path d="M1 17H10L16 5L23 28L30 1L36 17H45" stroke="var(--accent)" stroke-width="3.5" stroke-linejoin="round" fill="none"/></svg>Stromnetz <small style="font-size:.53em">4.32.0</small></h1><nav><button id="weatherButton" onclick="location.replace('europa.html?view=wetter#wetter')">Weltkarte</button><button class="on">Nachrichten</button></nav><span id="status">Stündlicher Abruf</span><div class="webActions"><button type="button" id="themeSwitch" aria-label="Design wechseln"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><g class="dayIcon"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><path class="nightIcon" d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z"/></svg><span></span></button><button type="button" id="refreshData" title="Daten aktualisieren" aria-label="Daten aktualisieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8.3 8.3 0 1 0-.8 6M20 4v6h-6"/></svg></button></div><button id="saverOpen">Bildschirmschoner</button><button id="releaseState" style="font-size:.77em" title="Update-Status und Quellen">GitHub</button></header>
 <div class="row"><h2>Energie-Nachrichten</h2><input id="q" type="search" aria-label="Meldungen suchen" placeholder="Titel oder Quelle suchen …"></div>
 <div class="tools" id="filters"></div><div id="warning" role="status"></div>
 <section><article><h3>Neueste Meldungen <span id="count"></span></h3><div id="list"><p>Nachrichten werden geladen …</p></div><button hidden id="more">Weitere Meldungen laden</button></article>
@@ -239,7 +239,7 @@ html.saving{overflow-x:hidden}
 })()
 </script>
 <dialog id="releaseInfo" style="max-width:min(92vw,480px);padding:22px;border-radius:16px;background:var(--panel);color:var(--ink);border:1px solid var(--edge);line-height:1.55">
-<b>TTN Stromnetz Live · Home Assistant</b>
+<div class="infoBar"><b>TTN Stromnetz Live · Home Assistant</b><button onclick="this.closest('dialog').close()">Schließen</button></div>
 <p id="updateStatus"></p>
 <p>Grundidee · StromLive DE von Mikhail Solovev aus Chemnitz. Europaansicht inspiriert von Europe Live Grid.</p>
 <p>Energy-Charts / Fraunhofer ISE · ENTSO-E · SMARD · DWD · StromLive DE · GIE · ENTSOG · Natural Earth · deutschlandGeoJSON</p>
@@ -263,7 +263,7 @@ html[lang=de] .mapSources [lang=en],html[lang=en] .mapSources [lang=de]{display:
 <details data-grid-status data-original style="margin:.7em 0;line-height:1.55"><summary style="cursor:pointer">Stromfluss · Quellenstatus / Grid data status</summary><div></div><small>Energy-Charts CC BY 4.0 · SO UPS · EIA-930 · Red Eléctrica (demanda.ree.es) · UTC</small></details>
 <!-- sources:end -->
 <a style="color:var(--accent)" target="_blank" rel="noopener noreferrer" href="https://github.com/starbase64/TTN-Stromnetz-Live-HA#quellen">GitHub · Quellen und Updates ↗</a>
-<p><button onclick="this.closest('dialog').close()">Schließen</button></p></dialog>
+</dialog>
 <style>#releaseInfo:not([open]){display:none!important}</style>
 <script>
 (()=>{
@@ -419,7 +419,15 @@ html.saving .webActions{display:none!important}
  window.ttnDriftEnabled=()=>enabled
  apply()
 })()
-</script><script>
+</script><style>
+#releaseInfo{padding-top:0!important;scroll-padding-top:6rem}
+#releaseInfo>.infoBar,#ttn-about>.infoBar{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;background:var(--panel);border-bottom:1px solid var(--edge)}
+#releaseInfo>.infoBar button,#ttn-about>.infoBar button{flex:none;min-height:44px;white-space:nowrap}
+#ttn-about>.infoBar{background:var(--base);padding-top:max(8px,env(safe-area-inset-top))}
+#ttn-about>.infoBar h1{margin:0;font-size:clamp(16px,5vw,21px);line-height:1.2}
+#ttn-about :is(button,input,summary){scroll-margin-top:82px}
+</style>
+<script>
 ;(()=>{
  function refreshGridStatus(){
   const de=document.documentElement.lang.startsWith('de')

@@ -542,7 +542,7 @@
   const soil=()=>key==='gws'||key==='rtzsm'
   // Country centres denote exchanges, not the physical routing of cables.
   const nodes={qld:[148,-23],nsw:[147,-32],vic:[144,-37],sa1:[137,-33],tas:[147,-42],de:[10,51],fr:[2,46],es:[-4,40],it:[12,43],uk:[-2,53],ie:[-8,53],pt:[-8,39],nl:[5,52],be:[4.5,50.7],at:[14,47.5],ch:[8,47],cz:[15.5,50],sk:[19,49],pl:[19,52],dk:[10,56],no:[9,61],se:[16,61],fi:[26,63],ee:[25,59],lv:[25,57],lt:[24,55],hu:[19,47],ro:[25,46],bg:[25,43],gr:[22,39],si:[14.8,46],hr:[16,45],rs:[21,44],ad:[1.52,42.5],ma:[-6,33],ua:[31,49],tr:[35,39],ba:[18,44],me:[19,42.7],mk:[22,41.6],al:[20,41],md:[28,47],lu:[6,49.8]}
-  const ocean=()=>['currents','sst','oceanMix'].includes(key)
+  const ocean=()=>['currents','sst','oceanMix','wave_height'].includes(key)
   const nodeNames={},realm={}
   function region(country,rows){
    for(const [code,x,y,name] of rows){
@@ -862,7 +862,8 @@
     const seaData=ocean()?sea(cx,cy):null
     el(head,'small',message)
     el(list,'small',tr('Kartenmitte · ','Map centre · ')+coord(cx,cy))
-    if(seaData){
+    if(seaData&&key==='wave_height')item(list,tr('Signifikante Wellenhöhe','Significant wave height'),pretty(seaData[0])+' m')
+    else if(seaData){
      item(list,tr('Wassertemperatur','Water temperature'),pretty(seaData[0])+' °C')
      item(list,tr('Strömung','Current'),pretty(Math.hypot(seaData[1],seaData[2]))+' m/s')
     }else if(soil()&&percentile(cx,cy)<=100)item(list,tr('Perzentil','Percentile'),String(percentile(cx,cy)))
@@ -1305,7 +1306,8 @@
    ['shipsAir','Schiff & Flug','Sea & air',['seanet','ports','ships','flights','airports'],true])
   const world=()=>grid()||ocean()||isInfra()
   const heat=palette('362e82 2764c3 0abfce 73dfaa f7e567 ff8b34 df2746')
-  let trails=[],clock=0,seaCache
+  const waveColors=palette('10235d 155abc 00b8bc 9ada68 f0d04e f07938 bd2663')
+  let trails=[],clock=0,seaCache,waveCache
   function edges(db){
    const pairs=new Map()
    for(const [c,row] of Object.entries(db)){
@@ -1359,8 +1361,9 @@
    const f=(x-xs[i])/((xs[i+1]??xs[0]+360)-xs[i]),g=(y-ys[j])/(ys[j+1]-ys[j])
    const a=j*n+i,b=j*n+(i+1)%n,z=data.values
    const out=[]
-   for(let k=0;k<3;k++){
-    const p=z[3*a+k],q=z[3*b+k],r=z[3*(a+n)+k],s=z[3*(b+n)+k]
+   const stride=key==='wave_height'?1:3
+   for(let k=0;k<stride;k++){
+    const p=z[stride*a+k],q=z[stride*b+k],r=z[stride*(a+n)+k],s=z[stride*(b+n)+k]
     if(Math.min(p,q,r,s)===-32768)return null
     out.push(((p*(1-f)+q*f)*(1-g)+(r*(1-f)+s*f)*g)/100)
    }
@@ -1399,7 +1402,7 @@
   let pulse
   function animateWorld(){
    clearTimeout(pulse)
-   if(networkOnly()||spinning||!world()||!data||!anim||!inView||document.hidden||dragging||key==='sst'||document.body.classList.contains('ttn-info-open'))return
+   if(networkOnly()||spinning||!world()||!data||!anim||!inView||document.hidden||dragging||key==='sst'||key==='wave_height'||document.body.classList.contains('ttn-info-open'))return
    pulse=setTimeout(()=>{if(!spinning&&W&&H&&world()&&anim&&inView&&!document.hidden)earthUpdate()},55)
   }
   const model=()=>!world()&&key&&!orbit()&&!gauge()&&!soil()&&key!=='lights'
@@ -1464,11 +1467,16 @@
      if(key==='balanceNow')message+=tr(' · Blau + / Orange −',' · Blue + / Orange −')
      if(!['hertz','balanceNow'].includes(key))message+=tr(' · Gelb < 1 h · Violett ≥ 1 h',' · Yellow < 1 h · Purple ≥ 1 h')
     }else if(ocean()){
-     next=seaCache||await binary('ocean')
+     const wave=key==='wave_height'
+     next=(wave?waveCache:seaCache)||await binary(wave?'waves':'ocean')
+     if(token!==serial)return
      const [t,x,y]=next.meta
-     if(!Number.isFinite(t)||now()-t>259200||next.bytes.length!==6*x.length*y.length)throw Error()
-     next.values=new Int16Array(next.bytes.buffer);seaCache=next
-     message='HYCOM · '+tr('Modell','Model')+' · '+date(t)+' Berlin · '+tr('Meer antippen','Tap ocean')
+     if(!Number.isFinite(t)||t>now()+3600||now()-t>(wave?86400:259200)||next.bytes.length!==(wave?2:6)*x.length*y.length)throw Error()
+     next.values=new Int16Array(next.bytes.buffer)
+     if(wave)waveCache=next
+     else seaCache=next
+     last=''
+     message=(wave?'ECMWF · '+tr('Signifikante Wellenhöhe','Significant wave height')+' · ':'HYCOM · ')+tr('Modell','Model')+' · '+date(t)+' Berlin · '+tr('Meer antippen','Tap ocean')
     }else if(model()){
      sampleAt=now();view=state()
      const points=[]
@@ -1552,7 +1560,7 @@
      if(ocean()){
       const v=sea(x,y)
       if(!v)continue
-      const color=heat[Math.round(clamp((v[0]+2)/36)*255)]
+      const color=key==='wave_height'?waveColors[Math.round(clamp(v[0]/8)*255)]:heat[Math.round(clamp((v[0]+2)/36)*255)]
       a[j]=color[0];a[j+1]=color[1];a[j+2]=color[2];a[j+3]=opacity*255
      }else if(key==='lights'){
       if(Math.abs(y)>85)continue
@@ -1619,7 +1627,7 @@
      brush.restore()
     }else if(readings())drawMeters(performance.now())
     else if(grid())drawGrid(performance.now())
-    else if(key!=='sst')currents(performance.now())
+    else if(key!=='sst'&&key!=='wave_height')currents(performance.now())
     mapLabels();animateWorld();return
    }
    const space=orbit(),items=space?data.meta[2]:data
@@ -1692,6 +1700,7 @@
    if(data&&ocean()&&Number.isFinite(lon)){
     const v=sea(lon,lat)
     if(!v)return false
+    if(key==='wave_height'){detail.textContent=coord(lon,lat)+' · '+v[0].toFixed(2)+' m';return true}
     const [temp,u,n]=v,speed=Math.hypot(u,n)
     detail.textContent=coord(lon,lat)+' · '+temp.toFixed(1)+' °C · '+speed.toFixed(2)+' m/s'+(speed?' · '+Math.round((Math.atan2(u,n)/rad+360)%360)+'°':'')
     return true
@@ -1708,16 +1717,16 @@
    else {detail.textContent=b.desc;if(orbit()){focused=focused===b.index?-1:b.index;earthUpdate()}}
    return true
   }
-  setInterval(()=>{seaCache=null;if(!document.hidden&&world()&&(!isInfra()||data?.live||!data))load()},900000)
+  setInterval(()=>{seaCache=waveCache=null;if(!document.hidden&&world()&&(!isInfra()||data?.live||!data))load()},900000)
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&data?.live)load();else animateWorld()})
   function choose(value){
    const old=infraKey()
-   focusCode='';key=value;picker.value=world()?'':value;last='';load();panel(true)
+   focusCode='';key=({sea_surface_temperature:'sst',ocean_current_velocity:'currents'})[value]||value;picker.value=world()?'':value;last='';load();panel(true)
    if(isInfra()&&old!==infraKey()&&!networkOnly()&&!['switchyards','annual'].includes(key))focusLayer()
   }
   picker.onchange=()=>{pauseSpin();choose(picker.value)}
   sample.onclick=()=>{if(now()-sampleAt>=5){load(true);sample.disabled=true;setTimeout(()=>sample.disabled=false,5000)}}
-  id('refreshData').addEventListener('click',()=>{last='';seaCache=null;savedLayer=null;gridChecked=0;load()})
+  id('refreshData').addEventListener('click',()=>{last='';seaCache=waveCache=null;savedLayer=null;gridChecked=0;load()})
   window.addEventListener('ttnlanguage',()=>{language();load()})
   setInterval(()=>{if(!document.hidden&&orbit()&&!dragging)earthUpdate()},5000)
   setInterval(()=>{if(!document.hidden&&(orbit()||gauge()))load(true)},900000)
