@@ -209,3 +209,9 @@ Die Zusatzoptionen im Menü neben der Wetterebene schalten Zeitzonen, Stadtlicht
 * Die gestrichelten Linien sind Abschnitte der berechneten Bodenspuren aus CelesTrak/SGP4. Bei vielen Objekten wird eine Auswahl gezeigt. Ein Tipp auf eine Gruppe zoomt hinein. Ein einzelnes Objekt lässt sich antippen, um seine Spur hervorzuheben. Die Zeitspanne ist durch die jeweils geladene Bahnberechnung begrenzt.
 
 Ab 4.17.1 bleiben die Uhrzeitfelder entlang des Äquators verankert. Jedes Feld sitzt auf der westlichen Grenze der angegebenen Zeitzone. Bei beengtem Platz erscheint eine feste Auswahl, die am Kartenrand sanft ausblendet. Zeitzonen ohne Schnittpunkt mit dem Äquator behalten ihre Grenzlinien. Wenn der Äquator außerhalb der Karte liegt, bleibt die UTC-Uhr über dem Globus sichtbar.
+
+### Darstellung ab 4.18.0
+
+In der Satellitenansicht zeichnet WebGL 2 den Globus in der Übersicht mit einer NASA-Blue-Marble-Textur von bis zu 4096 × 2048 Pixeln. Gefilterte Auflösungsstufen reduzieren Flimmern in der Bewegung. Die Zeichenfläche ist auf drei Millionen Pixel begrenzt. Ohne WebGL 2 und beim Heranzoomen zeichnet Canvas die Karte mit bilinearer Filterung.
+
+Die [Vektorlinien der Zeitzonen](https://starbase64.github.io/TTN-Stromnetz-Live-HA/globe/zone-lines.gz) sind für die Anzeige vereinfacht und werden getrennt von der Erdoberfläche gezeichnet. Quelle ist [Timezone Boundary Builder](https://github.com/evansiroky/timezone-boundary-builder), © [OpenStreetMap-Mitwirkende](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Das bisherige Raster bleibt als Ersatz verfügbar.
