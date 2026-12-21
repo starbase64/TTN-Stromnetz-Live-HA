@@ -34,7 +34,20 @@ with sync_playwright() as pw:
         else:
             expected=dict(ok='ist aktuell',error='fehlgeschlagen',hold='pausiert',missing='Aktion fehlt',denied='nicht starten')[scenario]
             f.get_by_text(expected).wait_for(timeout=5500)
-            assert f.locator('#checkRelease').is_enabled()
+            f.locator('#checkRelease:enabled').wait_for(timeout=4000)
         assert p.evaluate('calls')==([] if scenario in ('missing','hold') else [['shell_command','ttn_stromnetz_update',{}]])
         print(scenario,'OK')
+        p.close()
+    for page in ['index.html','europa.html','nachrichten.html']:
+        p=b.new_page()
+        def local(r):
+            if r.request.url.endswith(page):return r.fulfill(content_type='text/html',body=Path('app',page).read_text())
+            if r.request.url.endswith('version.json'):return r.fulfill(json={'version':'v4.22.0','state':'ok','checked':100})
+            return r.abort()
+        p.route('**/*',local)
+        p.goto('http://localhost/local/stromnetz-live/v4.22.0/'+page)
+        p.locator('#releaseState').click(timeout=5000)
+        p.locator('#releaseInfo #checkRelease').wait_for(timeout=4000)
+        assert p.locator('#checkRelease').inner_text() in ('Stromnetz jetzt aktualisieren','Update Stromnetz now')
+        print(page,'OK')
         p.close()
