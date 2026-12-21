@@ -6,7 +6,7 @@ html=Path('app/europa.html').read_text()
 if os.getenv('CHECK_DEPLOYED'):
  for _ in range(40):
   html=urllib.request.urlopen('https://starbase64.github.io/TTN-Stromnetz-Live-HA/europa.html?test='+str(int(time.time())),timeout=15).read().decode()
-  if 'id="categoryMenu"' in html:break
+  if 'const homeLon=31.3' in html:break
   time.sleep(15)
 probe="""
  window.inspectQuality=()=>({cx,zoom,gl:gpuEarth.active(),img:texture.get('marble')?.width,lines:zonePaths?.length,
@@ -46,7 +46,7 @@ with sync_playwright() as pw:
   if gpu:assert q['canvas']>=q['W']*.95
   else:assert q['base']*q['baseHeight']>=min(440000,q['W']*q['H'])
   p.wait_for_function('inspectQuality().cx!=='+str(q['cx']))
-  p.evaluate('testView(0,20,39)')
+  p.evaluate('testView(0,31.3,23)')
   p.wait_for_timeout(700)
   def capture():
    if not os.getenv('SCREEN'):return

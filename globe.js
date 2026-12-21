@@ -10,7 +10,8 @@
  id('wxloc').parentNode.after(find,report)
  for(const node of [countries,list,id('citytitle'),id('wxloc'),id('worldTip'),id('worldTitle')])node.dataset.original=''
  const [query,go,results]=find.children
- let W,H,cx=12,cy=39,zoom=0,flat=false,dragging=false,R,S,C,atlas=[],obs=[],selected=null,rows=[],hits=[],frame,settle,flight,station=null,marker,temps,atlasError=false
+ const homeLon=31.3,homeLat=23
+ let W,H,cx=homeLon,cy=homeLat,zoom=0,flat=false,dragging=false,R,S,C,atlas=[],obs=[],selected=null,rows=[],hits=[],frame,settle,flight,station=null,marker,temps,atlasError=false
  const labels=v=>en()&&v.e||v.n,format=n=>n?' · '+n.toLocaleString(en()?'en-GB':'de-DE'):''
  const files=new Map(),texture=new Map(),pending=new Set(),cooldown=new Map()
  const request=async path=>{
@@ -62,13 +63,9 @@
   }
  }
  setInterval(()=>{if(!document.hidden)extremes()},60000)
- // A deliberate switch changes the preference. Exploring a place pauses just this visit.
- const rotateButton=id('earthRotate'),spinSetting='ttn.globe.autorotate'
- let spinning=!matchMedia('(prefers-reduced-motion: reduce)').matches
- try{
-  const saved=localStorage.getItem(spinSetting)
-  if(saved!==null)spinning=saved==='1'
- }catch{}
+ // Pause is local to this visit. A previous manual stop cannot block a new view.
+ const rotateButton=id('earthRotate')
+ let spinning=true
  let spinTimer=0,lastTurn=0,inView=false
  function spinUI(){
   rotateButton.disabled=flat
@@ -102,7 +99,6 @@
    dragging=false;zoom=0;marker=null;station=null;showReport()
    locate();spinning=true;spinUI();scheduleSpin()
   }
-  try{localStorage.setItem(spinSetting,spinning?'1':'0')}catch{}
  }
  new IntersectionObserver(([entry])=>{inView=entry.isIntersecting;scheduleSpin()}).observe(eu)
  document.addEventListener('visibilitychange',scheduleSpin)
@@ -871,12 +867,17 @@
   const anchors=[],fields=[]
   const smooth=t=>{t=Math.min(1,Math.max(0,t));return t*t*(3-2*t)}
   const bands=equatorAnchors()
+  // One stable width for the whole row. Reserve breathing room at the
+  // narrowest pair of equatorial crossings, even as the camera turns.
+  let hw=compact?23:28
+  for(let i=1;i<bands.length;i++)for(let j=0;j<i;j++){
+   const delta=Math.abs(wrap(bands[i].lon-bands[j].lon))*rad
+   hw=Math.min(hw,Math.max(19,R*Math.sin(delta/2)-5))
+  }
   for(const band of bands){
    const {lon,clock}=band
    // Resolve density by map scale, never by distance to the viewport centre.
    const gap=a=>2*R*Math.sin(Math.abs(wrap(lon-a.lon))*rad/2)
-   let hw=compact?26:32
-   for(const a of bands)if(a!==band)hw=Math.min(hw,Math.max(19,(gap(a)-14)/2))
    if(anchors.some(a=>gap(a)<hw+a.hw+3))continue
    const d=wrap(lon-cx)*rad
    const x=W/2+R*(flat?d:Math.sin(d)),y=H/2+R*(flat?cy*rad:S*Math.cos(d))
@@ -888,7 +889,7 @@
    // in spacing as a higher-priority line crosses the horizon.
    for(const a of anchors){
     if(Math.abs(wrap(lon-a.lon))>90)continue
-    fade*=smooth(Math.max(Math.abs(x-a.x)-hw-a.hw-2,Math.abs(y-a.y)-2*hh-2)/10)
+    fade*=smooth(Math.max(Math.abs(x-a.x)-hw-a.hw-2,Math.abs(y-a.y)-2*hh-2)/7)
    }
    anchors.push({lon,x,y,hw})
    if(fade>0)fields.push({lon,x,y,clock,hw,hh,fade})
@@ -900,8 +901,9 @@
   brush.save();brush.textAlign='center';brush.textBaseline='middle'
   for(const {x,y,hw,hh,clock,fade} of equatorFields()){
    brush.globalAlpha=fade
-   brush.fillStyle='#06162dd6';brush.beginPath();brush.roundRect(x-hw,y-hh,2*hw,2*hh,7);brush.fill()
-   brush.font='600 10px system-ui';brush.fillStyle='#90dcff';brush.fillText(clock.offset,x,y-7,2*hw-4)
+   brush.fillStyle='#06162df5';brush.beginPath();brush.roundRect(x-hw,y-hh,2*hw,2*hh,6);brush.fill()
+   brush.lineWidth=.7;brush.strokeStyle='#94deff66';brush.stroke()
+   brush.font='600 10px system-ui';brush.fillStyle='#afe6ff';brush.fillText(clock.offset,x,y-7,2*hw-4)
    brush.font='bold 12px system-ui';brush.fillStyle='#fff';brush.fillText(clock.time,x,y+7)
   }
   brush.restore()
@@ -1281,7 +1283,7 @@
  eu.addEventListener('wheel',e=>{e.preventDefault();adjust(...point(e),-Math.sign(e.deltaY)*Math.min(.6,Math.abs(e.deltaY)*(e.deltaMode?.12:.003)))},{passive:false})
  id('zoomIn').onclick=()=>adjust(W/2,H/2,.8)
  id('zoomOut').onclick=()=>adjust(W/2,H/2,-.8)
- id('earthHome').onclick=()=>{clearTimeout(settle);serial++;rows=[];towns=[];areaKey=semantic='';selected=marker=station=null;showReport();fly(flat?0:12,flat?0:39,0)}
+ id('earthHome').onclick=()=>{clearTimeout(settle);serial++;rows=[];towns=[];areaKey=semantic='';selected=marker=station=null;showReport();fly(flat?0:homeLon,flat?0:homeLat,0)}
  id('earthFlat').onclick=e=>{pauseSpin();flat=!flat;spinUI();e.target.textContent=flat?'3D':'2D';if(!zoom)id('earthHome').click();else locate()}
  style.onchange=earthUpdate
  countries.onchange=()=>{const v=atlas.find(a=>a.c===countries.value);if(v)pick(v)}
@@ -1339,7 +1341,7 @@
  const article=newsBar.querySelector('a'),pauseNews=newsBar.querySelector('button'),lane=article.parentElement
  id('ticker').after(newsBar)
  article.target=window.Region?'_self':'_blank'
- let reports=[],story=0,scrollNews,newsTimer,holdNews=false,fetching=false
+ let pendingReports=null,reports=[],story=0,scrollNews,newsTimer,holdNews=false,fetching=false
  const sourceHosts={'GDACS':'www.gdacs.org','wetter.com':'www.wetter.com','tagesschau':'www.tagesschau.de'}
  function newsControls(){
   pauseNews.textContent=holdNews?'▶':'Ⅱ'
@@ -1373,8 +1375,14 @@
   const frames=[start,{...start,offset:3000/duration,easing:reduced?'steps('+Math.max(1,Math.ceil(dx/Math.max(1,box*.8)))+')':'linear'},
    {...end,offset:1-3500/duration},{...end,offset:1-300/duration},
    reduced?end:{transform:'translateX(-'+(dx+30)+'px)',opacity:0}]
-  scrollNews=article.animate(frames,{duration,fill:'forwards'})
-  scrollNews.onfinish=e=>{if(e.target===scrollNews){story++;showNews()}}
+  scrollNews=article.animate(frames,{duration,iterations:dx>0?3:1,fill:'forwards'})
+  scrollNews.onfinish=e=>{
+   if(e.target!==scrollNews)return
+   if(pendingReports){
+    reports=pendingReports;pendingReports=null;story=0
+   }else story++
+   showNews()
+  }
   newsControls()
  }
  pauseNews.onclick=()=>{holdNews=!holdNews;newsControls()}
@@ -1392,7 +1400,9 @@
    const safe=rows.filter(r=>{
     try{const u=new URL(r.url);return u.protocol==='https:'&&u.host===sourceHosts[r.source]&&!u.username&&!u.password&&Number.isFinite(r.t)&&typeof r.title==='string'}catch{return false}
    })
-   if(JSON.stringify(safe)!==JSON.stringify(reports)){reports=safe;story=0;showNews()}
+   if(JSON.stringify(safe)===JSON.stringify(reports))pendingReports=null
+   else if(scrollNews&&reports.length)pendingReports=safe
+   else{reports=safe;story=0;showNews()}
   }catch{}finally{fetching=false;if(!reports.length)showNews()}
  }
  refreshHeadlines()

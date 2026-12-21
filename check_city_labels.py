@@ -8,10 +8,10 @@ if os.getenv('CHECK_DEPLOYED'):
     import urllib.request
     for _ in range(32):
         html=urllib.request.urlopen(root+'europa.html?ci='+str(int(time.time())),timeout=15).read().decode()
-        if 'id="categoryMenu"' in html:break
+        if 'const homeLon=31.3' in html:break
         time.sleep(15)
 probe="""
- window.spinStatus=()=>[spinning,cx,inView]
+ window.spinStatus=()=>[spinning,cx,inView,cy]
  window.inspectMap=(x,y,z,mode)=>{
    cx=x;cy=y;zoom=z;flat=mode;dragging=false;camera();decorate()
    return hits.map(({a,b,w,h,text,name,kind,extra,v})=>({a,b,w,h,text,name,kind,extra,c:v.c,p:v.p}))
@@ -28,20 +28,20 @@ with sync_playwright() as pw:
         errors=[]
         p.on('pageerror',lambda e: errors.append(str(e)))
         p.route('https://localhost/europa.html*',lambda r:r.fulfill(body=html,content_type='text/html'))
+        p.add_init_script("localStorage.setItem('ttn.globe.autorotate','0')")
         p.goto('https://localhost/europa.html#wetter',wait_until='domcontentloaded')
         p.wait_for_function('window.mapReady && mapReady().slice(0,3).every(Boolean)',timeout=50000)
         print('ready',width,p.evaluate('mapReady()'))
         p.locator('#earthRotate').scroll_into_view_if_needed()
-        p.wait_for_function('spinStatus()[1]!==12')
+        p.wait_for_function('spinStatus()[0]&&spinStatus()[1]!==31.3&&spinStatus()[3]===23')
         p.click('#earthRotate')
         stopped=p.evaluate('spinStatus()')
         p.wait_for_timeout(450)
         assert not stopped[0] and stopped[1]==p.evaluate('spinStatus()[1]')
         p.reload(wait_until='domcontentloaded')
         p.wait_for_function('window.mapReady && mapReady().slice(0,3).every(Boolean)',timeout=50000)
-        assert not p.evaluate('spinStatus()[0]')
-        p.click('#earthRotate')
-        p.wait_for_function('spinStatus()[1]!==12')
+        assert p.evaluate('spinStatus()[0]')
+        p.wait_for_function('spinStatus()[0]&&spinStatus()[1]!==31.3&&spinStatus()[3]===23')
         p.click('#zoomIn')
         assert not p.evaluate('spinStatus()[0]')
         p.wait_for_timeout(400)
