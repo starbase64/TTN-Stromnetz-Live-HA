@@ -1,0 +1,26 @@
+name: Publish Stromnetz HA v4.12.0
+on:
+  push:
+    branches: [publish-maps-v4.12.0]
+    paths: ['.github/workflows/publish-maps-v4.12.0.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m unittest test_update
+          python3 prepare.py v4.12.0
+          git diff --exit-code --stat -- app
+          echo 'edc5ef3d555d51b5f0942a2ac53134a83a191c7357ea507ab8a78dd502c9cbc1  app/manifest.json' | sha256sum -c
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo 'Animierte Wetterebenen mit Zeitleiste, Windströmungen, europäischem und deutschem Radar, Satellitenbildern, Modellfeldern und Nachtseite. Die Karten laden komprimierte Wetterraster über GitHub Pages. Quellen und Zeitbezug stehen im Infobereich.' > /tmp/notes
+          echo >> /tmp/notes
+          echo "Manifest-SHA256: $(sha256sum app/manifest.json | cut -d' ' -f1)" >> /tmp/notes
+          gh release create v4.12.0 --title 'TTN Stromnetz Live HA 4.12.0' --target 313c8d73cf683657a113204520a0b2579019bbd0 --latest -F /tmp/notes
