@@ -25,10 +25,14 @@ def pack(x, y, fields, stamp):
 
 
 def fetch():
-    from pydap.client import open_url, dds_to_dataset, StreamReader, BytesIO, unpack_dap2_data
+    from pydap.client import parse_das, add_attributes, dds_to_dataset, StreamReader, BytesIO, unpack_dap2_data
     import urllib.request
     url = 'https://tds.hycom.org/thredds/dodsC/ESPC-D-V02/ice'
-    ds = open_url(url,protocol='dap2',timeout=25)
+    # Use HTTPS for metadata as well as arrays (DAP2 can default to port 80).
+    with urllib.request.urlopen(url+'.dds',timeout=25) as response:
+        ds = dds_to_dataset(response.read().decode('ascii'))
+    with urllib.request.urlopen(url+'.das',timeout=25) as response:
+        add_attributes(ds,parse_das(response.read().decode('latin-1')))
     keys = ('sst','ssu','ssv')
     n,h,w = ds['sst'].shape
     if not ds['time'].attributes['units'].startswith('hours since 2000-01-01'):
@@ -67,5 +71,11 @@ if __name__ == '__main__':
             tmp.replace(cache)
         except Exception as exc:
             print('::warning::Ocean grid unavailable',exc)
-    if cache.exists() and time.time()-cache.stat().st_mtime < 72*3600:
-        shutil.copyfile(cache,out)
+    for candidate in (cache,Path('ocean-20261220.gz')):
+        if candidate.exists():
+            with gzip.open(candidate) as f:
+                stamp = json.loads(f.readline())[0]
+            if -3600 <= time.time()-stamp <= 72*3600:
+                shutil.copyfile(candidate,out)
+                print('Ocean grid',candidate,stamp)
+                break
