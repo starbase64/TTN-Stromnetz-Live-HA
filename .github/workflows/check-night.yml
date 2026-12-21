@@ -1,0 +1,19 @@
+name: Verify night globe
+on:
+  push:
+    branches: [verify-night-v4.17]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          pip install -q playwright
+          for i in {1..25}; do curl -fsS --max-time 10 "https://starbase64.github.io/TTN-Stromnetz-Live-HA/globe/zones.gz?ci=$i" -o /tmp/zones.gz && break; sleep 12; done
+          test -s /tmp/zones.gz
+          SCREEN=1 python -u check_night.py
+          python -u check_city_labels.py
