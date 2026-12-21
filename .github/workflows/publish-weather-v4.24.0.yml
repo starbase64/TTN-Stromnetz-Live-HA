@@ -1,0 +1,27 @@
+name: Publish Stromnetz HA v4.24.0
+on:
+  push:
+    branches: [publish-weather-v4.24.0]
+    paths: ['.github/workflows/publish-weather-v4.24.0.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m unittest test_update test_manual_update
+          python3 prepare.py v4.24.0
+          git diff --exit-code --stat -- app
+          echo '4987bb38b7d5010f50ad41e53691e6acb5bfaf27cd0182db26eec2e7fb6aafb4  app/manifest.json' | sha256sum -c
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo 'Neue Ebenen für Kraftwerke, Speicher, Infrastruktur, Bahn, Straßen, Schiffe und Flugverkehr. Standortsuche, Gruppen und animierte Netzverläufe. Zug- und Schiffsmeldungen aus Finnland mit Zeitangabe. Flugverbindungen aus dem Archiv von 2014.' > /tmp/notes
+          echo >> /tmp/notes
+          echo "Manifest-SHA256: $(sha256sum app/manifest.json | cut -d' ' -f1)" >> /tmp/notes
+          gh release create v4.24.0 --title 'TTN Stromnetz Live HA 4.24.0' --target f8519bbbe17e8db1da2b4e1a8c1c0ad75688a1d1 --latest -F /tmp/notes
+
