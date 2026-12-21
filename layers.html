@@ -67,9 +67,9 @@ body.wx #ticker button .extremeCaption{flex-basis:81px}
 body.wx #ticker b{min-width:45px}
 #wxHeadlines{display:flex;align-items:center;gap:6px;min-width:0;flex:1 1 200px;overflow:hidden;padding:0 6px;border-inline-start:1px solid var(--edge)}
 .wxFeed{min-width:0;overflow:hidden;flex:1}
-.wxFeed a{display:block;width:max-content;white-space:nowrap;color:var(--ink);text-decoration:none;font:600 14px/2.5 Arial,sans-serif}
+.wxFeed a{display:block;width:max-content;white-space:nowrap;color:var(--ink);text-decoration:none;font:600 clamp(20px,1.25vw,26px)/1.4 Arial,sans-serif}
 .wxFeed a:is(:hover,:focus-visible){text-decoration:underline}
-.wxFeed b{color:var(--accent);font:700 12px Arial,sans-serif;margin-right:10px}
+.wxFeed b{color:var(--accent);font:700 clamp(16px,.94vw,20px) Arial,sans-serif;margin-right:14px}
 #wxHeadlines button{min-width:29px;height:29px;padding:0;background:var(--tint);color:var(--accent);border:1px solid var(--edge);border-radius:7px;cursor:pointer;font:700 13px Arial}
 @media(max-width:1660px){body.wx header #stamp{display:none}}
 @media(min-width:1050px) and (max-width:1590px){body.wx header:has(#wxHeadlines)::before{content:"";order:7;flex:0 0 100%;height:0;margin-bottom:-.55em}}

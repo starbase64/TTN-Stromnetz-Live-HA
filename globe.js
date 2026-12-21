@@ -600,12 +600,12 @@
  const article=newsBar.querySelector('a'),pauseNews=newsBar.querySelector('button'),lane=article.parentElement
  id('ticker').after(newsBar)
  article.target=window.Region?'_self':'_blank'
- let reports=[],story=0,scrollNews,newsTimer,holdNews=matchMedia('(prefers-reduced-motion: reduce)').matches,fetching=false
+ let reports=[],story=0,scrollNews,newsTimer,holdNews=false,fetching=false
  const sourceHosts={'GDACS':'www.gdacs.org','wetter.com':'www.wetter.com','tagesschau':'www.tagesschau.de'}
  function newsControls(){
   pauseNews.textContent=holdNews?'▶':'Ⅱ'
   pauseNews.title=pauseNews.ariaLabel=holdNews?tr('Meldungen abspielen','Play headlines'):tr('Meldungen anhalten','Pause headlines')
-  const stop=holdNews||document.hidden||article.matches(':focus-visible')||newsBar.matches(':hover')&&matchMedia('(hover:hover)').matches
+  const stop=holdNews||document.hidden
   if(scrollNews){if(stop)scrollNews.pause();else if(scrollNews.playState!=='finished')scrollNews.play()}
  }
  function showNews(){
@@ -627,14 +627,22 @@
   article.title=headline+' · '+r.source
   const width=article.scrollWidth,box=lane.clientWidth
   if(!box)return
-  const dx=Math.max(0,width-box),duration=6500+dx/38*1000
-  scrollNews=article.animate([{transform:'translateX(0)',offset:0},{transform:'translateX(0)',offset:3000/duration},{transform:'translateX(-'+dx+'px)',offset:1-3500/duration,opacity:1},{transform:'translateX(-'+dx+'px)',offset:1-300/duration},{transform:'translateX(-'+(dx+30)+'px)',opacity:0,offset:1}],{duration,fill:'forwards'})
-  scrollNews.onfinish=()=>{story++;showNews()}
+  const dx=Math.max(0,width-box),duration=6500+dx/52*1000
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+  // Keep automatic rotation even when the OS requests less motion.
+  const start={transform:'translateX(0)',opacity:1},end={transform:'translateX(-'+dx+'px)',opacity:1}
+  const frames=[start,{...start,offset:3000/duration,easing:reduced?'steps('+Math.max(1,Math.ceil(dx/Math.max(1,box*.8)))+')':'linear'},
+   {...end,offset:1-3500/duration},{...end,offset:1-300/duration},
+   reduced?end:{transform:'translateX(-'+(dx+30)+'px)',opacity:0}]
+  scrollNews=article.animate(frames,{duration,fill:'forwards'})
+  scrollNews.onfinish=e=>{if(e.target===scrollNews){story++;showNews()}}
   newsControls()
  }
  pauseNews.onclick=()=>{holdNews=!holdNews;newsControls()}
- for(const ev of ['mouseenter','mouseleave','focusin','focusout'])newsBar.addEventListener(ev,()=>requestAnimationFrame(newsControls))
- document.addEventListener('visibilitychange',newsControls)
+ document.addEventListener('visibilitychange',()=>{
+  newsControls()
+  if(!document.hidden&&!reports.length)refreshHeadlines()
+ })
  window.addEventListener('ttnlanguage',showNews)
  new ResizeObserver(()=>{clearTimeout(newsTimer);newsTimer=setTimeout(showNews,120)}).observe(lane)
  async function refreshHeadlines(){

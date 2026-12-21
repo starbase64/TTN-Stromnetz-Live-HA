@@ -150,7 +150,7 @@ body.wx #wdetail #forecast{flex:1 0 auto}
 }
 </style>
 <!-- theme:end -->
-<main><header><h1><span style="color:var(--c)">∿</span> Stromnetz <small style="font-size:.53em">4.14</small></h1><nav><button onclick="goDE()">DE</button><button class="on">Europa</button><button id="newsbtn" onclick="location.replace('nachrichten.html')">Nachrichten</button><button id="weatherButton" onclick="location.replace('europa.html?view=wetter#wetter')">Wetter</button></nav><span id="ticker"></span><small id="stamp"></small><time id="clock"></time><div class="webActions"><button type="button" id="themeSwitch" aria-label="Design wechseln"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><g class="dayIcon"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><path class="nightIcon" d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z"/></svg><span></span></button><button type="button" id="refreshData" title="Daten aktualisieren" aria-label="Daten aktualisieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8.3 8.3 0 1 0-.8 6M20 4v6h-6"/></svg></button></div><button id="saverOpen">Bildschirmschoner</button><button id="releaseState" style="font-size:.77em" title="Update-Status und Quellen">GitHub</button></header>
+<main><header><h1><span style="color:var(--c)">∿</span> Stromnetz <small style="font-size:.53em">4.14.1</small></h1><nav><button onclick="goDE()">DE</button><button class="on">Europa</button><button id="newsbtn" onclick="location.replace('nachrichten.html')">Nachrichten</button><button id="weatherButton" onclick="location.replace('europa.html?view=wetter#wetter')">Wetter</button></nav><span id="ticker"></span><small id="stamp"></small><time id="clock"></time><div class="webActions"><button type="button" id="themeSwitch" aria-label="Design wechseln"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><g class="dayIcon"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><path class="nightIcon" d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z"/></svg><span></span></button><button type="button" id="refreshData" title="Daten aktualisieren" aria-label="Daten aktualisieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8.3 8.3 0 1 0-.8 6M20 4v6h-6"/></svg></button></div><button id="saverOpen">Bildschirmschoner</button><button id="releaseState" style="font-size:.77em" title="Update-Status und Quellen">GitHub</button></header>
 <section id="map"><nav id="tabs"></nav><div class="row"><small id="unit"></small><small id="low"></small><div id="scale"></div><small id="high"></small></div><div id="geo"></div><small id="status">Erste Meldungen werden geladen …</small><h2>Stromflüsse <small>Stärkste gemeldete Verbindungen</small></h2><div id="flows">—</div></section>
 <div id="k"></div><section id="mix"><h2>Strommix Europa <small id="coverage"></small></h2><div id="all" class="bar"></div><div id="legend"></div></section>
 <section id="rank"><h2>Strommix je Land <span><button id="prev">‹</button> <small id="pg"></small> <button id="next">›</button></span></h2><div id="rows"></div><small>Nach Erzeugung sortiert · Land für Details wählen</small></section>
@@ -730,9 +730,9 @@ body.wx #ticker button .extremeCaption{flex-basis:81px}
 body.wx #ticker b{min-width:45px}
 #wxHeadlines{display:flex;align-items:center;gap:6px;min-width:0;flex:1 1 200px;overflow:hidden;padding:0 6px;border-inline-start:1px solid var(--edge)}
 .wxFeed{min-width:0;overflow:hidden;flex:1}
-.wxFeed a{display:block;width:max-content;white-space:nowrap;color:var(--ink);text-decoration:none;font:600 14px/2.5 Arial,sans-serif}
+.wxFeed a{display:block;width:max-content;white-space:nowrap;color:var(--ink);text-decoration:none;font:600 clamp(20px,1.25vw,26px)/1.4 Arial,sans-serif}
 .wxFeed a:is(:hover,:focus-visible){text-decoration:underline}
-.wxFeed b{color:var(--accent);font:700 12px Arial,sans-serif;margin-right:10px}
+.wxFeed b{color:var(--accent);font:700 clamp(16px,.94vw,20px) Arial,sans-serif;margin-right:14px}
 #wxHeadlines button{min-width:29px;height:29px;padding:0;background:var(--tint);color:var(--accent);border:1px solid var(--edge);border-radius:7px;cursor:pointer;font:700 13px Arial}
 @media(max-width:1660px){body.wx header #stamp{display:none}}
 @media(min-width:1050px) and (max-width:1590px){body.wx header:has(#wxHeadlines)::before{content:"";order:7;flex:0 0 100%;height:0;margin-bottom:-.55em}}
@@ -1528,12 +1528,12 @@ body.wx #ticker b{min-width:45px}
  const article=newsBar.querySelector('a'),pauseNews=newsBar.querySelector('button'),lane=article.parentElement
  id('ticker').after(newsBar)
  article.target=window.Region?'_self':'_blank'
- let reports=[],story=0,scrollNews,newsTimer,holdNews=matchMedia('(prefers-reduced-motion: reduce)').matches,fetching=false
+ let reports=[],story=0,scrollNews,newsTimer,holdNews=false,fetching=false
  const sourceHosts={'GDACS':'www.gdacs.org','wetter.com':'www.wetter.com','tagesschau':'www.tagesschau.de'}
  function newsControls(){
   pauseNews.textContent=holdNews?'▶':'Ⅱ'
   pauseNews.title=pauseNews.ariaLabel=holdNews?tr('Meldungen abspielen','Play headlines'):tr('Meldungen anhalten','Pause headlines')
-  const stop=holdNews||document.hidden||article.matches(':focus-visible')||newsBar.matches(':hover')&&matchMedia('(hover:hover)').matches
+  const stop=holdNews||document.hidden
   if(scrollNews){if(stop)scrollNews.pause();else if(scrollNews.playState!=='finished')scrollNews.play()}
  }
  function showNews(){
@@ -1555,14 +1555,22 @@ body.wx #ticker b{min-width:45px}
   article.title=headline+' · '+r.source
   const width=article.scrollWidth,box=lane.clientWidth
   if(!box)return
-  const dx=Math.max(0,width-box),duration=6500+dx/38*1000
-  scrollNews=article.animate([{transform:'translateX(0)',offset:0},{transform:'translateX(0)',offset:3000/duration},{transform:'translateX(-'+dx+'px)',offset:1-3500/duration,opacity:1},{transform:'translateX(-'+dx+'px)',offset:1-300/duration},{transform:'translateX(-'+(dx+30)+'px)',opacity:0,offset:1}],{duration,fill:'forwards'})
-  scrollNews.onfinish=()=>{story++;showNews()}
+  const dx=Math.max(0,width-box),duration=6500+dx/52*1000
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+  // Keep automatic rotation even when the OS requests less motion.
+  const start={transform:'translateX(0)',opacity:1},end={transform:'translateX(-'+dx+'px)',opacity:1}
+  const frames=[start,{...start,offset:3000/duration,easing:reduced?'steps('+Math.max(1,Math.ceil(dx/Math.max(1,box*.8)))+')':'linear'},
+   {...end,offset:1-3500/duration},{...end,offset:1-300/duration},
+   reduced?end:{transform:'translateX(-'+(dx+30)+'px)',opacity:0}]
+  scrollNews=article.animate(frames,{duration,fill:'forwards'})
+  scrollNews.onfinish=e=>{if(e.target===scrollNews){story++;showNews()}}
   newsControls()
  }
  pauseNews.onclick=()=>{holdNews=!holdNews;newsControls()}
- for(const ev of ['mouseenter','mouseleave','focusin','focusout'])newsBar.addEventListener(ev,()=>requestAnimationFrame(newsControls))
- document.addEventListener('visibilitychange',newsControls)
+ document.addEventListener('visibilitychange',()=>{
+  newsControls()
+  if(!document.hidden&&!reports.length)refreshHeadlines()
+ })
  window.addEventListener('ttnlanguage',showNews)
  new ResizeObserver(()=>{clearTimeout(newsTimer);newsTimer=setTimeout(showNews,120)}).observe(lane)
  async function refreshHeadlines(){
