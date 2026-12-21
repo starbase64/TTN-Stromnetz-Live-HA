@@ -2,7 +2,7 @@
  const rad=Math.PI/180,wrap=x=>((x+540)%360+360)%360-180,limit=y=>Math.max(-90,Math.min(90,y))
  const seats=__SEATS__,people=__POPULATION__,home=root.replace('maps2/','')
  const base=document.createElement('canvas'),ink=document.createElement('canvas'),brush=ink.getContext('2d')
- const tools=ui('earthTools','<select id="earthStyle"></select><button id="earthFlat">2D</button><button id="earthHome">◎</button>')
+ const tools=ui('earthTools','<select id="earthStyle"></select><button id="earthFlat">2D</button><button id="earthHome">◎</button><button type="button" id="earthRotate"></button>')
  const nav=ui('earthNav','<button id="zoomIn">+</button><button id="zoomOut">−</button>')
  eu.replaceChildren(base,foreign,ink,tools,nav)
  const find=ui('findPlace','<input type="search" maxlength="90"><button>⌕</button><select hidden></select>')
@@ -62,7 +62,56 @@
   }
  }
  setInterval(()=>{if(!document.hidden)extremes()},60000)
+ // A deliberate switch changes the preference. Exploring a place pauses just this visit.
+ const rotateButton=id('earthRotate'),spinSetting='ttn.globe.autorotate'
+ let spinning=!matchMedia('(prefers-reduced-motion: reduce)').matches
+ try{
+  const saved=localStorage.getItem(spinSetting)
+  if(saved!==null)spinning=saved==='1'
+ }catch{}
+ let spinTimer=0,lastTurn=0,inView=false
+ function spinUI(){
+  rotateButton.disabled=flat
+  rotateButton.setAttribute('aria-pressed',String(spinning))
+  rotateButton.textContent=spinning?tr('Ⅱ Drehung','Ⅱ Spin'):tr('▶ Drehen','▶ Spin')
+  rotateButton.title=rotateButton.ariaLabel=flat?tr('Drehung nur in 3D','Rotation in 3D only'):spinning?tr('Automatische Drehung ausschalten','Disable auto-rotation'):tr('Automatische Drehung einschalten · Weltansicht','Enable auto-rotation · world view')
+ }
+ function scheduleSpin(){
+  clearTimeout(spinTimer)
+  if(!spinning||flat||document.hidden||!inView||document.body.classList.contains('ttn-info-open')||document.querySelector('dialog[open]')){
+   lastTurn=0;return
+  }
+  spinTimer=setTimeout(()=>{
+   const t=performance.now()
+   if(lastTurn&&!dragging&&!document.hidden){
+    cx=wrap(cx+Math.min(t-lastTurn,200)*.0015)
+    earthUpdate()
+   }
+   lastTurn=t;scheduleSpin()
+  },80)
+ }
+ function pauseSpin(){
+  if(!spinning)return
+  spinning=false;spinUI();scheduleSpin();earthUpdate()
+ }
+ rotateButton.onclick=()=>{
+  if(flat)return
+  if(spinning)pauseSpin()
+  else{
+   cancelAnimationFrame(flight);clearTimeout(settle);cancelDrag()
+   dragging=false;zoom=0;marker=null;station=null;showReport()
+   locate();spinning=true;spinUI();scheduleSpin()
+  }
+  try{localStorage.setItem(spinSetting,spinning?'1':'0')}catch{}
+ }
+ new IntersectionObserver(([entry])=>{inView=entry.isIntersecting;scheduleSpin()}).observe(eu)
+ document.addEventListener('visibilitychange',scheduleSpin)
+ new MutationObserver(scheduleSpin).observe(document.body,{attributes:true,subtree:true,attributeFilter:['open']})
+ new MutationObserver(scheduleSpin).observe(document.body,{attributes:true,attributeFilter:['class']})
+ menu.addEventListener('change',pauseSpin)
+ query.addEventListener('focus',pauseSpin)
  function localize(){
+  spinUI()
   extremes()
   id('worldTitle').textContent=tr('Wetter weltweit','World weather')
   id('worldTip').textContent=tr('Land antippen zum Zoomen','Tap a country to zoom')
@@ -109,7 +158,7 @@
    const [x,y]=geo((i+.5)*W/w,(j+.5)*H/h)
    lon[p]=x;lat[p]=y;angle[p]=flat?0:wrap(x-cx)*rad*S
   }
-  return projection={key,lon,lat,angle}
+  return projection={key,lon,lat,angle,center:cx}
  }
  // Decode remote imagery as pixels only. Retain the global fallback when tiles fail.
  let tileTimer,retryTimer,backgroundKey,textureVersion=0
@@ -132,20 +181,24 @@
   }
  }
  function ground(limit=14){
-  const view=[W,H,cx,cy,zoom,flat,style.value,textureVersion,dragging].join(',')
+  const view=[W,H,cx,cy,zoom,flat,style.value,textureVersion,dragging,spinning].join(',')
   if(limit===14&&view===backgroundKey)return
   backgroundKey=view
-  const scale=Math.min(1,Math.sqrt((dragging?36000:490000)/(W*H)))
+  const scale=Math.min(1,Math.sqrt((dragging?36000:spinning?175000:490000)/(W*H)))
   const w=Math.ceil(W*scale),h=Math.ceil(H*scale)
   if(base.width!==w||base.height!==h){base.width=w;base.height=h}
   const g=base.getContext('2d'),im=g.createImageData(w,h),pixels=im.data
   const z=Math.max(0,Math.min(limit,style.value==='s2cloudless'?13:14,Math.round(Math.log2(R*Math.PI/256))))
   const m=2**z,keys=new Map(),blue=texture.get('blue')
-  const {lon,lat}=project(w,h,[w,h,cx,cy,zoom,flat].join(','))
+  // During a turn only longitude changes. Reuse the inverse orthographic projection.
+  const keyLon=spinning?0:cx
+  const projKey=[w,h,keyLon,cy,zoom,flat,spinning].join(',')
+  const {lon,lat}=project(w,h,projKey)
+  const offset=spinning?cx-projection.center:0
   const detail=style.value!=='s2cloudless'||z>=3
   for(let p=0;p<w*h;p++){
    if(!Number.isFinite(lon[p]))continue
-   let x=Math.min(.99999999,(lon[p]+180)/360),y=Math.min(.99999999,(90-lat[p])/180),src=blue
+   let x=Math.min(.99999999,((offset?wrap(lon[p]+offset):lon[p])+180)/360),y=Math.min(.99999999,(90-lat[p])/180),src=blue
    if(detail){
     const u=x*2*m,v=y*m,i=u|0,j=v|0,key=j*2*m+i
     let row=keys.get(key)
@@ -235,7 +288,7 @@
   if(w>W)return
   const a=Math.max(0,Math.min(W-w,p[0]-w/2))
   const positions=[p[1]-h-4,p[1]+4]
-  const b=positions.find(y=>y>=0&&y+h<=H&&!(a<181&&y<48)&&!(a+w>W-50&&y+h>H-90)&&!hits.some(r=>a<r.a+r.w+3&&a+w+3>r.a&&y<r.b+r.h+3&&y+h+3>r.b))
+  const b=positions.find(y=>y>=0&&y+h<=H&&!(a<controlRight&&y<controlBottom)&&!(a+w>W-50&&y+h>H-90)&&!hits.some(r=>a<r.a+r.w+3&&a+w+3>r.a&&y<r.b+r.h+3&&y+h+3>r.b))
   if(b===undefined)return
   hits.push({a,b,w,h,v,kind,p,name,extra,text})
   if(kind==='model'){
@@ -488,7 +541,7 @@
    else detail.textContent=b.desc
    return true
   }
-  picker.onchange=()=>{key=picker.value;last='';load()}
+  picker.onchange=()=>{pauseSpin();key=picker.value;last='';load()}
   sample.onclick=()=>{if(now()-sampleAt>=5){load(true);sample.disabled=true;setTimeout(()=>sample.disabled=false,5000)}}
   id('refreshData').addEventListener('click',()=>{last='';load()})
   window.addEventListener('ttnlanguage',()=>{language();load()})
@@ -602,12 +655,14 @@
   }
   fillTemperatures()
  }
+ let controlRight=270,controlBottom=48
  function decorate(){
   const ratio=Math.min(2,devicePixelRatio)
   if(ink.width!==Math.floor(W*ratio)||ink.height!==Math.floor(H*ratio)){
    ink.width=W*ratio;ink.height=H*ratio;brush.setTransform(ratio,0,0,ratio,0,0)
   }else brush.clearRect(0,0,W,H)
   hits=[]
+  controlRight=tools.offsetWidth+10;controlBottom=tools.offsetHeight+12
   extra.paint()
   for(const v of atlas)outline(v,v===selected)
   if(zoom>=1.8)for(const v of rows)outline(v,false)
@@ -716,6 +771,7 @@
   report.append(document.createElement('br'),parts.join(' · '),raw,tr('Ortsmodell und Vorhersage ↓','Local model and forecast ↓'))
  }
  function pick(v){
+  pauseSpin()
   const [name,x,y]=locationOf(v)
   marker={x,y};station=v.obs||null;showReport()
   window.pickWeather(v.c||selected?.c,name,x,y);id('wdetail').scrollTop=0;earthUpdate()
@@ -745,6 +801,7 @@
   fly((a+c)/2,lat,Math.max(1.3,Math.log2(.77/(factor*(R/2**zoom)))))
  }
  function fly(x,y,z,search=false){
+  pauseSpin()
   dragging=true
   clearTimeout(settle);cancelAnimationFrame(flight)
   const start=performance.now(),a=cx,b=cy,c=zoom
@@ -795,6 +852,7 @@
   fly(lon,lat,zoom+1.5)
  }
  function adjust(x,y,z,dx=0,dy=0){
+  pauseSpin()
   cancelAnimationFrame(flight);clearTimeout(settle)
   const [a,b]=geo(x-dx,y-dy)
   zoom=Math.min(16,Math.max(0,zoom+z));camera()
@@ -827,6 +885,7 @@
  }
  eu.onpointerdown=e=>{
   if(e.target.closest('button,select,input,a')||e.button!==0)return
+  pauseSpin()
   if(e.pointerType==='mouse'&&fingers.size)cancelDrag()
   e.preventDefault()
   if(!fingers.size)origin=eu.getBoundingClientRect()
@@ -865,7 +924,7 @@
  id('zoomIn').onclick=()=>adjust(W/2,H/2,.8)
  id('zoomOut').onclick=()=>adjust(W/2,H/2,-.8)
  id('earthHome').onclick=()=>{clearTimeout(settle);serial++;rows=[];towns=[];areaKey=semantic='';selected=marker=station=null;showReport();fly(flat?0:12,flat?0:39,0)}
- id('earthFlat').onclick=e=>{flat=!flat;e.target.textContent=flat?'3D':'2D';if(!zoom)id('earthHome').click();else locate()}
+ id('earthFlat').onclick=e=>{pauseSpin();flat=!flat;spinUI();e.target.textContent=flat?'3D':'2D';if(!zoom)id('earthHome').click();else locate()}
  style.onchange=earthUpdate
  countries.onchange=()=>{const v=atlas.find(a=>a.c===countries.value);if(v)pick(v)}
  let searchId=0

@@ -56,6 +56,9 @@ body.wx #ticker .cold b{color:#67d8ff}
 #earthNav{left:auto;top:auto;bottom:7px;right:6px;flex-direction:column}
 #weather :is(#earthNav,#earthTools,#findPlace,#cities) :is(select,input,button){border:1px solid var(--edge);background:var(--panel);color:var(--ink);border-radius:8px;min-height:36px;padding:5px 8px;font:600 13px Arial,sans-serif;cursor:pointer}
 #weather #earthStyle{height:36px;line-height:20px;padding-block:0;width:98px}
+#weather #earthTools #earthRotate{padding-inline:6px;font-size:12px}
+#weather #earthTools #earthRotate[aria-pressed=true]{color:var(--accent);border-color:var(--accent);background:var(--panel)}
+#weather #earthTools #earthRotate:disabled{opacity:.55}
 #weather #earthNav button{font-size:19px;width:38px}
 #findPlace{display:flex;gap:4px;flex-wrap:wrap;margin:7px 0}
 #findPlace input{flex:1;min-width:100px}
