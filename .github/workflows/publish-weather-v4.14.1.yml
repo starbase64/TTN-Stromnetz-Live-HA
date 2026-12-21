@@ -1,0 +1,26 @@
+name: Publish Stromnetz HA v4.14.1
+on:
+  push:
+    branches: [publish-weather-v4.14.1]
+    paths: ['.github/workflows/publish-weather-v4.14.1.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m unittest test_update
+          python3 prepare.py v4.14.1
+          git diff --exit-code --stat -- app
+          echo '5c9b8b23863ae5c206054df98b95d2d0f8e578808b18cfeb97d1f9a8c7130d2b  app/manifest.json' | sha256sum -c
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo 'Größere Schrift im Wetterticker. Die Meldungen starten automatisch und laufen auch unter dem Mauszeiger weiter. Über den Start-Pause-Knopf lässt sich der Ticker jederzeit anhalten und fortsetzen.' > /tmp/notes
+          echo >> /tmp/notes
+          echo "Manifest-SHA256: $(sha256sum app/manifest.json | cut -d' ' -f1)" >> /tmp/notes
+          gh release create v4.14.1 --title 'TTN Stromnetz Live HA 4.14.1' --target c31150e0fc30ed981e95429113eb4dd47d4ae347 --latest -F /tmp/notes
