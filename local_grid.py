@@ -11,14 +11,20 @@ def local_grid():
         name,(fn,ttl,delay)=item
         if name=='EIA-930':
             key=os.getenv('EIA_API_KEY','').strip()
-            if not key:return
-            fn=lambda:eia_api(key)
+            def fn():
+                try:return monitor()
+                except Exception:
+                    if not key:raise
+                    return eia_api(key)
             delay=3600
         try:
             last=max(newest(remote.get(name,[0,[],[]])[1:]),newest(db.get(name,[0,[],[]])[1:]))
+            if name=='EIA-930' and remote.get(name, [None])[-1] in ('Monitor','API') and 0<=time.time()-last<48*3600:return
+            if name=="EIA-930" and db.get("_checked",0)>time.time()-3600:return
             if 0<=time.time()-last<max(1800,delay):return
             result=fn()
-            if last<newest(result)<=time.time():
+            if name=="EIA-930":db["_checked"]=time.time()
+            if (last<newest(result) or (name=="EIA-930" and last==newest(result))) and newest(result)<=time.time():
                 json.dumps(result,allow_nan=False)
                 db[name]=[ttl,*result,'HA']
         except Exception as exc:print('Grid',name,type(exc).__name__)

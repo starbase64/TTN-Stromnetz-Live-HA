@@ -135,7 +135,7 @@ body.wx #wdetail #forecast{flex:1 0 auto}
 }
 </style>
 <!-- theme:end -->
-<main><header><h1><svg viewBox="0 0 46 32"><path d="M1 17H10L16 5L23 28L30 1L36 17H45" stroke="var(--accent)" stroke-width="3.5" stroke-linejoin="round" fill="none"/></svg>Stromnetz <small style="font-size:.53em">4.30.0</small></h1><nav><button id="weatherButton" onclick="location.replace('europa.html?view=wetter#wetter')">Weltkarte</button><button class="on">Nachrichten</button></nav><span id="status">Stündlicher Abruf</span><div class="webActions"><button type="button" id="themeSwitch" aria-label="Design wechseln"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><g class="dayIcon"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><path class="nightIcon" d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z"/></svg><span></span></button><button type="button" id="refreshData" title="Daten aktualisieren" aria-label="Daten aktualisieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8.3 8.3 0 1 0-.8 6M20 4v6h-6"/></svg></button></div><button id="saverOpen">Bildschirmschoner</button><button id="releaseState" style="font-size:.77em" title="Update-Status und Quellen">GitHub</button></header>
+<main><header><h1><svg viewBox="0 0 46 32"><path d="M1 17H10L16 5L23 28L30 1L36 17H45" stroke="var(--accent)" stroke-width="3.5" stroke-linejoin="round" fill="none"/></svg>Stromnetz <small style="font-size:.53em">4.31.0</small></h1><nav><button id="weatherButton" onclick="location.replace('europa.html?view=wetter#wetter')">Weltkarte</button><button class="on">Nachrichten</button></nav><span id="status">Stündlicher Abruf</span><div class="webActions"><button type="button" id="themeSwitch" aria-label="Design wechseln"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><g class="dayIcon"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><path class="nightIcon" d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z"/></svg><span></span></button><button type="button" id="refreshData" title="Daten aktualisieren" aria-label="Daten aktualisieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8.3 8.3 0 1 0-.8 6M20 4v6h-6"/></svg></button></div><button id="saverOpen">Bildschirmschoner</button><button id="releaseState" style="font-size:.77em" title="Update-Status und Quellen">GitHub</button></header>
 <div class="row"><h2>Energie-Nachrichten</h2><input id="q" type="search" aria-label="Meldungen suchen" placeholder="Titel oder Quelle suchen …"></div>
 <div class="tools" id="filters"></div><div id="warning" role="status"></div>
 <section><article><h3>Neueste Meldungen <span id="count"></span></h3><div id="list"><p>Nachrichten werden geladen …</p></div><button hidden id="more">Weitere Meldungen laden</button></article>
@@ -466,7 +466,7 @@ html.saving .webActions{display:none!important}
   cache:['Zwischenspeicher','Cache'],archive:['Archiv','Archive'],manual:['Aktualisierung','Refresh']
  }
  const known=new Set(['REE','Energy-Charts GE','SO UPS','PJM','NYISO','BC Hydro','NS Power','ONS','CAMMESA','IESO','EIA-930','HEPCO','Kyuden','Transpower','Elexon','AEMO','Energy-Charts'])
- const routes=new Set(['cache','API','API → CSV','API → cache','direct','Android','HA','GitHub','archive','error','ok'])
+ const routes=new Set(['Monitor','cache','API','API → CSV','API → cache','direct','Android','HA','GitHub','archive','error','ok'])
  let log=[],stored=true
  try{const a=JSON.parse(localStorage.getItem(key));if(Array.isArray(a))log=a.filter(r=>Array.isArray(r)&&r.length===6&&Object.hasOwn(codes,r[3])).slice(-max)}catch{}
  const box=document.createElement('details')
@@ -512,6 +512,7 @@ html.saving .webActions{display:none!important}
   }
   record(rows)
  })
+ window.addEventListener('eiafailure',()=>record([['EIA-930','error','direct']]))
  window.addEventListener('ttnfacts',e=>{
   const [stamp,eu,h]=e.detail
   const t=Number.isFinite(stamp)&&stamp>0&&stamp<=Date.now()/1000?stamp:0
@@ -545,6 +546,54 @@ html.saving .webActions{display:none!important}
  const pane=document.getElementById('ttn-about')
  if(pane)new MutationObserver(mount).observe(pane,{childList:true})
  mount();record([['TTN','start'],['Net',navigator.onLine?'online':'offline']])
+})()
+</script>
+<style>
+main>header .clockRow{order:-2;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:.55em;flex:0 0 100%;width:100%;min-width:0}
+main>header .clockRow>div{display:flex;flex-wrap:wrap;align-items:center;gap:.55em;min-width:0}
+main>header .clockRow .clockTools{justify-content:flex-end}
+main>header .clockRow #clock{margin:0;display:block;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
+main>header .clockRow :is(#saverOpen,.webActions,#themeSwitch,#stamp,#status){margin:0!important}
+body.wx main>header:has(.clockRow)::before{display:none}
+@media(max-width:960px){
+ main>header .clockRow .clockTools{grid-column:1/-1;gap:.32em}
+ main>header .clockRow h1{font-size:clamp(12px,3.8vw,18px)}
+ main>header .clockRow #clock{font-size:clamp(15px,4.6vw,23px)}
+}
+@media(max-width:410px){main>header .clockRow h1 small{display:none}}
+#ttn-top header.ttn-brand:has(.brandTime){display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+#ttn-top .brandTime{display:block!important;font:650 clamp(15px,4.7vw,21px) system-ui;font-variant-numeric:tabular-nums;text-align:center;margin:0;color:var(--ink)}
+#ttn-top .ttn-tools{justify-content:end}
+@media(max-width:580px){#ttn-top .ttn-brand strong{white-space:normal;font-size:clamp(14px,4.3vw,18px);max-width:145px}}
+@media(max-width:455px){#ttn-top .ttn-brand strong svg{display:none}}
+</style>
+<script>
+;(()=>{
+ const brand=document.querySelector('#ttn-top .ttn-brand')
+ const header=document.querySelector('main>header')
+ if(!brand&&!header)return
+ let time=brand?null:header.querySelector('#clock')
+ if(!time){
+  time=document.createElement('time')
+  time.className='brandTime'
+  const format=new Intl.DateTimeFormat('de-DE',{timeZone:'Europe/Berlin',timeStyle:'medium'})
+  const tick=()=>time.textContent=format.format(new Date())
+  tick();setInterval(tick,1000)
+ }
+ if(brand){brand.querySelector('.ttn-tools').before(time);return}
+ const row=document.createElement('div'),left=document.createElement('div'),right=document.createElement('div')
+ row.className='clockRow';right.className='clockTools'
+ for(const e of header.querySelectorAll(':scope>h1,:scope>nav,:scope>#date,:scope>#stamp,:scope>#warn,:scope>#status')){
+  if(e.tagName==='NAV'&&matchMedia('(max-width:960px)').matches)continue
+  left.append(e)
+ }
+ for(const e of header.querySelectorAll(':scope>.webActions,:scope>#saverOpen,:scope>#releaseState'))right.append(e)
+ row.append(left,time,right);header.prepend(row)
+ const nav=header.querySelector('nav'),small=matchMedia('(max-width:960px)')
+ if(nav){
+  const arrange=()=>small.matches?row.after(nav):left.querySelector('h1').after(nav)
+  small.addEventListener('change',arrange)
+ }
 })()
 </script>
 <style>

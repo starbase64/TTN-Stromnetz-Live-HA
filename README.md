@@ -45,7 +45,7 @@ Die Dateien in `wetterkarten` enthalten vereinfachte Grenzen aus [Natural Earth 
 
 Der Schalter mit Mond oder Sonne zeigt das aktuelle Design. Ein Klick wechselt zwischen **Obsidian** (dunkel) und **Pearl** (hell). Die Startauswahl folgt dem System. Die manuelle Auswahl gilt für alle Rubriken und den Bildschirmschoner und bleibt im jeweiligen Browser pro Website gespeichert. Die öffentliche Seite und die lokale HA-Seite können unabhängig eingestellt werden.
 
-Die gemeinsame Vorlage `theme.html` wird mit `python3 prepare.py v4.30.0` vor der Prüfsummenberechnung in alle drei HTML-Dateien eingebettet.
+Die gemeinsame Vorlage `theme.html` wird mit `python3 prepare.py v4.31.0` vor der Prüfsummenberechnung in alle drei HTML-Dateien eingebettet.
 
 ## Was wird angezeigt?
 
@@ -62,7 +62,7 @@ Der Europa-Dienst holt Wetterdaten in vier Gruppen etwa alle 30 Minuten. Nach de
 Für Debian 12 oder neuer mit Python ab 3.11, systemd, Git und Home Assistant Container mit einem auf dem Host zugänglichen Konfigurationsverzeichnis. Für Home Assistant OS ist dieses Installationsskript nicht vorgesehen. Alle Befehle auf dem Linux-Host ausführen. Vor dem Installieren den Code und die Update-Hinweise unten prüfen.
 
 ```bash
-git clone --depth 1 --branch v4.30.0 https://github.com/starbase64/TTN-Stromnetz-Live-HA.git
+git clone --depth 1 --branch v4.31.0 https://github.com/starbase64/TTN-Stromnetz-Live-HA.git
 cd TTN-Stromnetz-Live-HA
 sudo python3 -I install.py
 ```
@@ -283,7 +283,7 @@ Die unabhängigen Datenebenen unter `globe/infra-*.gz` enthalten gzip-komprimier
 
 Die Pfeile zeigen gemeldete Nettoflüsse an schematischen Positionen, keine Leitungsverfolgung. Messzeiten liegen teils auseinander. Unter einer Stunde gelb, ältere Werte violett. Standardgrenze 8 Stunden, Japan 72 Stunden und USA 120 Stunden. Ausgefallene Quellen behalten ihren letzten gültigen Zeitstempel. Jeder Vergleich gilt nur für die angezeigten Verbindungen.
 
-- [EIA-930](https://www.eia.gov/electricity/gridmonitor/), regionale Summen aus gemeldeten BA-Paaren für eine gemeinsame Stunde um 00 UTC, mehrere Tage verzögert. [IESO](https://reports-public.ieso.ca/public/IntertieScheduleFlow/) tatsächliche Austauschwerte von Ontario, nach Nachbarregion zusammengefasst.
+- [EIA-930](https://www.eia.gov/electricity/gridmonitor/), regionale Summen aus gemeldeten BA-Paaren für die jüngste ausreichend vollständige UTC-Stunde, zeitverzögert. [IESO](https://reports-public.ieso.ca/public/IntertieScheduleFlow/) tatsächliche Austauschwerte von Ontario, nach Nachbarregion zusammengefasst.
 - [ONS](https://www.ons.org.br/paginas/energia-agora/carga-e-geracao) einschließlich virtuellem Netzknoten Norte Fictício und [CAMMESA](https://cammesaweb.cammesa.com/). Zuordnungen und Vorzeichen nach Abgleich mit [Electricity Maps](https://github.com/electricitymaps/electricitymaps-contrib), siehe [MIT-Hinweis](ELECTRICITYMAPS-LICENSE.txt).
 - [HEPCO](https://www.hepco.co.jp/network/) und [Kyuden](https://www.kyuden.co.jp/td_area_jukyu/jukyu.html) veröffentlichen halbstündliche Gebietssalden. Vorzeichen mit der Leistungsbilanz geprüft. [Transpower](https://www.transpower.co.nz/system-operator/live-system-and-market-data/hvdc-transfer) HVDC-Inselverbindung. [Elexon](https://data.elexon.co.uk/) Netzfrequenz in Großbritannien, Energy-Charts CC BY 4.0 für das kontinentaleuropäische Netz.
 - Jahresdaten aus [Our World in Data Energy](https://github.com/owid/energy-data) und Ember, CC BY 4.0, jüngstes vollständiges Jahr je Land ab 2020. [Länderpositionen](https://github.com/gavinr/world-countries-centroids).
@@ -295,3 +295,5 @@ Die Pfeile zeigen gemeldete Nettoflüsse an schematischen Positionen, keine Leit
 Unter Weltkarte öffnet die Netzfrequenz den Verlauf für 1, 6, 12, 24 Stunden oder 7 Tage. Energy-Charts liefert die Messwerte. Für ältere Tage bleiben Minima und Maxima je fünf Minuten erhalten. Elexon liefert britische Messwerte ohne Stromimporte in der Erzeugung. Unvollständige Reihen können fehlen. Bei EIA-930 gilt der Messzeitpunkt der Meldung. Bei einem Ausfall bleibt der letzte gültige Stand höchstens 120 Stunden sichtbar.
 
 Im Info-Bereich zeigt die Diagnose bis zu 500 lokal gespeicherte Ereignisse. Der CSV-Export enthält UTC-Zeiten, Version, Quelle, Abrufstatus und Messalter. Die Daten lassen sich dort löschen.
+
+Ab 4.31.0 kann der öffentliche EIA Grid Monitor von der Webseite, Android und dem HA-Datensammler direkt abgefragt werden. Bei fehlenden oder älteren GitHub-Daten erfolgt der Abruf im Hintergrund. Nach Erfolg wird frühestens nach einer Stunde erneut abgefragt. Für den Monitor braucht das Gerät keinen API-Schlüssel. Persönliche API-Schlüssel bleiben auf dem Server. Der Monitor liefert gemeldete Werte mit Verzögerung. Die Anzeige nutzt nur gemeldete Netzbetreiberpaare und prüft auf unvollständige Stunden. Bei fehlgeschlagenem Abruf gilt die bisherige Altersgrenze von 120 Stunden.

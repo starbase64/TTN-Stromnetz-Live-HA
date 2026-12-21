@@ -73,3 +73,20 @@ class Highlights(TestCase):
             return '<Report><Date>2026-01-01</Date>'+''.join(f'<Generator><GeneratorName>{n}</GeneratorName><FuelType>NUCLEAR</FuelType><Outputs><Output><Hour>1</Hour><EnergyMW>200</EnergyMW></Output></Outputs></Generator>' for n in names)+'</Report>'
         self.assertEqual(ontario(xml(units))[0],['Bruce',1600,1767247200])
         self.assertEqual(ontario(xml(units[:-1])),[])
+
+class Monitor(TestCase):
+    def test_partial_hour_and_duplicate(self):
+        codes=[k for k,v in g.REGIONS.items() if v not in ('MIDA','CAN','MEX')][:40]
+        rows=[dict(TIMESTAMP_='12/20/2025 0%d:00:00'%h,RESPONDENT_ID=k,
+                   TO_RESPONDENT_ID='PJM',REPORTED_VAL=5)
+              for h,n in [(5,40),(6,34)] for k in codes[:n]]
+        rows.append(dict(rows[0],RESPONDENT_ID='PJM',TO_RESPONDENT_ID=codes[0],REPORTED_VAL=-5))
+        rows.append(dict(rows[0],RESPONDENT_ID='ERCO',REPORTED_VAL=None,VAL=999))
+        with patch.object(g,'get',return_value=json.dumps(dict(totalCount=len(rows),data=rows))):
+            edges=g.monitor()[0]
+        self.assertEqual(sum(abs(e[2]) for e in edges),200)
+        self.assertEqual({e[3] for e in edges},{1766206800})
+
+    def test_reject_truncated(self):
+        with patch.object(g,'get',return_value='{"totalCount":1000,"data":[]}'):
+            with self.assertRaises(ValueError):g.monitor()

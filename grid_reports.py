@@ -9,9 +9,9 @@ from zoneinfo import ZoneInfo
 from pathlib import Path
 UTC=dt.timezone.utc
 
-def get(url,limit=8000000):
+def get(url,limit=8000000,seconds=None):
     req=urllib.request.Request(url,headers={'User-Agent':'TTN-Stromnetz-Live (public grid dashboard)'})
-    with urllib.request.urlopen(req,timeout=40) as r:
+    with urllib.request.urlopen(req,timeout=40 if seconds is None else seconds) as r:
         raw=r.read(limit+1)
         if len(raw)>limit:raise ValueError('size')
         return raw
@@ -132,6 +132,27 @@ def eastern():
     rows=[[*pairs[r['Id']],r['NumValue'],int(hour.timestamp())] for r in d['Flows']
           if r.get('Id') in pairs and isinstance(r.get('NumValue'),(float,int)) and math.isfinite(r['NumValue'])]
     return (rows if any(r[2] for r in rows) else []),[]
+
+def monitor():
+    # The public Grid Monitor includes regional totals and imputed values.
+    # Only use reported authority pairs, once per pair and UTC hour.
+    today=dt.datetime.now(UTC)
+    start=(today-dt.timedelta(days=2)).strftime('%m%d%Y')
+    end=today.strftime('%m%d%Y')
+    url=f'https://www.eia.gov/electricity/930-api/interchange/data?start={start}&end={end}&limit=25000'
+    payload=json.loads(get(url,seconds=22))
+    if len(payload['data'])!=int(payload['totalCount']):raise ValueError('partial EIA monitor')
+    samples=defaultdict(dict)
+    for row in payload['data']:
+        x,y,v=row['RESPONDENT_ID'],row['TO_RESPONDENT_ID'],row['REPORTED_VAL']
+        a,b=REGIONS.get(x),REGIONS.get(y)
+        if b=='CAN':b=CANADA.get(y)
+        if b=='MEX':b='MX'
+        if a in (None,'CAN','MEX') or not b or a==b or v in ('',None):continue
+        stamp=dt.datetime.strptime(row['TIMESTAMP_'],'%m/%d/%Y %H:%M:%S').replace(tzinfo=UTC)
+        if stamp<=today and math.isfinite(float(v)):
+            samples[int(stamp.timestamp())].setdefault(tuple(sorted((x,y))),(a,b,float(v)))
+    return aggregate(samples)
 
 def usa():
     now=dt.datetime.now(UTC)-dt.timedelta(days=3)
@@ -286,7 +307,7 @@ def pjm():
         except Exception as e:print('PJM',node,type(e).__name__)
     return edges,[]
 
-providers={'REE':(ree,4,0),'Energy-Charts GE':(caucasus,8,1800),'SO UPS':(eastern,6,1800),'PJM':(pjm,4,0),'NYISO':(new_york,4,0),'BC Hydro':(bc,4,0),'NS Power':(nova,4,0),'ONS':(brazil,8,0),'CAMMESA':(argentina,8,0),'IESO':(ontario,8,0),'EIA-930':(usa,120,21600),
+providers={'REE':(ree,4,0),'Energy-Charts GE':(caucasus,8,1800),'SO UPS':(eastern,6,1800),'PJM':(pjm,4,0),'NYISO':(new_york,4,0),'BC Hydro':(bc,4,0),'NS Power':(nova,4,0),'ONS':(brazil,8,0),'CAMMESA':(argentina,8,0),'IESO':(ontario,8,0),'EIA-930':(usa,120,3600),
            'HEPCO':(lambda:japan(False),72,3600),'Kyuden':(lambda:japan(True),72,1800),'Transpower':(nz,8,0),'Elexon':(britain,2,0)}
 
 def newest(data):
@@ -299,20 +320,27 @@ def publish():
         name,(fn,ttl,delay)=item;f=cache/('flow-'+name+'.json')
         api=os.getenv('EIA_API_KEY','').strip() if name=='EIA-930' else None
         state='cache'
-        if api or not f.exists() or time.time()-f.stat().st_mtime>delay:
+        if not f.exists() or time.time()-f.stat().st_mtime>delay:
             try:
                 state='ok'
-                if api:
+                if name=='EIA-930':
                     try:
-                        edges,stats=eia_api(api)
-                        state='API'
+                        edges,stats=monitor()
+                        state='Monitor'
                     except Exception as exc:
-                        print('::warning::EIA API unavailable',type(exc).__name__,getattr(exc,'code',''), 'checking CSV cache')
-                        state='API → CSV'
-                        if f.exists() and time.time()-f.stat().st_mtime<delay:
-                            edges,stats=json.loads(f.read_text())
-                            state='API → cache'
-                        else:edges,stats=fn()
+                        print('::warning::EIA monitor unavailable',type(exc).__name__,getattr(exc,'code',''))
+                        try:
+                            if not api:raise ValueError('no API key')
+                            edges,stats=eia_api(api)
+                            state='API'
+                        except Exception as exc:
+                            print('::warning::EIA API unavailable',type(exc).__name__,getattr(exc,'code',''))
+                            if f.exists() and time.time()-f.stat().st_mtime<21600:
+                                edges,stats=json.loads(f.read_text())
+                                state='API → cache'
+                            else:
+                                edges,stats=fn()
+                                state='API → CSV'
                 else:edges,stats=fn()
                 if not edges and not stats:raise ValueError('empty')
                 if state!='API → cache' and newest([edges,stats])>=newest(json.loads(f.read_text()) if f.exists() else [[],[]]):

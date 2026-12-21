@@ -150,7 +150,7 @@ body.wx #wdetail #forecast{flex:1 0 auto}
 }
 </style>
 <!-- theme:end -->
-<main><header><h1><span style="color:var(--c)">∿</span> Stromnetz <small style="font-size:.53em">4.30.0</small></h1><nav><button id="weatherButton" onclick="location.replace('europa.html?view=wetter#wetter')">Weltkarte</button><button id="newsbtn" onclick="location.replace('nachrichten.html')">Nachrichten</button></nav><span id="ticker"></span><small id="stamp"></small><time id="clock"></time><div class="webActions"><button type="button" id="themeSwitch" aria-label="Design wechseln"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><g class="dayIcon"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><path class="nightIcon" d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z"/></svg><span></span></button><button type="button" id="refreshData" title="Daten aktualisieren" aria-label="Daten aktualisieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8.3 8.3 0 1 0-.8 6M20 4v6h-6"/></svg></button></div><button id="saverOpen">Bildschirmschoner</button><button id="releaseState" style="font-size:.77em" title="Update-Status und Quellen">GitHub</button></header>
+<main><header><h1><span style="color:var(--c)">∿</span> Stromnetz <small style="font-size:.53em">4.31.0</small></h1><nav><button id="weatherButton" onclick="location.replace('europa.html?view=wetter#wetter')">Weltkarte</button><button id="newsbtn" onclick="location.replace('nachrichten.html')">Nachrichten</button></nav><span id="ticker"></span><small id="stamp"></small><time id="clock"></time><div class="webActions"><button type="button" id="themeSwitch" aria-label="Design wechseln"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><g class="dayIcon"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><path class="nightIcon" d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z"/></svg><span></span></button><button type="button" id="refreshData" title="Daten aktualisieren" aria-label="Daten aktualisieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8.3 8.3 0 1 0-.8 6M20 4v6h-6"/></svg></button></div><button id="saverOpen">Bildschirmschoner</button><button id="releaseState" style="font-size:.77em" title="Update-Status und Quellen">GitHub</button></header>
 <section id="map"><nav id="tabs"></nav><div class="row"><small id="unit"></small><small id="low"></small><div id="scale"></div><small id="high"></small></div><div id="geo"></div><small id="status">Erste Meldungen werden geladen …</small><h2>Stromflüsse <small>Stärkste gemeldete Verbindungen</small></h2><div id="flows">—</div></section>
 <div id="k"></div><section id="mix"><h2>Strommix Europa <small id="coverage"></small></h2><div id="all" class="bar"></div><div id="legend"></div></section>
 <section id="rank"><h2>Strommix je Land <span><button id="prev">‹</button> <small id="pg"></small> <button id="next">›</button></span></h2><div id="rows"></div><small>Nach Erzeugung sortiert · Land für Details wählen</small></section>
@@ -1690,6 +1690,68 @@ body:has(#dayHz[open]){overflow:hidden}
    }
    return [8,lines,[],'direct']
   }
+  // Keyless Grid Monitor, UTC hour ending. Ignore regional totals and imputations.
+  async function eiaDirect(){
+   const zones={"AECI": "MIDW", "AESO": "CAN", "AVA": "NW", "AVRN": "NW", "AZPS": "SW", "BANC": "CAL", "BCHA": "CAN", "BHBA": "NW", "BPAT": "NW", "CEN": "MEX", "CHPD": "NW", "CISO": "CAL", "CPLE": "CAR", "CPLW": "CAR", "DEAA": "SW", "DOPD": "NW", "DUK": "CAR", "EPE": "SW", "ERCO": "TEX", "FMPP": "FLA", "FPC": "FLA", "FPL": "FLA", "GCPD": "NW", "GRID": "NW", "GVL": "FLA", "GWA": "NW", "HQT": "CAN", "HST": "FLA", "IESO": "CAN", "IID": "CAL", "IPCO": "NW", "ISNE": "NE", "JEA": "FLA", "LDWP": "CAL", "LGEE": "MIDW", "MHEB": "CAN", "MISO": "MIDW", "NBSO": "CAN", "NEVP": "NW", "NWMT": "NW", "NYIS": "NY", "PACE": "NW", "PACW": "NW", "PGE": "NW", "PJM": "MIDA", "PNM": "SW", "PSCO": "NW", "PSEI": "NW", "SC": "CAR", "SCEG": "CAR", "SCL": "NW", "SEC": "FLA", "SEPA": "SE", "SIKE": "MIDW", "SOCO": "SE", "SPA": "CENT", "SPC": "CAN", "SRP": "SW", "SWPP": "CENT", "SWPW": "NW", "TAL": "FLA", "TEC": "FLA", "TEPC": "SW", "TIDC": "CAL", "TPWR": "NW", "TVA": "TEN", "WALC": "SW", "YAD": "CAR"},canada={"BCHA": "BC", "MHEB": "MB", "SPC": "SK", "HQT": "QC", "NBSO": "NB", "AESO": "AB"}
+   const day=t=>new Date(t*1000).toISOString().slice(0,10).replace(/(\d{4})-(\d\d)-(\d\d)/,'$2$3$1')
+   const t=now()
+   const url='https://www.eia.gov/electricity/930-api/interchange/data?start='+day(t-172800)+'&end='+day(t)+'&limit=25000'
+   const res=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',signal:AbortSignal.timeout(25000)})
+   if(!res.ok)throw Error()
+   const {data,totalCount}=await res.json()
+   if(!Array.isArray(data)||data.length!==Number(totalCount)||data.length>25000)throw Error()
+   const hours=new Map()
+   for(const {RESPONDENT_ID:x,TO_RESPONDENT_ID:y,TIMESTAMP_:date,REPORTED_VAL:v} of data){
+    const a=zones[x],b=zones[y]==='CAN'?canada[y]:zones[y]==='MEX'?'MX':zones[y]
+    if(!a||!b||a===b||a==='CAN'||a==='MEX'||!Number.isFinite(v))continue
+    const m=/^(\d\d)\/(\d\d)\/(\d{4}) (\d\d):00:00$/.exec(date)
+    if(!m)continue
+    const stamp=Date.UTC(+m[3],m[1]-1,+m[2],+m[4])/1000
+    if(stamp>t||stamp<t-432000)continue
+    if(!hours.has(stamp))hours.set(stamp,new Map())
+    const pairs=hours.get(stamp),pair=[x,y].sort().join('/')
+    if(!pairs.has(pair))pairs.set(pair,a<b?[a,b,v]:[b,a,-v])
+   }
+   const min=Math.max(30,Math.ceil(.95*Math.max(...Array.from(hours.values(),h=>h.size))))
+   const stamp=Math.max(...Array.from(hours.keys()).filter(h=>hours.get(h).size>=min))
+   if(!Number.isFinite(stamp))throw Error()
+   const sums=new Map()
+   for(const [a,b,v] of hours.get(stamp).values()){
+    const k=a+'/'+b
+    sums.set(k,(sums.get(k)||0)+v)
+   }
+   return [120,Array.from(sums,([k,v])=>[...k.split('/'),v,stamp]),[],nativeGrid?'Android':'direct']
+  }
+  let eiaNext=0
+  function supplementEIA(reports,status){
+   const name='EIA-930',current=validReport(reports[name]),route=status.find(s=>s[0]===name)?.[2]
+   if(current&&['Monitor','API','HA'].includes(route)&&now()-current.stamp<48*3600)return
+   try{eiaNext=Math.max(eiaNext,Math.min(now()+3600,Number(localStorage.getItem('ttn-eia-next'))||0))}catch{}
+   if(now()<eiaNext)return
+   function delay(s){
+    eiaNext=now()+s
+    try{localStorage.setItem('ttn-eia-next',String(eiaNext))}catch{}
+   }
+   delay(900)
+   eiaDirect().then(row=>{
+    const incoming=validReport(row)
+    if(!incoming)throw Error()
+    delay(3600)
+    if(current&&incoming.stamp<current.stamp)return
+    reports[name]=incoming.row
+    const info=[name,incoming.stamp,row[3],120]
+    status.splice(status.findIndex(s=>s[0]===name),1,info)
+    try{
+     const db=JSON.parse(localStorage.getItem(gridCache))
+     if(db&&!(validReport(db.reports[name])?.stamp>incoming.stamp)){
+      db.reports[name]=incoming.row;db.status=status
+      localStorage.setItem(gridCache,JSON.stringify(db))
+     }
+    }catch{}
+    window.dispatchEvent(new CustomEvent('gridstatus',{detail:[info]}))
+    if(grid()&&document.body.contains(menu)&&(!current||incoming.stamp>current.stamp))load()
+   }).catch(()=>window.dispatchEvent(new Event('eiafailure')))
+  }
   let pendingGrid,gridChecked=0
   async function collectGrid(){
    const readGrid=file=>request(file).then(r=>r.json()).catch(()=>({}))
@@ -1724,6 +1786,7 @@ body:has(#dayHz[open]){overflow:hidden}
    })))
    try{localStorage.setItem(gridCache,JSON.stringify({base:merged,reports,status}))}catch{}
    window.dispatchEvent(new CustomEvent('gridstatus',{detail:status}))
+   supplementEIA(reports,status)
    return [merged,reports]
   }
   function hybridGrid(){
@@ -3825,7 +3888,7 @@ body:has(#dayHz[open]){overflow:hidden}
   cache:['Zwischenspeicher','Cache'],archive:['Archiv','Archive'],manual:['Aktualisierung','Refresh']
  }
  const known=new Set(['REE','Energy-Charts GE','SO UPS','PJM','NYISO','BC Hydro','NS Power','ONS','CAMMESA','IESO','EIA-930','HEPCO','Kyuden','Transpower','Elexon','AEMO','Energy-Charts'])
- const routes=new Set(['cache','API','API → CSV','API → cache','direct','Android','HA','GitHub','archive','error','ok'])
+ const routes=new Set(['Monitor','cache','API','API → CSV','API → cache','direct','Android','HA','GitHub','archive','error','ok'])
  let log=[],stored=true
  try{const a=JSON.parse(localStorage.getItem(key));if(Array.isArray(a))log=a.filter(r=>Array.isArray(r)&&r.length===6&&Object.hasOwn(codes,r[3])).slice(-max)}catch{}
  const box=document.createElement('details')
@@ -3871,6 +3934,7 @@ body:has(#dayHz[open]){overflow:hidden}
   }
   record(rows)
  })
+ window.addEventListener('eiafailure',()=>record([['EIA-930','error','direct']]))
  window.addEventListener('ttnfacts',e=>{
   const [stamp,eu,h]=e.detail
   const t=Number.isFinite(stamp)&&stamp>0&&stamp<=Date.now()/1000?stamp:0
@@ -3904,6 +3968,54 @@ body:has(#dayHz[open]){overflow:hidden}
  const pane=document.getElementById('ttn-about')
  if(pane)new MutationObserver(mount).observe(pane,{childList:true})
  mount();record([['TTN','start'],['Net',navigator.onLine?'online':'offline']])
+})()
+</script>
+<style>
+main>header .clockRow{order:-2;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:.55em;flex:0 0 100%;width:100%;min-width:0}
+main>header .clockRow>div{display:flex;flex-wrap:wrap;align-items:center;gap:.55em;min-width:0}
+main>header .clockRow .clockTools{justify-content:flex-end}
+main>header .clockRow #clock{margin:0;display:block;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
+main>header .clockRow :is(#saverOpen,.webActions,#themeSwitch,#stamp,#status){margin:0!important}
+body.wx main>header:has(.clockRow)::before{display:none}
+@media(max-width:960px){
+ main>header .clockRow .clockTools{grid-column:1/-1;gap:.32em}
+ main>header .clockRow h1{font-size:clamp(12px,3.8vw,18px)}
+ main>header .clockRow #clock{font-size:clamp(15px,4.6vw,23px)}
+}
+@media(max-width:410px){main>header .clockRow h1 small{display:none}}
+#ttn-top header.ttn-brand:has(.brandTime){display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+#ttn-top .brandTime{display:block!important;font:650 clamp(15px,4.7vw,21px) system-ui;font-variant-numeric:tabular-nums;text-align:center;margin:0;color:var(--ink)}
+#ttn-top .ttn-tools{justify-content:end}
+@media(max-width:580px){#ttn-top .ttn-brand strong{white-space:normal;font-size:clamp(14px,4.3vw,18px);max-width:145px}}
+@media(max-width:455px){#ttn-top .ttn-brand strong svg{display:none}}
+</style>
+<script>
+;(()=>{
+ const brand=document.querySelector('#ttn-top .ttn-brand')
+ const header=document.querySelector('main>header')
+ if(!brand&&!header)return
+ let time=brand?null:header.querySelector('#clock')
+ if(!time){
+  time=document.createElement('time')
+  time.className='brandTime'
+  const format=new Intl.DateTimeFormat('de-DE',{timeZone:'Europe/Berlin',timeStyle:'medium'})
+  const tick=()=>time.textContent=format.format(new Date())
+  tick();setInterval(tick,1000)
+ }
+ if(brand){brand.querySelector('.ttn-tools').before(time);return}
+ const row=document.createElement('div'),left=document.createElement('div'),right=document.createElement('div')
+ row.className='clockRow';right.className='clockTools'
+ for(const e of header.querySelectorAll(':scope>h1,:scope>nav,:scope>#date,:scope>#stamp,:scope>#warn,:scope>#status')){
+  if(e.tagName==='NAV'&&matchMedia('(max-width:960px)').matches)continue
+  left.append(e)
+ }
+ for(const e of header.querySelectorAll(':scope>.webActions,:scope>#saverOpen,:scope>#releaseState'))right.append(e)
+ row.append(left,time,right);header.prepend(row)
+ const nav=header.querySelector('nav'),small=matchMedia('(max-width:960px)')
+ if(nav){
+  const arrange=()=>small.matches?row.after(nav):left.querySelector('h1').after(nav)
+  small.addEventListener('change',arrange)
+ }
 })()
 </script>
 <style>

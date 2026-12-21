@@ -613,6 +613,68 @@
    }
    return [8,lines,[],'direct']
   }
+  // Keyless Grid Monitor, UTC hour ending. Ignore regional totals and imputations.
+  async function eiaDirect(){
+   const zones={"AECI": "MIDW", "AESO": "CAN", "AVA": "NW", "AVRN": "NW", "AZPS": "SW", "BANC": "CAL", "BCHA": "CAN", "BHBA": "NW", "BPAT": "NW", "CEN": "MEX", "CHPD": "NW", "CISO": "CAL", "CPLE": "CAR", "CPLW": "CAR", "DEAA": "SW", "DOPD": "NW", "DUK": "CAR", "EPE": "SW", "ERCO": "TEX", "FMPP": "FLA", "FPC": "FLA", "FPL": "FLA", "GCPD": "NW", "GRID": "NW", "GVL": "FLA", "GWA": "NW", "HQT": "CAN", "HST": "FLA", "IESO": "CAN", "IID": "CAL", "IPCO": "NW", "ISNE": "NE", "JEA": "FLA", "LDWP": "CAL", "LGEE": "MIDW", "MHEB": "CAN", "MISO": "MIDW", "NBSO": "CAN", "NEVP": "NW", "NWMT": "NW", "NYIS": "NY", "PACE": "NW", "PACW": "NW", "PGE": "NW", "PJM": "MIDA", "PNM": "SW", "PSCO": "NW", "PSEI": "NW", "SC": "CAR", "SCEG": "CAR", "SCL": "NW", "SEC": "FLA", "SEPA": "SE", "SIKE": "MIDW", "SOCO": "SE", "SPA": "CENT", "SPC": "CAN", "SRP": "SW", "SWPP": "CENT", "SWPW": "NW", "TAL": "FLA", "TEC": "FLA", "TEPC": "SW", "TIDC": "CAL", "TPWR": "NW", "TVA": "TEN", "WALC": "SW", "YAD": "CAR"},canada={"BCHA": "BC", "MHEB": "MB", "SPC": "SK", "HQT": "QC", "NBSO": "NB", "AESO": "AB"}
+   const day=t=>new Date(t*1000).toISOString().slice(0,10).replace(/(\d{4})-(\d\d)-(\d\d)/,'$2$3$1')
+   const t=now()
+   const url='https://www.eia.gov/electricity/930-api/interchange/data?start='+day(t-172800)+'&end='+day(t)+'&limit=25000'
+   const res=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',signal:AbortSignal.timeout(25000)})
+   if(!res.ok)throw Error()
+   const {data,totalCount}=await res.json()
+   if(!Array.isArray(data)||data.length!==Number(totalCount)||data.length>25000)throw Error()
+   const hours=new Map()
+   for(const {RESPONDENT_ID:x,TO_RESPONDENT_ID:y,TIMESTAMP_:date,REPORTED_VAL:v} of data){
+    const a=zones[x],b=zones[y]==='CAN'?canada[y]:zones[y]==='MEX'?'MX':zones[y]
+    if(!a||!b||a===b||a==='CAN'||a==='MEX'||!Number.isFinite(v))continue
+    const m=/^(\d\d)\/(\d\d)\/(\d{4}) (\d\d):00:00$/.exec(date)
+    if(!m)continue
+    const stamp=Date.UTC(+m[3],m[1]-1,+m[2],+m[4])/1000
+    if(stamp>t||stamp<t-432000)continue
+    if(!hours.has(stamp))hours.set(stamp,new Map())
+    const pairs=hours.get(stamp),pair=[x,y].sort().join('/')
+    if(!pairs.has(pair))pairs.set(pair,a<b?[a,b,v]:[b,a,-v])
+   }
+   const min=Math.max(30,Math.ceil(.95*Math.max(...Array.from(hours.values(),h=>h.size))))
+   const stamp=Math.max(...Array.from(hours.keys()).filter(h=>hours.get(h).size>=min))
+   if(!Number.isFinite(stamp))throw Error()
+   const sums=new Map()
+   for(const [a,b,v] of hours.get(stamp).values()){
+    const k=a+'/'+b
+    sums.set(k,(sums.get(k)||0)+v)
+   }
+   return [120,Array.from(sums,([k,v])=>[...k.split('/'),v,stamp]),[],nativeGrid?'Android':'direct']
+  }
+  let eiaNext=0
+  function supplementEIA(reports,status){
+   const name='EIA-930',current=validReport(reports[name]),route=status.find(s=>s[0]===name)?.[2]
+   if(current&&['Monitor','API','HA'].includes(route)&&now()-current.stamp<48*3600)return
+   try{eiaNext=Math.max(eiaNext,Math.min(now()+3600,Number(localStorage.getItem('ttn-eia-next'))||0))}catch{}
+   if(now()<eiaNext)return
+   function delay(s){
+    eiaNext=now()+s
+    try{localStorage.setItem('ttn-eia-next',String(eiaNext))}catch{}
+   }
+   delay(900)
+   eiaDirect().then(row=>{
+    const incoming=validReport(row)
+    if(!incoming)throw Error()
+    delay(3600)
+    if(current&&incoming.stamp<current.stamp)return
+    reports[name]=incoming.row
+    const info=[name,incoming.stamp,row[3],120]
+    status.splice(status.findIndex(s=>s[0]===name),1,info)
+    try{
+     const db=JSON.parse(localStorage.getItem(gridCache))
+     if(db&&!(validReport(db.reports[name])?.stamp>incoming.stamp)){
+      db.reports[name]=incoming.row;db.status=status
+      localStorage.setItem(gridCache,JSON.stringify(db))
+     }
+    }catch{}
+    window.dispatchEvent(new CustomEvent('gridstatus',{detail:[info]}))
+    if(grid()&&document.body.contains(menu)&&(!current||incoming.stamp>current.stamp))load()
+   }).catch(()=>window.dispatchEvent(new Event('eiafailure')))
+  }
   let pendingGrid,gridChecked=0
   async function collectGrid(){
    const readGrid=file=>request(file).then(r=>r.json()).catch(()=>({}))
@@ -647,6 +709,7 @@
    })))
    try{localStorage.setItem(gridCache,JSON.stringify({base:merged,reports,status}))}catch{}
    window.dispatchEvent(new CustomEvent('gridstatus',{detail:status}))
+   supplementEIA(reports,status)
    return [merged,reports]
   }
   function hybridGrid(){
