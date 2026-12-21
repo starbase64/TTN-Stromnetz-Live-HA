@@ -55,12 +55,7 @@ def update_grid():
     with ThreadPoolExecutor(4) as pool:
         list(pool.map(task,queries))
     de.storage(data,now,public=True)
-    if not data.get('excursionStart'):
-        try:
-            raw=api(f'frequency?start={now-86400}&end={now}')
-            de.excursions(data,((de.stamp(r),r['values'].get('frequency')) for r in raw['data'] if de.stamp(r)<=now))
-            data['excursionStart']=now
-        except Exception as exc:print('Frequency history',type(exc).__name__)
+    de.frequency_history(data,now,api)
     save('daten.json',data)
     blocked=set()
     def country(c):
@@ -152,7 +147,7 @@ def build():
    }
    const late=Date.now()/1000-checked>5400
    button.textContent=late?'Stand prüfen':'Web · Info'
-   status.textContent='Webversion '+version+' · Letzter Seitenaufbau '+new Date(checked*1000).toLocaleString('de-DE',{timeZone:'Europe/Berlin'})+' (Berlin). Die Datenquellen melden zeitversetzt. Nur öffentlich freigegebene Preise. Frequenz als Momentaufnahme.'
+   status.textContent='Webversion '+version+' · Letzter Seitenaufbau '+new Date(checked*1000).toLocaleString('de-DE',{timeZone:'Europe/Berlin'})+' (Berlin). Die Datenquellen melden zeitversetzt. Nur öffentlich freigegebene Preise. Netzfrequenz mit 24-Stunden-Verlauf.'
   }catch{button.textContent='Info'}
  }
  check();setInterval(check,300000)

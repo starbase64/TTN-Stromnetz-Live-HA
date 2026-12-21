@@ -2240,7 +2240,87 @@
  let regional={},german={},highlights={},tech=[],loadingFacts=false
  const stampHz=t=>new Date(t*1000).toLocaleString(en()?'en-GB':'de-DE',{timeZone:'Europe/Berlin',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'})
  const fmtHz=v=>v.toLocaleString(en()?'en-GB':'de-DE',{minimumFractionDigits:4,maximumFractionDigits:4})+' Hz'
+ const dayHz=document.createElement('dialog')
+ dayHz.id='dayHz'
+ dayHz.setAttribute('aria-labelledby','hzTitle')
+ dayHz.innerHTML='<div class="hzHead"><strong id="hzTitle"></strong><button type="button" autofocus>×</button></div><div class="hzStats"><button></button><button></button></div><canvas></canvas><div class="hzRead"></div><small></small>'
+ document.body.append(dayHz)
+ const [hzHead,hzStats,hzPlot,hzRead,hzNote]=dayHz.children
+ hzHead.lastChild.onclick=()=>dayHz.close()
+ dayHz.onclick=e=>{
+  if(e.target===dayHz){const r=dayHz.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dayHz.close()}}
+ hzBand.tabIndex=0
+ hzBand.setAttribute('role','button')
+ hzBand.setAttribute('aria-haspopup','dialog')
+ let hzPick=null
+ hzBand.onclick=()=>{hzPick=null;dayHz.showModal();paintDay()}
+ hzBand.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();hzBand.click()}}
+ new ResizeObserver(()=>{if(dayHz.open)paintDay()}).observe(hzPlot)
+ function paintDay(){
+  const end=now(),start=end-86400
+  const samples=new Map(german.frDay||[])
+  for(const [t,v] of german.fr?.v||[])samples.set(t,v)
+  const rows=[...samples].filter(([t,v])=>t>=start&&t<=end&&Number.isFinite(v)).sort((a,b)=>a[0]-b[0])
+  hzHead.firstChild.textContent=tr('Netzfrequenz · 24 Stunden','Grid frequency · 24 hours')
+  hzHead.lastChild.ariaLabel=tr('Schließen','Close')
+  const theme=getComputedStyle(dayHz),ink=theme.color,accent=theme.getPropertyValue('--accent').trim()||'#1298ac'
+  const lo='#1688ef',hi='#f06932'
+  const w=hzPlot.clientWidth,h=hzPlot.clientHeight,d=Math.min(devicePixelRatio||1,3)
+  hzPlot.width=w*d;hzPlot.height=h*d
+  const c=hzPlot.getContext('2d')
+  c.scale(d,d)
+  const l=48,r=w-9,b=h-26,mid=(b+10)/2
+  let min=rows[0],max=rows[0]
+  for(const a of rows){if(a[1]<min[1])min=a;if(a[1]>max[1])max=a}
+  const range=Math.max(.066,50-(min?.[1]??50)+.009,(max?.[1]??50)-50+.009)
+  const x=t=>l+(r-l)*(t-start)/86400,y=v=>mid-(v-50)*(mid-10)/range
+  const fmt=v=>v.toLocaleString(en()?'en-GB':'de-DE',{minimumFractionDigits:2})
+  const line=(x1,y1,x2,y2,color,width=1)=>{c.strokeStyle=color;c.lineWidth=width;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke()}
+  c.font='11px system-ui';c.textAlign='right';c.textBaseline='middle'
+  for(const [v,col,edge] of [[49.95,lo,b],[50.05,hi,10],[50,ink,null]]){
+   if(edge){c.fillStyle=col+'20';c.fillRect(l,y(v),r-l,edge-y(v))}
+   c.setLineDash([4,3]);line(l,y(v),r,y(v),col);c.setLineDash([])
+   c.fillStyle=ink;c.fillText(fmt(v),l-6,y(v))
+  }
+  c.textAlign='center'
+  const step=w<520?21600:10800
+  for(let t=Math.ceil(start/step)*step;t<end;t+=step){
+   if(x(t)>r-20)continue
+   c.globalAlpha=.15;line(x(t),10,x(t),b,ink);c.globalAlpha=1
+   c.fillText(new Date(t*1000).toLocaleTimeString('de-DE',{timeZone:'Europe/Berlin',hour:'2-digit',minute:'2-digit'}),x(t),b+14)
+  }
+  c.beginPath();c.strokeStyle=accent;c.lineWidth=1.1
+  rows.forEach(([t,v],i)=>c[i&&t-rows[i-1][0]<=65?'lineTo':'moveTo'](x(t),y(v)))
+  c.stroke()
+  const dot=(a,color,size)=>{c.fillStyle=color;c.beginPath();c.arc(x(a[0]),y(a[1]),size,0,Math.PI*2);c.fill()}
+  for(const a of rows)if(a[1]<49.95||a[1]>50.05)dot(a,a[1]<49.95?lo:hi,3)
+  for(const [i,a,col,title] of [[0,min,lo,'↓ Min'],[1,max,hi,'↑ Max']]){
+   const btn=hzStats.children[i]
+   btn.style.borderLeft='4px solid '+col
+   btn.disabled=!a
+   btn.textContent=title+' · '+(a?fmtHz(a[1]):'—')
+   if(a){const time=document.createElement('small');time.textContent=stampHz(a[0]);btn.append(time);btn.onclick=()=>select(a[0])}
+  }
+  hzNote.textContent=tr('Blau unter 49,95 Hz · Orange über 50,05 Hz · Berliner Zeit · Energy-Charts','Blue below 49.95 Hz · Orange above 50.05 Hz · Berlin time · Energy-Charts')
+  if(!rows.length){hzRead.textContent=tr('Keine Messdaten für die letzten 24 Stunden','No readings in the last 24 hours');hzPlot.onpointermove=hzPlot.onpointerdown=null;return}
+  // Read the plotted line once. Moving the cursor only copies the bitmap.
+  const base=document.createElement('canvas')
+  base.width=hzPlot.width;base.height=hzPlot.height
+  base.getContext('2d').drawImage(hzPlot,0,0)
+  function select(t){
+   hzPick=t
+   const a=t===null?rows.at(-1):rows.reduce((a,p)=>Math.abs(p[0]-t)<Math.abs(a[0]-t)?p:a)
+   c.clearRect(0,0,w,h);c.drawImage(base,0,0,w,h)
+   line(x(a[0]),10,x(a[0]),b,ink)
+   dot(a,ink,4);dot(a,a[1]<49.95?lo:a[1]>50.05?hi:accent,2.7)
+   hzRead.textContent=stampHz(a[0])+' · '+fmtHz(a[1])
+  }
+  select(hzPick)
+  hzPlot.onpointerdown=hzPlot.onpointermove=e=>select(start+86400*(e.clientX-hzPlot.getBoundingClientRect().left-l)/(r-l))
+ }
  function drawFrequency(){
+  hzBand.title=tr('24-Stunden-Verlauf öffnen','Open 24-hour chart')
+  if(dayHz.open)paintDay()
   const [main,spark,low,high]=hzBand.children,rows=german.fr?.v||[]
   const last=rows.at(-1),log=german.excursions||{}
   main.firstChild.textContent=tr('Netzfrequenz · Kontinentaleuropa','Grid frequency · Continental Europe')

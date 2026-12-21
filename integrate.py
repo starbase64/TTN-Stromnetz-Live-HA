@@ -11,6 +11,7 @@ def buttons(html):
 
 def embed(page,web=False):
     s=page.read_text().replace('>4.13</small>','>4.14</small>').replace('>4.14</small>','>4.14.1</small>').replace('>4.14.1</small>','>4.15.0</small>').replace('>4.15.0</small>','>4.16.0</small>').replace('>4.16.0</small>','>4.17.0</small>').replace('>4.17.0</small>','>4.17.1</small>').replace('>4.17.1</small>','>4.18.0</small>').replace('>4.18.0</small>','>4.19.0</small>').replace('>4.19.0</small>','>4.20.0</small>').replace('>4.20.0</small>','>4.21.0</small>').replace('>4.21.0</small>','>4.22.0</small>').replace('>4.22.0</small>','>4.23.0</small>').replace('>4.23.0</small>','>4.24.0</small>').replace('>4.24.0</small>','>4.25.0</small>').replace('>4.25.0</small>','>4.26.0</small>').replace('>4.26.0</small>','>4.26.1</small>').replace('>4.26.1</small>','>4.27.0</small>')
+    s=s.replace('>4.27.0</small>','>4.28.0</small>').replace('>Wetter</button>','>Weltkarte</button>').replace('Stromnetz · Wetter','Stromnetz · Weltkarte')
     s=re.sub(r'<!-- tools:begin -->.*?<!-- tools:end -->\n','',s,flags=re.S)
     if 'id="refreshData"' not in s:s=buttons(s)
     if page.stem=='europa':

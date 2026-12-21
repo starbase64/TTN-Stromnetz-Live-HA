@@ -18,6 +18,30 @@ def excursions(data,rows):
         for key,hit in [('low',v<49.95),('high',v>50.05),('deep',v<=49.9),('peak',v>=50.1)]:
             if hit and log.get(key,[0])[0]<t:log[key]=[t,v]
 
+def frequency_history(data,now,fetch_day):
+    """Retain measured extrema with their timestamps in each 30-second interval."""
+    cutoff=now-86400
+    buckets={}
+    def merge(rows):
+        for t,v in rows:
+            if not (cutoff<=t<=now and valid(v) and 45<v<55):continue
+            pair=buckets.setdefault(t//30,[(t,v),(t,v)])
+            if v<pair[0][1]:pair[0]=(t,v)
+            if v>=pair[1][1]:pair[1]=(t,v)
+    merge(data.get('frDay',[]))
+    merge(data.get('fr',{}).get('v',[]))
+    # Seed on install and recover after an interrupted collection.
+    times=sorted(buckets)
+    if (not times or times[0]*30>cutoff+180 or any(b-a>6 for a,b in zip(times,times[1:]))) and now-data.get('frAttempt',0)>=1800:
+        data['frAttempt']=now
+        try:
+            raw=fetch_day(f'frequency?start={cutoff}&end={now}')
+            merge((stamp(r),r['values'].get('frequency')) for r in raw['data'])
+        except Exception as exc:print('Frequency history',type(exc).__name__,file=sys.stderr)
+    history=sorted({p for pair in buckets.values() for p in pair})
+    data['frDay']=history
+    excursions(data,history)
+
 def parse(k,a,t):
     if k=='extra':
         out={}
@@ -136,6 +160,7 @@ def run():
             data[k]=dict(at=t,v=values)
         except Exception as e:print(k,str(e),file=sys.stderr)
     with cf.ThreadPoolExecutor(4) as pool:list(pool.map(read,urls))
+    frequency_history(data,t,lambda q:fetch(base+q))
     storage(data,t)
     import tempfile
     with tempfile.NamedTemporaryFile(mode='w',dir='.',delete=False) as f:

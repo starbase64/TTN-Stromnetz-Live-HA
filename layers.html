@@ -136,6 +136,18 @@ body.wx .wxStack{max-width:100%}
 @media(max-width:770px){#hzBand{grid-template-columns:1fr 1fr;gap:5px 10px;font-size:12px;padding:8px 10px}#hzBand div:nth-child(n+3){border-top:1px solid var(--edge);padding-top:4px}#hzBand small{font-size:11px}#hzBand strong{font-size:17px}#hzBand canvas{height:36px}}
 @media(min-width:1051px){body.wx #weather:has(#wdetail.context){grid-template-columns:minmax(0,1.7fr) minmax(320px,1fr)}}
 #layerFacts{flex-shrink:0}#hzBand div:nth-child(n+3){padding-left:9px;border-left:1px solid var(--edge)}
+#hzBand{cursor:pointer}#hzBand:hover,#hzBand:focus-visible{border-color:var(--accent)}
+#hzBand>div:first-child small:first-child:after{content:" ↗";color:var(--accent)}
+#dayHz{box-sizing:border-box;width:min(960px,96vw);max-width:96vw;max-height:92dvh;overflow:auto;margin:auto;padding:clamp(12px,2vw,24px);background:var(--panel);color:var(--ink);border:1px solid var(--edge);border-radius:16px;font:15px/1.4 system-ui;font-variant-numeric:tabular-nums}
+#dayHz::backdrop{background:#010916b8}
+#dayHz .hzHead,#dayHz .hzStats{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+#dayHz #hzTitle{font-size:clamp(16px,2vw,24px)}
+#dayHz .hzHead button{font-size:22px;width:42px;height:42px;padding:0}
+#dayHz .hzStats button{flex:1;text-align:left;white-space:normal;display:block;font:600 clamp(12px,1.6vw,16px)/1.5 system-ui;color:inherit;padding:6px 8px}
+#dayHz small{display:block;color:inherit;opacity:.8;font-size:12px;font-weight:400}
+#dayHz canvas{display:block;width:100%;height:clamp(180px,41dvh,410px);cursor:crosshair;touch-action:none}
+#dayHz .hzRead{margin:8px 0;font-weight:650}
+body:has(#dayHz[open]){overflow:hidden}
 </style>
 <script>
 ;(()=>{
