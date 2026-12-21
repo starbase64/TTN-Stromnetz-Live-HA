@@ -208,7 +208,7 @@ Die Zusatzoptionen im Menü neben der Wetterebene schalten Zeitzonen, Stadtlicht
 * Für die Nachtseite werden die Lichtquellen von NASA GIBS VIIRS City Lights 2012 abhängig vom Sonnenstand eingeblendet. Das ist eine historische Aufnahme.
 * Die gestrichelten Linien sind Abschnitte der berechneten Bodenspuren aus CelesTrak/SGP4. Bei vielen Objekten wird eine Auswahl gezeigt. Ein Tipp auf eine Gruppe zoomt hinein. Ein einzelnes Objekt lässt sich antippen, um seine Spur hervorzuheben. Die Zeitspanne ist durch die jeweils geladene Bahnberechnung begrenzt.
 
-Ab 4.17.1 bleiben die Uhrzeitfelder entlang des Äquators verankert. Jedes Feld sitzt auf der westlichen Grenze der angegebenen Zeitzone. Bei beengtem Platz erscheint eine feste Auswahl, die am Kartenrand sanft ausblendet. Zeitzonen ohne Schnittpunkt mit dem Äquator behalten ihre Grenzlinien. Wenn der Äquator außerhalb der Karte liegt, bleibt die UTC-Uhr über dem Globus sichtbar.
+Ab 4.17.1 bleiben die Uhrzeitfelder entlang des Äquators verankert. Bei beengtem Platz erscheint eine feste Auswahl, die am Kartenrand sanft ausblendet. Zeitzonen ohne Schnittpunkt mit dem Äquator behalten ihre Grenzlinien. Wenn der Äquator außerhalb der Karte liegt, bleibt die UTC-Uhr über dem Globus sichtbar.
 
 ### Darstellung ab 4.18.0
 
@@ -222,10 +222,14 @@ Das erste Feld wählt eine Kategorie, das zweite die Ebene. Bei mehreren Variant
 
 „Erde → Tag und Nacht“ bleibt die Startansicht. Die Kategorien „Licht & Luft“, „Wasser & Boden“ und „Weltraum“ zeigen die gewählte Zusatzebene darüber. Für Kombinationen mit anderen Wetterkarten zuerst die Wetterebene auswählen und im Menü „Ebenen kombinieren“ die Zusatzebene einstellen. Beim Wechsel der Hauptauswahl wird diese Kombination zurückgesetzt.
 
-Die Uhrzeitfelder orientieren sich an den Schnittpunkten der Zeitzonengrenzen mit dem Äquator. Schmale Zonen bekommen kompaktere Felder. Bei zu wenig Platz bleiben einzelne Felder ausgeblendet.
+Die Uhrzeitfelder orientieren sich an den Schnittpunkten der Zeitzonengrenzen mit dem Äquator. Bei zu wenig Platz bleiben einzelne Felder ausgeblendet.
 
 ### Wetteransicht ab 4.20.0
 
 Eine Pause gilt bis zum nächsten Laden der Wetterseite. Die Uhrzeitfelder verwenden eine gemeinsame Breite und einen kontrastreichen Hintergrund. Bis 820 CSS-Pixel Breite sowie auf Touchgeräten im Querformat bis 1024 × 600 CSS-Pixel wechselt die Wetteransicht automatisch zum kompakten Layout.
 
 Lange Wettermeldungen laufen dreimal vollständig durch. Kurze Meldungen bleiben für einen Durchgang stehen. Während einer laufenden Meldung eingehende Aktualisierungen warten bis zum Ende der Anzeige.
+
+### Ortszeiten am Äquator ab 4.21.0
+
+Jedes Feld sitzt in der Mitte des zugehörigen Zeitzonenabschnitts am Äquator. Bei mehreren Abschnitten mit gleichem UTC-Versatz zählt der breiteste zusammenhängende Abschnitt. Die Linien zeigen weiterhin die geografischen Grenzen. Bei der Drehung bleiben die Felder geografisch verankert. Auf der Kugel blendet ein Feld aus, bevor es über den Horizont ragt oder ein weiter innen liegendes Feld verdeckt. Kleine Ansichten zeigen eine feste Auswahl.

@@ -150,7 +150,7 @@ body.wx #wdetail #forecast{flex:1 0 auto}
 }
 </style>
 <!-- theme:end -->
-<main><header><h1><span style="color:var(--c)">∿</span> Stromnetz <small style="font-size:.53em">4.20.0</small></h1><nav><button onclick="goDE()">DE</button><button class="on">Europa</button><button id="newsbtn" onclick="location.replace('nachrichten.html')">Nachrichten</button><button id="weatherButton" onclick="location.replace('europa.html?view=wetter#wetter')">Wetter</button></nav><span id="ticker"></span><small id="stamp"></small><time id="clock"></time><div class="webActions"><button type="button" id="themeSwitch" aria-label="Design wechseln"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><g class="dayIcon"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><path class="nightIcon" d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z"/></svg><span></span></button><button type="button" id="refreshData" title="Daten aktualisieren" aria-label="Daten aktualisieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8.3 8.3 0 1 0-.8 6M20 4v6h-6"/></svg></button></div><button id="saverOpen">Bildschirmschoner</button><button id="releaseState" style="font-size:.77em" title="Update-Status und Quellen">GitHub</button></header>
+<main><header><h1><span style="color:var(--c)">∿</span> Stromnetz <small style="font-size:.53em">4.21.0</small></h1><nav><button onclick="goDE()">DE</button><button class="on">Europa</button><button id="newsbtn" onclick="location.replace('nachrichten.html')">Nachrichten</button><button id="weatherButton" onclick="location.replace('europa.html?view=wetter#wetter')">Wetter</button></nav><span id="ticker"></span><small id="stamp"></small><time id="clock"></time><div class="webActions"><button type="button" id="themeSwitch" aria-label="Design wechseln"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><g class="dayIcon"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><path class="nightIcon" d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z"/></svg><span></span></button><button type="button" id="refreshData" title="Daten aktualisieren" aria-label="Daten aktualisieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8.3 8.3 0 1 0-.8 6M20 4v6h-6"/></svg></button></div><button id="saverOpen">Bildschirmschoner</button><button id="releaseState" style="font-size:.77em" title="Update-Status und Quellen">GitHub</button></header>
 <section id="map"><nav id="tabs"></nav><div class="row"><small id="unit"></small><small id="low"></small><div id="scale"></div><small id="high"></small></div><div id="geo"></div><small id="status">Erste Meldungen werden geladen …</small><h2>Stromflüsse <small>Stärkste gemeldete Verbindungen</small></h2><div id="flows">—</div></section>
 <div id="k"></div><section id="mix"><h2>Strommix Europa <small id="coverage"></small></h2><div id="all" class="bar"></div><div id="legend"></div></section>
 <section id="rank"><h2>Strommix je Land <span><button id="prev">‹</button> <small id="pg"></small> <button id="next">›</button></span></h2><div id="rows"></div><small>Nach Erzeugung sortiert · Land für Details wählen</small></section>
@@ -1831,8 +1831,7 @@ body.wx .wxStack{max-width:100%}
    zoneMap=obj;paintKey='';earthUpdate()
   }).catch(()=>{}).finally(()=>{zonesBusy=false})
  }
- // The meridian of each badge is fixed even when the camera moves. At a
- // boundary use the clock of the zone immediately to its east.
+ // Read the equatorial spans from the zone grid and refine both edges.
  let equatorList=[],equatorMinute=-1,crossings
  function snapEquator(lon){
   if(!zonePaths)return lon
@@ -1861,45 +1860,52 @@ body.wx .wxStack{max-width:100%}
    last={lon,span:1,clock:c};bands.push(last)
   }
   if(bands.length>1&&bands[0].clock.offset===last.clock.offset)last.span+=bands.shift().span
-  // Prefer broad continuous bands over tiny islands sharing their offset.
+  // Locate the midpoint inside the widest continuous stretch of each offset.
+  // Never move a clock to a different longitude as the camera turns.
   const seen=new Set()
   equatorList=bands.sort((a,b)=>b.span-a.span).filter(b=>{
    if(seen.has(b.clock.offset))return false
-   seen.add(b.clock.offset);b.lon=snapEquator(b.lon);return true
+   seen.add(b.clock.offset)
+   const west=snapEquator(b.lon),east=snapEquator(wrap(b.lon+b.span/10))
+   const mid=wrap(west+wrap(east-west)/2)
+   b.lon=clockAt(zoneAt(mid,0))?.offset===b.clock.offset?mid:wrap(b.lon+b.span/20)
+   return true
   })
   return equatorList
  }
  function equatorFields(){
-  const compact=W<520,hh=compact?15:17
-  const anchors=[],fields=[]
+  const hw=Math.min(25,Math.max(19,R*.052)),hh=W<520?15:17
+  const fields=[],anchors=[]
   const smooth=t=>{t=Math.min(1,Math.max(0,t));return t*t*(3-2*t)}
-  const bands=equatorAnchors()
-  // One stable width for the whole row. Reserve breathing room at the
-  // narrowest pair of equatorial crossings, even as the camera turns.
-  let hw=compact?23:28
-  for(let i=1;i<bands.length;i++)for(let j=0;j<i;j++){
-   const delta=Math.abs(wrap(bands[i].lon-bands[j].lon))*rad
-   hw=Math.min(hw,Math.max(19,R*Math.sin(delta/2)-5))
+  // Choose a stable subset at small scales. The minimum chord guarantees
+  // a clear gap when two neighbours swap order of proximity to the camera.
+  const bands=equatorAnchors().slice()
+  if(R<230){
+   const stride=R<120?4:2
+   const priority=b=>Math.abs(parseInt(b.clock.offset.slice(3)))%stride
+   bands.sort((a,b)=>priority(a)-priority(b))
   }
-  for(const band of bands){
-   const {lon,clock}=band
-   // Resolve density by map scale, never by distance to the viewport centre.
-   const gap=a=>2*R*Math.sin(Math.abs(wrap(lon-a.lon))*rad/2)
-   if(anchors.some(a=>gap(a)<hw+a.hw+3))continue
+  for(const {lon,clock} of bands){
+   if(anchors.some(a=>2*R*Math.sin(Math.abs(wrap(lon-a.lon))*rad/2)<2*hw+10))continue
    const d=wrap(lon-cx)*rad
    const x=W/2+R*(flat?d:Math.sin(d)),y=H/2+R*(flat?cy*rad:S*Math.cos(d))
-   let fade=flat?1:smooth((Math.PI/2-Math.abs(d))/.32)
+   anchors.push({lon,x,y,clock,d:Math.abs(d),hw,hh})
+  }
+  // Start at the central meridian. A clock near the limb must never
+  // suppress its inward neighbour, even while the former is fading out.
+  anchors.sort((a,b)=>a.d-b.d)
+  for(const a of anchors){
+   const {x,y,d}=a
+   if(!flat&&d>=Math.PI/2)break
+   let fade=flat?1:smooth((R-Math.hypot(Math.abs(x-W/2)+hw,Math.abs(y-H/2)+hh))/11)
    fade*=smooth(Math.min(x-hw,W-x-hw,y-hh,H-y-hh)/18)
    fade*=smooth(Math.max(x-hw-controlRight,y-hh-controlBottom)/13)
    fade*=smooth(Math.max(W-54-x-hw,H-96-y-hh)/13)
-   // Include just-hidden neighbours when fading to avoid a sudden change
-   // in spacing as a higher-priority line crosses the horizon.
-   for(const a of anchors){
-    if(Math.abs(wrap(lon-a.lon))>90)continue
-    fade*=smooth(Math.max(Math.abs(x-a.x)-hw-a.hw-2,Math.abs(y-a.y)-2*hh-2)/7)
+   if(!flat)for(const b of anchors){
+    if(b===a)break
+    fade*=smooth(Math.max(Math.abs(x-b.x)-2*hw-3,Math.abs(y-b.y)-2*hh-3)/7)
    }
-   anchors.push({lon,x,y,hw})
-   if(fade>0)fields.push({lon,x,y,clock,hw,hh,fade})
+   if(fade>0)fields.push({...a,fade})
   }
   return fields
  }

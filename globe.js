@@ -824,8 +824,7 @@
    zoneMap=obj;paintKey='';earthUpdate()
   }).catch(()=>{}).finally(()=>{zonesBusy=false})
  }
- // The meridian of each badge is fixed even when the camera moves. At a
- // boundary use the clock of the zone immediately to its east.
+ // Read the equatorial spans from the zone grid and refine both edges.
  let equatorList=[],equatorMinute=-1,crossings
  function snapEquator(lon){
   if(!zonePaths)return lon
@@ -854,45 +853,52 @@
    last={lon,span:1,clock:c};bands.push(last)
   }
   if(bands.length>1&&bands[0].clock.offset===last.clock.offset)last.span+=bands.shift().span
-  // Prefer broad continuous bands over tiny islands sharing their offset.
+  // Locate the midpoint inside the widest continuous stretch of each offset.
+  // Never move a clock to a different longitude as the camera turns.
   const seen=new Set()
   equatorList=bands.sort((a,b)=>b.span-a.span).filter(b=>{
    if(seen.has(b.clock.offset))return false
-   seen.add(b.clock.offset);b.lon=snapEquator(b.lon);return true
+   seen.add(b.clock.offset)
+   const west=snapEquator(b.lon),east=snapEquator(wrap(b.lon+b.span/10))
+   const mid=wrap(west+wrap(east-west)/2)
+   b.lon=clockAt(zoneAt(mid,0))?.offset===b.clock.offset?mid:wrap(b.lon+b.span/20)
+   return true
   })
   return equatorList
  }
  function equatorFields(){
-  const compact=W<520,hh=compact?15:17
-  const anchors=[],fields=[]
+  const hw=Math.min(25,Math.max(19,R*.052)),hh=W<520?15:17
+  const fields=[],anchors=[]
   const smooth=t=>{t=Math.min(1,Math.max(0,t));return t*t*(3-2*t)}
-  const bands=equatorAnchors()
-  // One stable width for the whole row. Reserve breathing room at the
-  // narrowest pair of equatorial crossings, even as the camera turns.
-  let hw=compact?23:28
-  for(let i=1;i<bands.length;i++)for(let j=0;j<i;j++){
-   const delta=Math.abs(wrap(bands[i].lon-bands[j].lon))*rad
-   hw=Math.min(hw,Math.max(19,R*Math.sin(delta/2)-5))
+  // Choose a stable subset at small scales. The minimum chord guarantees
+  // a clear gap when two neighbours swap order of proximity to the camera.
+  const bands=equatorAnchors().slice()
+  if(R<230){
+   const stride=R<120?4:2
+   const priority=b=>Math.abs(parseInt(b.clock.offset.slice(3)))%stride
+   bands.sort((a,b)=>priority(a)-priority(b))
   }
-  for(const band of bands){
-   const {lon,clock}=band
-   // Resolve density by map scale, never by distance to the viewport centre.
-   const gap=a=>2*R*Math.sin(Math.abs(wrap(lon-a.lon))*rad/2)
-   if(anchors.some(a=>gap(a)<hw+a.hw+3))continue
+  for(const {lon,clock} of bands){
+   if(anchors.some(a=>2*R*Math.sin(Math.abs(wrap(lon-a.lon))*rad/2)<2*hw+10))continue
    const d=wrap(lon-cx)*rad
    const x=W/2+R*(flat?d:Math.sin(d)),y=H/2+R*(flat?cy*rad:S*Math.cos(d))
-   let fade=flat?1:smooth((Math.PI/2-Math.abs(d))/.32)
+   anchors.push({lon,x,y,clock,d:Math.abs(d),hw,hh})
+  }
+  // Start at the central meridian. A clock near the limb must never
+  // suppress its inward neighbour, even while the former is fading out.
+  anchors.sort((a,b)=>a.d-b.d)
+  for(const a of anchors){
+   const {x,y,d}=a
+   if(!flat&&d>=Math.PI/2)break
+   let fade=flat?1:smooth((R-Math.hypot(Math.abs(x-W/2)+hw,Math.abs(y-H/2)+hh))/11)
    fade*=smooth(Math.min(x-hw,W-x-hw,y-hh,H-y-hh)/18)
    fade*=smooth(Math.max(x-hw-controlRight,y-hh-controlBottom)/13)
    fade*=smooth(Math.max(W-54-x-hw,H-96-y-hh)/13)
-   // Include just-hidden neighbours when fading to avoid a sudden change
-   // in spacing as a higher-priority line crosses the horizon.
-   for(const a of anchors){
-    if(Math.abs(wrap(lon-a.lon))>90)continue
-    fade*=smooth(Math.max(Math.abs(x-a.x)-hw-a.hw-2,Math.abs(y-a.y)-2*hh-2)/7)
+   if(!flat)for(const b of anchors){
+    if(b===a)break
+    fade*=smooth(Math.max(Math.abs(x-b.x)-2*hw-3,Math.abs(y-b.y)-2*hh-3)/7)
    }
-   anchors.push({lon,x,y,hw})
-   if(fade>0)fields.push({lon,x,y,clock,hw,hh,fade})
+   if(fade>0)fields.push({...a,fade})
   }
   return fields
  }

@@ -7,7 +7,7 @@ html=Path('app/europa.html').read_text()
 if os.getenv('CHECK_DEPLOYED'):
     for _ in range(34):
         html=urllib.request.urlopen(root+'europa.html?ci='+str(int(time.time())),timeout=15).read().decode()
-        if 'const homeLon=31.3' in html:break
+        if 'const mid=wrap(west+' in html:break
         time.sleep(15)
 probe="""
  window.testTicker=()=>{
@@ -31,12 +31,19 @@ probe="""
    const counts=[]
    const size=[W,H,R,S,C]
    W=1262;H=912;R=419;flat=false;cy=23;S=Math.sin(cy*rad);C=Math.cos(cy*rad)
-   for(const [center,offsets] of [[31.3,['UTC+1','UTC+2','UTC+3','UTC+4']],[-59,['UTC-2','UTC-3','UTC-4','UTC-5']]]){
+   for(const [center,offsets] of [[42.5,['UTC+0','UTC+1','UTC+2','UTC+3','UTC+4','UTC+5','UTC+6','UTC+7']],[31.3,['UTC+1','UTC+2','UTC+3','UTC+4']],[-59,['UTC-2','UTC-3','UTC-4','UTC-5']]]){
     cx=center
     const fields=equatorFields()
+    if(center===42.5){
+     const visible=fields.slice().sort((a,b)=>a.x-b.x)
+     console.log('zone positions',visible)
+     if(visible.some(f=>f.clock.offset==='UTC+9')&&!visible.some(f=>f.clock.offset==='UTC+8'))throw Error('skipped UTC+8')
+     const xs=offsets.slice(1,5).map(k=>fields.find(f=>f.clock.offset===k).x)
+     if(xs[2]-xs[1]<85||xs[3]-xs[2]>150)throw Error('Central Africa spacing '+xs)
+    }
     for(const offset of offsets){
      const f=fields.find(a=>a.clock.offset===offset)
-     if(!f||f.fade<.9||!crossings.some(x=>Math.abs(x-f.lon)<.001))throw Error('missing or misplaced '+offset+' '+JSON.stringify(fields))
+     if(!f||f.fade<.9||clockAt(zoneAt(f.lon,0))?.offset!==offset)throw Error('missing or misplaced '+offset+' '+JSON.stringify(fields))
     }
    }
    ;[W,H,R,S,C]=size
@@ -50,6 +57,8 @@ probe="""
      const next=new Map()
      for(const a of fields){
       const offset=a.clock.offset,p=screen(a.lon,0)
+      if(clockAt(zoneAt(a.lon,0))?.offset!==offset)throw Error('wrong zone '+offset)
+      if(!mode&&Math.hypot(Math.abs(a.x-W/2)+a.hw,Math.abs(a.y-H/2)+a.hh)>R+.001)throw Error('outside globe')
       if(!p||Math.hypot(p[0]-a.x,p[1]-a.y)>.01)throw Error('off equator')
       if(longitude.has(offset)&&longitude.get(offset)!==a.lon)throw Error('anchor changed')
       longitude.set(offset,a.lon);next.set(offset,a.fade)
