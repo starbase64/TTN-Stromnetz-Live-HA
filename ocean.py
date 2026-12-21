@@ -25,7 +25,8 @@ def pack(x, y, fields, stamp):
 
 
 def fetch():
-    from pydap.client import open_url, open_dods_url
+    from pydap.client import open_url, dds_to_dataset, StreamReader, BytesIO, unpack_dap2_data
+    import urllib.request
     url = 'https://tds.hycom.org/thredds/dodsC/ESPC-D-V02/ice'
     ds = open_url(url,protocol='dap2',timeout=25)
     keys = ('sst','ssu','ssv')
@@ -34,7 +35,12 @@ def fetch():
         raise ValueError('unknown model epoch')
     # One request, same timestep for all three fields. Use the actual archive index.
     query = ','.join(f'{k}[{n-1}][0:10:{h-1}][0:10:{w-1}]' for k in keys)
-    values = open_dods_url(url+'.dods?'+query, timeout=110)
+    # pydap 3.5.11 expects a WebOb response in open_dods_url even for
+    # network requests. Read the DAP2 envelope and use its array decoder.
+    with urllib.request.urlopen(url+'.dods?'+query,timeout=110) as response:
+        dds,raw = response.read(8000000).split(b'\nData:\n',1)
+    values = dds_to_dataset(dds.decode('ascii'))
+    values.data = unpack_dap2_data(StreamReader(BytesIO(raw)),values)
     _,t,y,x = values['sst'].data
     stamp = int(946684800 + t[0]*3600)
     if not -3600 <= time.time()-stamp <= 72*3600:
