@@ -191,3 +191,9 @@ Die Auswahl unter der Wetterebene funktioniert auch auf der 2D-Karte. Die Zusatz
 * „Ausschnitt laden“ übermittelt bis zu 25 Rasterkoordinaten der Karte an [Open-Meteo](https://open-meteo.com/) für Modellwerte aus Luftqualität (Copernicus CAMS), Meer (Copernicus Marine) oder Bodenwasser. Nach dem Verschieben neu laden. Küsten und kleine Gewässer können im Modell abweichen. Bodenwasser ist der volumetrische Anteil im obersten Zentimeter.
 * NASA GIBS VIIRS City Lights 2012 zeigt Lichtquellen als Hinweis auf Lichtverschmutzung. Die Aufnahme misst keine aktuelle Himmelshelligkeit oder Bortle-Klasse.
 * [CelesTrak](https://celestrak.org/NORAD/elements/) liefert Bahnelemente. Die Seite interpoliert die mit SGP4 vorausberechneten Bodenpunkte zwischen Minutenschritten. Nach zwei Stunden ohne neue Vorhersage blendet sie die Positionen aus. Die Anzeige macht keine Aussage zur optischen Sichtbarkeit.
+
+### Wetterglobus ab 4.16
+
+Der 3D-Globus dreht sich beim ersten Aufruf einmal in rund vier Minuten. Bei aktivierter Einstellung für reduzierte Bewegung bleibt er zunächst stehen. Der Schalter oben auf der Karte merkt sich die Wahl im jeweiligen Browser oder in der App. Verschieben, Zoomen und Ortsauswahl halten die Drehung für diesen Besuch an. „▶ Drehen“ kehrt zur Weltansicht zurück. Im Hintergrund und außerhalb des sichtbaren Bereichs pausiert die Bewegung.
+
+Die Beschriftung wählt Städte aus dem gesamten sichtbaren Kartenausschnitt. Die Zahl unter einem Ortsnamen stammt aus dem [GeoNames-Ortsdatensatz](https://www.geonames.org/) (CC BY 4.0). Angaben können je nach Erhebungsjahr und örtlicher Abgrenzung abweichen. Bei fehlender Ortsbevölkerung entfällt die Zeile. Landes- und Regionswerte bleiben in der Gebietsliste. Hellblaue Werte mit „≈“ zeigen zusätzliche Temperaturen aus dem aktuellen IFS-Modellraster (0,5°). Antippen öffnet die Ortsvorhersage für die Koordinaten.
