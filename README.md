@@ -62,7 +62,7 @@ Der Europa-Dienst holt Wetterdaten in vier Gruppen etwa alle 30 Minuten. Nach de
 Für Debian 12 oder neuer mit Python ab 3.11, systemd, Git und Home Assistant Container mit einem auf dem Host zugänglichen Konfigurationsverzeichnis. Für Home Assistant OS ist dieses Installationsskript nicht vorgesehen. Alle Befehle auf dem Linux-Host ausführen. Vor dem Installieren den Code und die Update-Hinweise unten prüfen.
 
 ```bash
-git clone --depth 1 --branch v4.13.0 https://github.com/starbase64/TTN-Stromnetz-Live-HA.git
+git clone --depth 1 --branch v4.22.0 https://github.com/starbase64/TTN-Stromnetz-Live-HA.git
 cd TTN-Stromnetz-Live-HA
 sudo python3 -I install.py
 ```
@@ -80,6 +80,35 @@ Der separate URL-Name der Seitenleiste kann z. B. `stromnetz-live` bleiben. Kein
 ### Umstieg ab 4.2
 
 Der Installer belässt die bisherige Webseite unter `www/stromnetz-de`. Erkennt er dort die Markierungsdatei `.news42`, stoppt und deaktiviert er die aktiven alten Timer stromnetz-de, stromnetz-europa und stromnetz-news. Er speichert deren Namen unter `/usr/local/lib/ttn-stromnetz/previous-timers`. Der neue Datenspeicher startet leer. Den bestehenden Menüeintrag nur einmal auf die oben genannte Webseitenadresse umstellen. Den Installer nicht erneut als Updater verwenden.
+
+## Update-Button
+
+Ab v4.22.0 öffnet die Versionsnummer in der lokalen Stromnetz-Ansicht die Info mit **Stromnetz jetzt aktualisieren**. Die Aktion startet nur den Dienst `ttn-stromnetz-update.service` auf dem Debian-Host. Home Assistant Core, Container-Images und andere Integrationen bleiben unverändert. Der stündliche Timer arbeitet unabhängig davon. Der Schalter respektiert den Zustand `hold` nach einem Rollback.
+
+### Einmalige Einrichtung auf Debian mit Home Assistant Container
+
+Erst nach laufenden Backups und Wartungsarbeiten ausführen. Die bestehende Stromnetz-Installation mit dem lokalen Manager ist Voraussetzung. Den Installer für eine Neuinstallation nicht erneut ausführen. Das [Einrichtungsskript](enable_update.py) prüfen und aus dem ausgecheckten Release im Projektordner starten.
+
+```bash
+sudo python3 -I enable_update.py
+```
+
+Der Containername ist standardmäßig `homeassistant` und mit `--container NAME` anpassbar. Das Skript startet zuerst die normale Stromnetz-Aktualisierung und zeigt die lokale Versionsdatei. Es sichert die configuration.yaml vor der Änderung, ergänzt eine feste Aktion, prüft die Konfiguration im Container und stellt bei einer fehlgeschlagenen Prüfung die ursprüngliche Datei wieder her. Es richtet eine systemd-Path-Unit für die Signaldatei außerhalb von www ein. Es öffnet keinen Netzwerkport und benötigt keinen API-Schlüssel.
+
+Bei einer ausgelagerten `shell_command: !include ...`-Datei diese Zeile in der eingebundenen Datei ergänzen und das Skript mit `--configured` starten.
+
+```yaml
+ttn_stromnetz_update: touch -c /config/.ttn-stromnetz-update
+```
+
+Die Aktion `shell_command.reload` in den Entwicklerwerkzeugen ausführen, sofern verfügbar. Andernfalls Home Assistant nach der Einrichtung einmal neu starten. Anschließend die Stromnetz-Ansicht im angemeldeten Dashboard auf demselben Ursprung öffnen. Bei einem isolierten oder extern geöffneten Fenster ist nur ein Versionsvergleich möglich. Nach erfolgreicher Installation öffnet die Ansicht die bisherige Rubrik der neuen Version. Bei Problemen den lokalen Stand und die Dienstprotokolle prüfen.
+
+```bash
+systemctl status ttn-stromnetz-update.path --no-pager
+sudo journalctl -u ttn-stromnetz-update.service -n 25 --no-pager
+```
+
+Zum Abschalten der manuellen Funktion `sudo systemctl disable --now ttn-stromnetz-update.path` verwenden und nur den Eintrag `ttn_stromnetz_update` aus der Konfiguration entfernen. Anschließend die Aktion neu laden.
 
 ## Automatische Updates
 

@@ -3,29 +3,66 @@
  const status=document.getElementById('updateStatus')
  const button=document.createElement('button'),result=document.createElement('p')
  button.type='button';button.id='checkRelease'
- button.style.cssText='padding:.55em 1em;color:var(--ink);background:var(--tint);border:1px solid var(--accent);border-radius:8px;cursor:pointer'
+ button.style.cssText='padding:.65em 1em;color:var(--ink);background:var(--tint);border:1px solid var(--accent);border-radius:8px;cursor:pointer;font:inherit'
  result.setAttribute('role','status');result.dataset.original=button.dataset.original=''
  status.after(button,result)
- const en=()=>document.documentElement.lang==='en'
- const tr=(de,english)=>en()?english:de
- const label=()=>button.textContent=button.disabled?tr('Prüfe …','Checking …'):tr('Auf Updates prüfen','Check for updates')
- label();window.addEventListener('ttnlanguage',()=>{label();result.textContent=''})
- const version=v=>/^v[0-9]{1,5}\.[0-9]{1,5}\.[0-9]{1,5}$/.test(v)?v.slice(1).split('.').reduce((n,x)=>n*100000+Number(x),0):NaN
- const read=async url=>{
-  const r=await fetch(url,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000)})
+ const tr=(de,en)=>document.documentElement.lang==='en'?en:de
+ const label=()=>button.textContent=button.disabled?tr('Aktualisierung läuft …','Updating …'):tr('Stromnetz jetzt aktualisieren','Update Stromnetz now')
+ label();window.addEventListener('ttnlanguage',label)
+ const read=async()=>{
+  const r=await fetch('../version.json',{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(8000)})
   if(!r.ok)throw Error()
-  return r.json()
+  const data=await r.json()
+  if(!/^v\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(data.version)||!Number.isFinite(data.checked))throw Error()
+  return data
  }
+ function dashboard(){
+  try{return parent.document.querySelector('home-assistant')?.hass}catch{return null}
+ }
+ async function comparison(local){
+  try{
+   const r=await fetch('https://api.github.com/repos/starbase64/TTN-Stromnetz-Live-HA/releases/latest',{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000)})
+   if(!r.ok)throw Error()
+   const release=await r.json()
+   if(release.draft||release.prerelease||!/^v\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(release.tag_name))throw Error()
+   result.append(document.createElement('br'),tr('Installiert ','Installed ')+local.version+' · GitHub '+release.tag_name)
+  }catch{result.append(document.createElement('br'),tr('GitHub-Versionsvergleich nicht möglich.','GitHub version check unavailable.'))}
+ }
+ const hold=()=>tr('Updates sind nach dem Zurücksetzen pausiert.','Updates paused after rollback.')
  button.onclick=async()=>{
+  if(button.disabled)return
   button.disabled=true;label();result.textContent=''
   try{
-   const [local,release]=await Promise.all([read('../version.json'),read('https://api.github.com/repos/starbase64/TTN-Stromnetz-Live-HA/releases/latest')])
-   const v=version(local.version),latest=version(release.tag_name)
-   if(!Number.isFinite(v+latest)||release.draft||release.prerelease)throw Error()
-   result.textContent=tr('Installiert ','Installed ')+local.version+' · '+(latest>v?
-    tr('Verfügbar ','Available ')+release.tag_name+' · '+(local.state==='hold'?tr('Automatische Updates pausiert','Automatic updates paused'):tr('Der stündliche Updater übernimmt die Installation.','The hourly updater handles installation.')):
-    tr('Kein neueres Update verfügbar.','No newer release available.'))
-  }catch{result.textContent=tr('Versionsvergleich fehlgeschlagen. Lokalen Status und GitHub-Verbindung prüfen.','Could not check for updates. Check local status and GitHub access.')}
+   const before=await read()
+   if(before.state==='hold'){result.textContent=hold();return}
+   const hass=dashboard()
+   if(!hass){result.textContent=tr('Bitte im angemeldeten Home-Assistant-Dashboard öffnen.','Open inside your signed-in Home Assistant dashboard.');await comparison(before);return}
+   if(!hass.services?.shell_command?.ttn_stromnetz_update){
+    result.textContent=tr('Die lokale Update-Aktion fehlt. Einmalig auf dem Host einrichten.','Set up the local update action on the host first.')+' '
+    const a=document.createElement('a')
+    a.href='https://github.com/starbase64/TTN-Stromnetz-Live-HA#update-button'
+    a.textContent=tr('Anleitung','Instructions');a.target='_blank';a.rel='noopener noreferrer'
+    result.append(a);await comparison(before);return
+   }
+   result.textContent=tr('Installiert ','Installed ')+before.version+tr(' · Warte auf den lokalen Updater …',' · Waiting for the local updater …')
+   try{await hass.callService('shell_command','ttn_stromnetz_update',{})}
+   catch{result.textContent=tr('Home Assistant konnte die Aktion nicht starten. Berechtigung und Protokoll prüfen.','Could not start the action. Check permissions and logs.');return}
+   const until=Date.now()+245000
+   while(Date.now()<until){
+    await new Promise(resolve=>setTimeout(resolve,2000))
+    const current=await read()
+    if(current.state==='hold'){result.textContent=hold();return}
+    if(current.version!==before.version||current.version!==location.pathname.split('/').at(-2)){
+     result.textContent=tr('Installiert ','Installed ')+current.version+tr(' · Ansicht wird geladen …',' · Reloading …')
+     location.replace('../'+current.version+'/'+location.pathname.split('/').pop()+location.search+location.hash)
+     return
+    }
+    if(current.checked<=before.checked)continue
+    if(current.state==='ok'){result.textContent=tr('Stromnetz ist aktuell · ','Stromnetz is up to date · ')+current.version;return}
+    if(current.state==='error'){result.textContent=tr('Update fehlgeschlagen. Aktiv bleibt ','Update failed. Still running ')+current.version;return}
+   }
+   result.textContent=tr('Keine Bestätigung. Update-Dienst auf dem Host prüfen.','No confirmation. Check the update service on the host.')
+  }catch{result.textContent=tr('Lokaler Update-Status nicht erreichbar.','Local update status unavailable.')}
   finally{button.disabled=false;label()}
  }
 })()
