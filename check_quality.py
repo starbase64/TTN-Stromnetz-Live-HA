@@ -13,14 +13,14 @@ probe="""
   data:!!nightImage&&!!atlas.length,base:base.width,ink:ink.width,canvas:gpuEarth.surface.width,W,H,R})
  window.testView=(z,lon,lat)=>{pauseSpin();zoom=z;cx=lon;cy=lat;camera();earthUpdate()}
  window.bench=async()=>{
-  const results=[]
+  const results=[];spinning=true;clearTimeout(spinTimer)
   for(let i=0;i<7;i++){
    await new Promise(requestAnimationFrame)
    const start=performance.now()
    cx+=.12;camera();ground();decorate();render(true)
    results.push(performance.now()-start)
   }
-  return results.sort((a,b)=>a-b)[3]
+  spinning=false;return results.sort((a,b)=>a-b)[3]
  }
 """
 anchor=' localize();initAtlas();earthUpdate()'
