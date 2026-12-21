@@ -15,5 +15,5 @@ jobs:
           pip install -q playwright
           for i in {1..25}; do curl -fsS --max-time 10 "https://starbase64.github.io/TTN-Stromnetz-Live-HA/globe/zones.gz?ci=$i" -o /tmp/zones.gz && break; sleep 12; done
           test -s /tmp/zones.gz
-          CHECK_DEPLOYED=1 python -u check_night.py
-          CHECK_DEPLOYED=1 python -u check_city_labels.py
+          SCREEN=1 python -u check_night.py
+          python -u check_city_labels.py
