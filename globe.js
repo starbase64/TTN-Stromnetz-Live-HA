@@ -339,7 +339,7 @@
    rows=areas;towns=places.map(asTown)
    semantic=path
    showList();earthUpdate()
-   if(!explicit&&zoom>5)locate()
+   if(!explicit&&!dragging&&zoom>5)locate()
   }catch{if(token===serial){areaKey='';id('citytitle').textContent=tr('Regionen nicht verfügbar','Regions unavailable')}}
  }
  function showList(){
@@ -400,13 +400,14 @@
   }
   if(v.g)fit(v);else fly(v.x,v.y,Math.max(zoom,9))
  }
- function town(v){pick(v);fly(v.x,v.y,Math.max(zoom,9))}
+ function town(v,search=false){pick(v);fly(v.x,v.y,Math.max(zoom,9),search)}
  function fit(v){
   const [a,b,c,d]=bounds(v.g[0]),lat=(b+d)/2
   const factor=Math.max((c-a)*(flat?1:Math.cos(lat*rad))*rad/W,(d-b)*rad/H,.000001)
   fly((a+c)/2,lat,Math.max(1.3,Math.log2(.77/(factor*(R/2**zoom)))))
  }
- function fly(x,y,z){
+ function fly(x,y,z,search=false){
+  dragging=true
   clearTimeout(settle);cancelAnimationFrame(flight)
   const start=performance.now(),a=cx,b=cy,c=zoom
   function move(t){
@@ -414,6 +415,7 @@
    cx=wrap(a+wrap(x-a)*f);cy=b+(y-b)*f;zoom=c+(Math.min(16,z)-c)*f
    dragging=f<1;camera();earthUpdate()
    if(dragging)flight=requestAnimationFrame(move)
+   else if(search)locate()
    else showList()
   }
   flight=requestAnimationFrame(move)
@@ -538,7 +540,7 @@
     if(!a)return
     const v=atlas.find(v=>contains(v,a.longitude,a.latitude))
     if(v){regions(v);countries.value=v.c}
-    town({n:a.name,x:a.longitude,y:a.latitude})
+    town({n:a.name,x:a.longitude,y:a.latitude},true)
    }
   }catch{results.replaceChildren(new Option(tr('Suche nicht verfügbar','Search unavailable'),''))}
  }
