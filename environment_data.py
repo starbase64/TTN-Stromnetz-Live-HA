@@ -30,6 +30,17 @@ def cached(name,ttl,build,maxage):
         shutil.copyfile(f,out/name)
         print(name,f.stat().st_size,flush=True)
 
+def marble_hd():
+    url=('https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&VERSION=1.1.1'
+         '&REQUEST=GetMap&LAYERS=BlueMarble_ShadedRelief_Bathymetry&STYLES=&SRS=EPSG:4326'
+         '&BBOX=-180,-90,180,90&WIDTH=4096&HEIGHT=2048&FORMAT=image/jpeg')
+    raw=get(url)
+    with Image.open(io.BytesIO(raw)) as im:
+        if im.size!=(4096,2048) or im.format!='JPEG':raise ValueError('bad Blue Marble image')
+        im.verify()
+    print('HD globe',len(raw))
+    return raw
+
 def timezone_grid():
     """Derived from timezone-boundary-builder and OpenStreetMap, ODbL 1.0.
     Keep zone IDs, not time offsets, so clients can apply current DST rules.
@@ -46,6 +57,8 @@ def timezone_grid():
     reader=shapefile.Reader(shp=part('.shp'),dbf=part('.dbf'),shx=part('.shx'))
     w,h=3600,1800
     grid=Image.new('L',(w,h))
+    from shapely import LineString
+    lines=[]
     names=['']
     for feature in reader.iterShapeRecords():
         tz=feature.record.as_dict()['tzid']
@@ -61,6 +74,14 @@ def timezone_grid():
             xs,ys=zip(*ring)
             l,t,r,b=min(xs),min(ys),max(xs),max(ys)
             if r<=l or b<=t:continue
+            # Keep the original geographic outlines, not the stair steps of the ID grid.
+            for path in poly:
+                if len(path)<3:continue
+                line=LineString(path)
+                if line.length<.28:continue
+                smooth=line.simplify(.035,preserve_topology=False).segmentize(1)
+                if not smooth.is_empty:
+                    lines.append([round(v,4) for point in smooth.coords for v in point[:2]])
             mask=Image.new('1',(r-l+1,b-t+1))
             draw=ImageDraw.Draw(mask)
             for i,line in enumerate(poly):
@@ -68,6 +89,10 @@ def timezone_grid():
             grid.paste(names.index(tz),(l,t,r+1,b+1),mask)
     a=np.asarray(grid)
     if len(names)<30 or np.mean(a==0)>.03:raise ValueError('timezone map incomplete')
+    if len(lines)<25:raise ValueError('incomplete timezone outlines')
+    payload=gzip.compress(encode(lines)+b'\n',compresslevel=5)
+    (cache/'zone-lines.gz').write_bytes(payload)
+    print('ZONE vectors',len(lines),len(payload))
     print('Time zones',len(names)-1,'coverage',round(np.mean(a>0),5))
     return gzip.compress(encode([names,w,h,'Timezone Boundary Builder / OpenStreetMap contributors · ODbL 1.0'])+b'\n'+grid.tobytes())
 
@@ -161,9 +186,12 @@ def orbit(group):
 
 if __name__=='__main__':
     with concurrent.futures.ThreadPoolExecutor(5) as pool:
-        pool.submit(cached,'zones.gz',604800,timezone_grid,math.inf)
+        pool.submit(cached,'marble.jpg',2592000,marble_hd,math.inf)
+        pool.submit(cached,'zones.gz',604800 if (cache/'zone-lines.gz').exists() else 0,timezone_grid,math.inf)
         pool.submit(cached,'gauges.json',600,gauges,86400)
         pool.submit(cached,'lights.jpg',31536000,lights,math.inf)
         for p in ['gws','rtzsm']: pool.submit(cached,p+'.gz',43200,lambda p=p:grace(p),1209600)
         for g in ['stations','weather','gnss','starlink','science']:
             pool.submit(cached,g+'.gz',900,lambda g=g:orbit(g),7000)
+    if (cache/'zone-lines.gz').exists():
+        shutil.copyfile(cache/'zone-lines.gz',out/'zone-lines.gz')
