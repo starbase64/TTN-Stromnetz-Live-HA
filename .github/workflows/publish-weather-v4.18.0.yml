@@ -1,0 +1,27 @@
+name: Publish Stromnetz HA v4.18.0
+on:
+  push:
+    branches: [publish-weather-v4.18.0]
+    paths: ['.github/workflows/publish-weather-v4.18.0.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m unittest test_update
+          python3 prepare.py v4.18.0
+          git diff --exit-code --stat -- app
+          echo 'e34bb68212dd84e273233ba35bf557bd78c518150ad0d542d26a630659cc689c  app/manifest.json' | sha256sum -c
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo 'Der Wetterglobus nutzt WebGL 2 mit gefilterten Auflösungsstufen und einer Erdkarte mit bis zu 4096 × 2048 Pixeln. Geglättete Vektorlinien zeigen Länder und Zeitzonen. Bei stärkerem Zoom und ohne WebGL greift die verbesserte Canvas-Darstellung.' > /tmp/notes
+          echo >> /tmp/notes
+          echo "Manifest-SHA256: $(sha256sum app/manifest.json | cut -d' ' -f1)" >> /tmp/notes
+          gh release create v4.18.0 --title 'TTN Stromnetz Live HA 4.18.0' --target 8419fb6a19eb721567f1529807c475657f7347d1 --latest -F /tmp/notes
+
