@@ -1,0 +1,19 @@
+name: Test HA dashboard updates
+on:
+  push:
+    branches: [manual-dashboard-update]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m unittest test_update test_manual_update
+          python3 prepare.py v4.22.0
+          git diff --exit-code --stat -- app
+          pip install -q playwright
+          python3 -u check_manual_update.py
