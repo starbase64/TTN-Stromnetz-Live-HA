@@ -34,12 +34,19 @@ def atlas():
         r=s.record
         if r.adm0_a3 in countries:
             countries[r.adm0_a3]['a'].append(dict(n=r.name_de or r.name,e=r.name_en or r.name,g=rings(s.shape,.021)))
-    byiso={v['c']:v for v in countries.values()}
+    people=json.loads(Path('population.json').read_text())
+    byiso={}
+    for v in sorted(countries.values(),key=lambda x:-x['p']):
+        if v['c'] in byiso:v['c']=v['id'].lower()
+        byiso[v['c']]=v
+        v['p']=people.get(v['c'],v['p'])
     with zipfile.ZipFile(local('towns.zip','https://download.geonames.org/export/dump/cities5000.zip')) as f:
         for l in f.open('cities5000.txt'):
             a=l.decode().split('\t')
             k=a[8].lower()
             v=byiso.get('uk' if k=='gb' else k)
+            if v and a[7]=='PPLC' and (not v['seat'] or k in ('tz','za')):
+                v['seat']=[a[1],a[1],float(a[5]),float(a[4])]
             if v:v['t'].append([a[1],float(a[5]),float(a[4]),int(a[14])])
     for k,v in countries.items():
         write(k,dict(a=v.pop('a'),t=sorted(v.pop('t'),key=lambda a:-a[3])))
@@ -69,7 +76,7 @@ if __name__=='__main__':
     except Exception as e:
         print('METAR unavailable',e)
         if (cache/'stations.json').exists():shutil.copy(cache/'stations.json',out)
-    if not (cache/'atlas1/atlas.json').exists():
+    if not (cache/'atlas2/atlas.json').exists():
         atlas()
-        shutil.copytree(out,cache/'atlas1',ignore=shutil.ignore_patterns('stations.json'),dirs_exist_ok=True)
-    else:shutil.copytree(cache/'atlas1',out,dirs_exist_ok=True)
+        shutil.copytree(out,cache/'atlas2',ignore=shutil.ignore_patterns('stations.json'),dirs_exist_ok=True)
+    else:shutil.copytree(cache/'atlas2',out,dirs_exist_ok=True)
