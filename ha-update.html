@@ -1,0 +1,32 @@
+<script>
+;(()=>{
+ const status=document.getElementById('updateStatus')
+ const button=document.createElement('button'),result=document.createElement('p')
+ button.type='button';button.id='checkRelease'
+ button.style.cssText='padding:.55em 1em;color:var(--ink);background:var(--tint);border:1px solid var(--accent);border-radius:8px;cursor:pointer'
+ result.setAttribute('role','status');result.dataset.original=button.dataset.original=''
+ status.after(button,result)
+ const en=()=>document.documentElement.lang==='en'
+ const tr=(de,english)=>en()?english:de
+ const label=()=>button.textContent=button.disabled?tr('Prüfe …','Checking …'):tr('Auf Updates prüfen','Check for updates')
+ label();window.addEventListener('ttnlanguage',()=>{label();result.textContent=''})
+ const version=v=>/^v[0-9]{1,5}\.[0-9]{1,5}\.[0-9]{1,5}$/.test(v)?v.slice(1).split('.').reduce((n,x)=>n*100000+Number(x),0):NaN
+ const read=async url=>{
+  const r=await fetch(url,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000)})
+  if(!r.ok)throw Error()
+  return r.json()
+ }
+ button.onclick=async()=>{
+  button.disabled=true;label();result.textContent=''
+  try{
+   const [local,release]=await Promise.all([read('../version.json'),read('https://api.github.com/repos/starbase64/TTN-Stromnetz-Live-HA/releases/latest')])
+   const v=version(local.version),latest=version(release.tag_name)
+   if(!Number.isFinite(v+latest)||release.draft||release.prerelease)throw Error()
+   result.textContent=tr('Installiert ','Installed ')+local.version+' · '+(latest>v?
+    tr('Verfügbar ','Available ')+release.tag_name+' · '+(local.state==='hold'?tr('Automatische Updates pausiert','Automatic updates paused'):tr('Der stündliche Updater übernimmt die Installation.','The hourly updater handles installation.')):
+    tr('Kein neueres Update verfügbar.','No newer release available.'))
+  }catch{result.textContent=tr('Versionsvergleich fehlgeschlagen. Lokalen Status und GitHub-Verbindung prüfen.','Could not check for updates. Check local status and GitHub access.')}
+  finally{button.disabled=false;label()}
+ }
+})()
+</script>

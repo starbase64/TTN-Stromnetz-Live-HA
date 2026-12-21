@@ -112,7 +112,7 @@ def build():
     for f in ('daten.json','europa.json','wetter.json','nachrichten.json'):
         shutil.copyfile(f,site/f)
     shutil.make_archive(str(site/'Stromnetz-Bildschirmschoner'),'zip',root/'screensaver')
-    version=json.loads((root/'app/manifest.json').read_text())['version']+'-web.3'
+    version=json.loads((root/'app/manifest.json').read_text())['version']
     save(site/'version.json',dict(version=version,checked=int(time.time())))
     for name in ('index','europa','nachrichten'):
         source=root/'app'/(name+'.html')
@@ -122,9 +122,9 @@ def build():
             with tempfile.TemporaryDirectory() as work:
                 page=Path(work)/source.name
                 shutil.copyfile(source,page)
-                embed(page)
+                embed(page,web=True)
                 html=page.read_text().replace("$('ticker').textContent='Wetter in Europa'", "$('ticker').textContent=''")
-        else:html=source.read_text()
+        else:html=source.read_text().replace((root/'ha-update.html').read_text(),'')
         html,marker,tools=html.partition('<!-- tools:begin -->')
         start=html.index(' async function check(){',html.index('<dialog id="releaseInfo"'))
         end=html.index('})()',start)

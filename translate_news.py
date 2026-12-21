@@ -8,9 +8,13 @@ def key(item):
 
 def run(model):
     items=json.loads(Path('_site/nachrichten.json').read_text())['items']
+    import weather_news as wx
+    reports=json.loads(wx.public.read_text()) if wx.public.exists() else []
     path=Path('web-cache/headlines-en.json')
     old=json.loads(path.read_text()) if path.exists() else {}
     ids={key(a):a['title'] for a in items}
+    energy=set(ids)
+    ids.update({key(r):r["title"] for r in reports if not r.get("en")})
     todo=[i for i in ids if not old.get(i)]
     if todo and model:
         import ctranslate2, sentencepiece
@@ -23,8 +27,11 @@ def run(model):
             for i,t in zip(batch,translations):
                 old[i]=sp.decode(t.hypotheses[0]).strip()
     result={i:old[i] for i in ids if old.get(i)}
+    for row in reports:
+        if result.get(key(row)):row['en']=result[key(row)]
+    if reports:wx.save(reports)
     print('English headlines',len(result),'of',len(ids))
     text=json.dumps(result,ensure_ascii=False)
     path.write_text(text)
-    Path('_site/headlines-en.json').write_text(json.dumps([[ids[i],t] for i,t in result.items()],ensure_ascii=False))
+    Path('_site/headlines-en.json').write_text(json.dumps([[ids[i],t] for i,t in result.items() if i in energy],ensure_ascii=False))
 if __name__=='__main__':run(Path(sys.argv[1]) if len(sys.argv)>1 else None)

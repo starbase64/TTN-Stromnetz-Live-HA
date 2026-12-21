@@ -20,7 +20,7 @@
  }
  function json(path){
   if(!files.has(path))files.set(path,request(home+path).then(r=>r.json()).catch(e=>{files.delete(path);throw e}))
-  if(files.size>12)files.delete(files.keys().next().value)
+  if(files.size>64)files.delete(files.keys().next().value)
   return files.get(path)
  }
  // The ranges are observations, independent of the model timeline.
@@ -112,7 +112,7 @@
   return projection={key,lon,lat,angle}
  }
  // Decode remote imagery as pixels only. Retain the global fallback when tiles fail.
- let tileTimer,backgroundKey,textureVersion=0
+ let tileTimer,retryTimer,backgroundKey,textureVersion=0
  async function tile(k,url){
   if(texture.has(k)||pending.has(k)||cooldown.get(k)>now())return
   pending.add(k)
@@ -124,21 +124,22 @@
    const g=c.getContext('2d');g.drawImage(im,0,0);im.close()
    texture.set(k,g.getImageData(0,0,c.width,c.height))
    if(texture.size>88)texture.delete([...texture.keys()].find(a=>a!=='blue'))
-  }catch{cooldown.set(k,now()+180)}
+  }catch{cooldown.set(k,now()+12)
+   if(!retryTimer)retryTimer=setTimeout(()=>{retryTimer=0;textureVersion++;earthUpdate()},13000)}
   finally{
    pending.delete(k);textureVersion++
    if(!dragging&&!tileTimer)tileTimer=setTimeout(()=>{tileTimer=0;if(!dragging)earthUpdate()},65)
   }
  }
- function ground(){
+ function ground(limit=14){
   const view=[W,H,cx,cy,zoom,flat,style.value,textureVersion,dragging].join(',')
-  if(view===backgroundKey)return
+  if(limit===14&&view===backgroundKey)return
   backgroundKey=view
   const scale=Math.min(1,Math.sqrt((dragging?36000:490000)/(W*H)))
   const w=Math.ceil(W*scale),h=Math.ceil(H*scale)
   if(base.width!==w||base.height!==h){base.width=w;base.height=h}
   const g=base.getContext('2d'),im=g.createImageData(w,h),pixels=im.data
-  const z=Math.max(0,Math.min(style.value==='s2cloudless'?13:14,Math.round(Math.log2(R*Math.PI/256))))
+  const z=Math.max(0,Math.min(limit,style.value==='s2cloudless'?13:14,Math.round(Math.log2(R*Math.PI/256))))
   const m=2**z,keys=new Map(),blue=texture.get('blue')
   const {lon,lat}=project(w,h,[w,h,cx,cy,zoom,flat].join(','))
   const detail=style.value!=='s2cloudless'||z>=3
@@ -150,10 +151,17 @@
     let row=keys.get(key)
     if(!row){
      const path=style.value+'/default/WGS84/'+z+'/'+j+'/'+i+'.jpg'
-     keys.set(key,row={path,img:texture.get(path),n:0})
+     row={path,img:texture.get(path),n:0,f:1}
+     if(row.img){texture.delete(path);texture.set(path,row.img)}
+     // Keep the correct part of a coarser tile while details are in flight.
+     for(let l=z-1;!row.img&&l>=0;l--){
+      row.f*=2
+      row.img=texture.get(style.value+'/default/WGS84/'+l+'/'+Math.floor(j/row.f)+'/'+Math.floor(i/row.f)+'.jpg')
+     }
+     keys.set(key,row)
     }
     row.n++
-    if(row.img){src=row.img;x=u-i;y=v-j}
+    if(row.img){src=row.img;x=(u-i+i%row.f)/row.f;y=(v-j+j%row.f)/row.f}
    }
    const q=p*4
    if(src){
@@ -162,10 +170,11 @@
    }else{pixels[q]=22;pixels[q+1]=74;pixels[q+2]=112}
    pixels[q+3]=255
   }
+  if(keys.size>56&&z>0)return ground(z-1)
   g.putImageData(im,0,0)
-  if(!dragging)for(const {path,img} of [...keys.values()].sort((a,b)=>b.n-a.n).slice(0,48)){
+  if(!dragging)for(const {path,img} of [...keys.values()].sort((a,b)=>b.n-a.n)){
    if(pending.size>=5)break
-   if(!img)tile(path,'https://tiles.maps.eox.at/wmts/1.0.0/'+path)
+   if(!texture.has(path))tile(path,'https://tiles.maps.eox.at/wmts/1.0.0/'+path)
   }
   base.style.filter=flat||zoom>1?'none':'drop-shadow(0 0 7px #48b9fd99)'
  }
@@ -312,6 +321,8 @@
    ground();decorate();render(true)
   })
  }
+ let resizeTimer
+ new ResizeObserver(()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(!dragging&&eu.clientWidth&&selected?.c==='de'){camera();locate()}},180)}).observe(eu)
  window.earthUpdate=earthUpdate
  const asTown=([n,x,y,p,d])=>({n,x,y,p,d})
  let towns=[],areaKey='',serial=0
@@ -323,23 +334,42 @@
   const g=v.d.split('M').slice(1).map(s=>s.match(/-?\d+/g).map((a,i)=>i%2?-a/10000:a/6400)).sort((a,b)=>b.length-a.length)
   return {...v,g,p:v.pop||people[v.id],seat:v.seat||seats[v.id]}
  }
+ // Always derive German boundaries from the viewport, never the previous district.
+ async function germany(token){
+  const dy=H*.55/R/rad,dx=W*.55/R/rad/(flat?1:Math.max(.35,Math.cos((cy+dy)*rad)))
+  const visible=({box:[a,b,c,d]})=>a<=(cx+dx)*6400&&c>=(cx-dx)*6400&&-b>=(cy-dy)*10000&&-d<=(cy+dy)*10000
+  const load=id=>json('bundesgebiet/'+id+'.json')
+  let areas=await load('de')
+  for(const threshold of [5,7.6]){
+   if(zoom<threshold||token!==serial)break
+   const parents=areas.filter(visible)
+   if(!parents.length||parents.length>36)break
+   const children=await Promise.all(parents.map(async a=>{
+    try{return await load(a.id)}catch{return [a]}
+   }))
+   areas=children.flat().filter(visible)
+  }
+  return areas.map(decode)
+ }
  async function regions(v,path='',explicit=false){
-  const key=v?.id+path
+  const key=v?.c==='de'&&zoom>=5?[v.id,cx,cy,zoom,flat,W,H].join(':'):v?.id+path
   if(!v||key===areaKey)return
   areaKey=key;selected=v;rows=[];towns=[];showList()
   const token=++serial
   try{
    const data=await json('globe/'+v.id+'.json')
    let areas=data.a,places=data.t
-   if(v.c==='de')areas=(await json('bundesgebiet/'+(path||'de')+'.json')).map(decode)
+   if(v.c==='de')areas=await germany(token)
    else if(window.earthData.towns[v.c]){
     try{areas=(await json('wetterkarten/'+v.c+'.json')).map(decode)}catch{}
    }
    if(token!==serial)return
-   rows=areas;towns=places.map(asTown)
+   rows=areas
+   const names=areas.map(a=>locationOf(a))
+   towns=places.map(asTown).filter(t=>!names.some(([n,x,y])=>n===t.n&&Math.abs(x-t.x)<.12&&Math.abs(y-t.y)<.08))
    semantic=path
    showList();earthUpdate()
-   if(!explicit&&!dragging&&zoom>5)locate()
+   
   }catch{if(token===serial){areaKey='';id('citytitle').textContent=tr('Regionen nicht verfügbar','Regions unavailable')}}
  }
  function showList(){
@@ -393,8 +423,7 @@
  }
  function area(v){
   pick(v)
-  if(selected?.c==='de'&&[2,5].includes(v.id?.length))regions(selected,v.id,true)
-  else if(v.districts?.length||v.towns?.length){
+  if(v.districts?.length||v.towns?.length){
    rows=(v.districts?.length?v.districts:v.towns).map(asTown)
    towns=v.towns.map(asTown);showList()
   }
@@ -415,7 +444,7 @@
    cx=wrap(a+wrap(x-a)*f);cy=b+(y-b)*f;zoom=c+(Math.min(16,z)-c)*f
    dragging=f<1;camera();earthUpdate()
    if(dragging)flight=requestAnimationFrame(move)
-   else if(search)locate()
+   else if(search||selected?.c==='de')locate()
    else showList()
   }
   flight=requestAnimationFrame(move)
@@ -425,13 +454,8 @@
   dragging=false;earthUpdate()
   if(zoom<1.6){selected=null;rows=[];towns=[];areaKey=semantic='';serial++;showList();return}
   const v=atlas.slice().reverse().find(v=>contains(v,cx,cy))
-  if(v){
-   if(v!==selected||zoom<4.2&&semantic)regions(v)
-   else if(v.c==='de'&&zoom>5){
-    const row=rows.find(a=>contains(a,cx,cy))
-    if(row?.id?.length===2||row?.id?.length===5&&zoom>7)regions(v,row.id)
-   }
-  }
+  if(v)regions(v)
+  else if(selected){selected=null;rows=[];towns=[];areaKey=semantic='';serial++}
   showList()
  }
  function action(x,y){
@@ -522,7 +546,7 @@
  id('zoomIn').onclick=()=>adjust(W/2,H/2,.8)
  id('zoomOut').onclick=()=>adjust(W/2,H/2,-.8)
  id('earthHome').onclick=()=>{clearTimeout(settle);serial++;rows=[];towns=[];areaKey=semantic='';selected=marker=station=null;showReport();fly(flat?0:12,flat?0:39,0)}
- id('earthFlat').onclick=e=>{flat=!flat;e.target.textContent=flat?'3D':'2D';if(!zoom)id('earthHome').click();else earthUpdate()}
+ id('earthFlat').onclick=e=>{flat=!flat;e.target.textContent=flat?'3D':'2D';if(!zoom)id('earthHome').click();else locate()}
  style.onchange=earthUpdate
  countries.onchange=()=>{const v=atlas.find(a=>a.c===countries.value);if(v)pick(v)}
  let searchId=0
@@ -571,4 +595,60 @@
   }
  },60000)
  setInterval(()=>{if(!document.hidden)observations()},600000)
+ // Keep the selected story still while it is being read or clicked.
+ const newsBar=ui('wxHeadlines','<div class="wxFeed"><a rel="noopener noreferrer"></a></div><button type="button"></button>')
+ const article=newsBar.querySelector('a'),pauseNews=newsBar.querySelector('button'),lane=article.parentElement
+ id('ticker').after(newsBar)
+ article.target=window.Region?'_self':'_blank'
+ let reports=[],story=0,scrollNews,newsTimer,holdNews=matchMedia('(prefers-reduced-motion: reduce)').matches,fetching=false
+ const sourceHosts={'GDACS':'www.gdacs.org','wetter.com':'www.wetter.com','tagesschau':'www.tagesschau.de'}
+ function newsControls(){
+  pauseNews.textContent=holdNews?'▶':'Ⅱ'
+  pauseNews.title=pauseNews.ariaLabel=holdNews?tr('Meldungen abspielen','Play headlines'):tr('Meldungen anhalten','Pause headlines')
+  const stop=holdNews||document.hidden||article.matches(':focus-visible')||newsBar.matches(':hover')&&matchMedia('(hover:hover)').matches
+  if(scrollNews){if(stop)scrollNews.pause();else if(scrollNews.playState!=='finished')scrollNews.play()}
+ }
+ function showNews(){
+  scrollNews?.cancel();scrollNews=null
+  const list=reports.filter(r=>r.t>now()-604800&&r.t<now()+120&&(en()?r.en:r.title))
+  story=story%Math.max(1,list.length)
+  const r=list[story]
+  pauseNews.hidden=!r
+  if(!r){
+   article.removeAttribute('href');article.removeAttribute('title')
+   article.textContent=fetching?'…':tr('Keine aktuellen Wettermeldungen','No current weather reports')
+   return
+  }
+  article.href=r.url
+  const credit=document.createElement('b'),headline=en()?r.en:r.title
+  const day=new Date(r.t*1000).toLocaleDateString(en()?'en-GB':'de-DE',{day:'2-digit',month:'2-digit',timeZone:'Europe/Berlin'})
+  credit.textContent=r.source+' · '+day
+  article.replaceChildren(credit,document.createTextNode(headline+' ↗'))
+  article.title=headline+' · '+r.source
+  const width=article.scrollWidth,box=lane.clientWidth
+  if(!box)return
+  const dx=Math.max(0,width-box),duration=6500+dx/38*1000
+  scrollNews=article.animate([{transform:'translateX(0)',offset:0},{transform:'translateX(0)',offset:3000/duration},{transform:'translateX(-'+dx+'px)',offset:1-3500/duration,opacity:1},{transform:'translateX(-'+dx+'px)',offset:1-300/duration},{transform:'translateX(-'+(dx+30)+'px)',opacity:0,offset:1}],{duration,fill:'forwards'})
+  scrollNews.onfinish=()=>{story++;showNews()}
+  newsControls()
+ }
+ pauseNews.onclick=()=>{holdNews=!holdNews;newsControls()}
+ for(const ev of ['mouseenter','mouseleave','focusin','focusout'])newsBar.addEventListener(ev,()=>requestAnimationFrame(newsControls))
+ document.addEventListener('visibilitychange',newsControls)
+ window.addEventListener('ttnlanguage',showNews)
+ new ResizeObserver(()=>{clearTimeout(newsTimer);newsTimer=setTimeout(showNews,120)}).observe(lane)
+ async function refreshHeadlines(){
+  if(fetching||document.hidden)return
+  fetching=true
+  try{
+   const rows=await (await request(home+'globe/weather-news.json')).json()
+   const safe=rows.filter(r=>{
+    try{const u=new URL(r.url);return u.protocol==='https:'&&u.host===sourceHosts[r.source]&&!u.username&&!u.password&&Number.isFinite(r.t)&&typeof r.title==='string'}catch{return false}
+   })
+   if(JSON.stringify(safe)!==JSON.stringify(reports)){reports=safe;story=0;showNews()}
+  }catch{}finally{fetching=false;if(!reports.length)showNews()}
+ }
+ refreshHeadlines()
+ id('refreshData').addEventListener('click',refreshHeadlines)
+ setInterval(refreshHeadlines,900000)
  localize();initAtlas();earthUpdate()

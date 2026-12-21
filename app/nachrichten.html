@@ -135,7 +135,7 @@ body.wx #wdetail #forecast{flex:1 0 auto}
 }
 </style>
 <!-- theme:end -->
-<main><header><h1><svg viewBox="0 0 46 32"><path d="M1 17H10L16 5L23 28L30 1L36 17H45" stroke="var(--accent)" stroke-width="3.5" stroke-linejoin="round" fill="none"/></svg>Stromnetz <small style="font-size:.53em">4.13</small></h1><nav><button onclick="de()">DE</button><button onclick="location.replace('europa.html')">Europa</button><button class="on">Nachrichten</button><button id="weatherButton" onclick="location.replace('europa.html?view=wetter#wetter')">Wetter</button></nav><span id="status">Stündlicher Abruf</span><div class="webActions"><button type="button" id="themeSwitch" aria-label="Design wechseln"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><g class="dayIcon"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><path class="nightIcon" d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z"/></svg><span></span></button><button type="button" id="refreshData" title="Daten aktualisieren" aria-label="Daten aktualisieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8.3 8.3 0 1 0-.8 6M20 4v6h-6"/></svg></button></div><button id="saverOpen">Bildschirmschoner</button><button id="releaseState" style="font-size:.77em" title="Update-Status und Quellen">GitHub</button></header>
+<main><header><h1><svg viewBox="0 0 46 32"><path d="M1 17H10L16 5L23 28L30 1L36 17H45" stroke="var(--accent)" stroke-width="3.5" stroke-linejoin="round" fill="none"/></svg>Stromnetz <small style="font-size:.53em">4.14</small></h1><nav><button onclick="de()">DE</button><button onclick="location.replace('europa.html')">Europa</button><button class="on">Nachrichten</button><button id="weatherButton" onclick="location.replace('europa.html?view=wetter#wetter')">Wetter</button></nav><span id="status">Stündlicher Abruf</span><div class="webActions"><button type="button" id="themeSwitch" aria-label="Design wechseln"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><g class="dayIcon"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><path class="nightIcon" d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z"/></svg><span></span></button><button type="button" id="refreshData" title="Daten aktualisieren" aria-label="Daten aktualisieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8.3 8.3 0 1 0-.8 6M20 4v6h-6"/></svg></button></div><button id="saverOpen">Bildschirmschoner</button><button id="releaseState" style="font-size:.77em" title="Update-Status und Quellen">GitHub</button></header>
 <div class="row"><h2>Energie-Nachrichten</h2><input id="q" type="search" aria-label="Meldungen suchen" placeholder="Titel oder Quelle suchen …"></div>
 <div class="tools" id="filters"></div><div id="warning" role="status"></div>
 <section><article><h3>Neueste Meldungen <span id="count"></span></h3><div id="list"><p>Nachrichten werden geladen …</p></div><button hidden id="more">Weitere Meldungen laden</button></article>
@@ -266,7 +266,9 @@ html.saving{overflow-x:hidden}
 .mapSources div+div{margin-top:.45em}
 html[lang=de] .mapSources [lang=en],html[lang=en] .mapSources [lang=de]{display:none}
 </style>
+<div><span lang="de">Wetterticker · Schlagzeilen der letzten sieben Tage, teils maschinell übersetzt</span><span lang="en">Weather headlines · last seven days, some machine translations</span> · <a target="_blank" rel="noopener" href="https://www.wetter.com/news/unwetter/">wetter.com</a> · <a target="_blank" rel="noopener" href="https://www.tagesschau.de/">tagesschau</a> · <a target="_blank" rel="noopener" href="https://www.gdacs.org/">GDACS</a></div>
 <b lang="de">Wetterkarten · Daten und Lizenzen</b><b lang="en">Weather maps · Data and licensing</b>
+<div><a href="https://opendata.dwd.de/weather/weather_reports/synoptic/germany/geojson/" target="_blank" rel="noopener">© Deutscher Wetterdienst · SYNOP</a> · <a href="https://sensor.community/" target="_blank" rel="noopener">Sensor.Community</a> · <a href="https://opendatacommons.org/licenses/dbcl/1-0/" target="_blank" rel="noopener">DbCL 1.0</a> · <span lang="de">Bei Ortszoom erscheinen zusätzliche DWD-Stationen (bis 90 Minuten) und ungeprüfte private Außensensoren (bis 60 Minuten, Position gerundet). Werte gefiltert und umgerechnet. Die Extremwerte oben beziehen sich nur auf METAR.</span><span lang="en">Town zoom adds DWD stations (up to 90 minutes) and unverified outdoor community sensors (up to 60 minutes, rounded positions). Readings filtered and converted. Header extremes use METAR only.</span></div>
 <div><a target="_blank" rel="noopener" href="https://aviationweather.gov/data/api/">NOAA Aviation Weather Center · METAR</a> · <span lang="de">Messungen bis 3 Stunden alt. Die Uhrzeit der Station bleibt beim Abspielen der Modellprognose unverändert.</span><span lang="en">Observations up to 3 hours old, independent of the forecast timeline.</span></div>
 <div><a target="_blank" rel="noopener" href="https://earthobservatory.nasa.gov/features/BlueMarble">NASA Blue Marble</a> · <a target="_blank" rel="noopener" href="https://maps.eox.at/">Sentinel-2 cloudless 2016 by EOX IT Services GmbH (modified Copernicus Sentinel data 2015–2016, CC BY 4.0)</a> · <a target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a target="_blank" rel="noopener" href="https://www.geonames.org/">GeoNames CC BY 4.0</a> · <a target="_blank" rel="noopener" href="https://www.naturalearthdata.com/">Natural Earth</a></div>
 <div><a href="https://www.ecmwf.int/en/forecasts/datasets/open-data" target="_blank" rel="noopener">© ECMWF · IFS Open Data</a> · <span lang="de">Modellfelder, Wind in 10 und 100 m, Strahlung, Schnee und Luftdruck. Nebelrisiko aus Taupunktabstand und Wind abgeleitet.</span><span lang="en">Model fields, 10 and 100 m winds, radiation, snow and pressure. Fog potential derived from dew-point spread and wind.</span></div>
@@ -329,6 +331,38 @@ html.saving .webActions{display:none!important}
    msg.textContent=result||'Datenstand geprüft'
   }catch{msg.textContent='Abruf fehlgeschlagen · bisherige Daten bleiben erhalten'}
   finally{button.disabled=false;timer=setTimeout(()=>msg.textContent='',4000)}
+ }
+})()
+</script>
+<script>
+;(()=>{
+ const status=document.getElementById('updateStatus')
+ const button=document.createElement('button'),result=document.createElement('p')
+ button.type='button';button.id='checkRelease'
+ button.style.cssText='padding:.55em 1em;color:var(--ink);background:var(--tint);border:1px solid var(--accent);border-radius:8px;cursor:pointer'
+ result.setAttribute('role','status');result.dataset.original=button.dataset.original=''
+ status.after(button,result)
+ const en=()=>document.documentElement.lang==='en'
+ const tr=(de,english)=>en()?english:de
+ const label=()=>button.textContent=button.disabled?tr('Prüfe …','Checking …'):tr('Auf Updates prüfen','Check for updates')
+ label();window.addEventListener('ttnlanguage',()=>{label();result.textContent=''})
+ const version=v=>/^v[0-9]{1,5}\.[0-9]{1,5}\.[0-9]{1,5}$/.test(v)?v.slice(1).split('.').reduce((n,x)=>n*100000+Number(x),0):NaN
+ const read=async url=>{
+  const r=await fetch(url,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000)})
+  if(!r.ok)throw Error()
+  return r.json()
+ }
+ button.onclick=async()=>{
+  button.disabled=true;label();result.textContent=''
+  try{
+   const [local,release]=await Promise.all([read('../version.json'),read('https://api.github.com/repos/starbase64/TTN-Stromnetz-Live-HA/releases/latest')])
+   const v=version(local.version),latest=version(release.tag_name)
+   if(!Number.isFinite(v+latest)||release.draft||release.prerelease)throw Error()
+   result.textContent=tr('Installiert ','Installed ')+local.version+' · '+(latest>v?
+    tr('Verfügbar ','Available ')+release.tag_name+' · '+(local.state==='hold'?tr('Automatische Updates pausiert','Automatic updates paused'):tr('Der stündliche Updater übernimmt die Installation.','The hourly updater handles installation.')):
+    tr('Kein neueres Update verfügbar.','No newer release available.'))
+  }catch{result.textContent=tr('Versionsvergleich fehlgeschlagen. Lokalen Status und GitHub-Verbindung prüfen.','Could not check for updates. Check local status and GitHub access.')}
+  finally{button.disabled=false;label()}
  }
 })()
 </script>

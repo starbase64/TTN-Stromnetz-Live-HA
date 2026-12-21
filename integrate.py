@@ -9,8 +9,8 @@ def buttons(html):
     control='<button type="button" id="refreshData" title="Daten aktualisieren" aria-label="Daten aktualisieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8.3 8.3 0 1 0-.8 6M20 4v6h-6"/></svg></button>'
     return html[:pos]+'<div class="webActions">'+html[pos:end]+control+'</div>'+html[end:]
 
-def embed(page):
-    s=page.read_text().replace('>4.12</small>','>4.13</small>')
+def embed(page,web=False):
+    s=page.read_text().replace('>4.13</small>','>4.14</small>')
     s=re.sub(r'<!-- tools:begin -->.*?<!-- tools:end -->\n','',s,flags=re.S)
     if 'id="refreshData"' not in s:s=buttons(s)
     if page.stem=='europa':
@@ -27,6 +27,7 @@ def embed(page):
     if page.stem=='nachrichten':
         s=s.replace("Nächste Prüfung in einer Minute.'}}","Nächste Prüfung in einer Minute.';return 'Abruf fehlgeschlagen'}}")
     add='<script>if(!window.refreshTTN)window.refreshTTN=()=>refresh()</script>\n'+(root/'refresh-web.html').read_text()
+    if not web:add+=(root/'ha-update.html').read_text()
     if page.stem!='nachrichten':
         seats=(root/'verwaltung.json').read_text().strip() if page.stem=='europa' else '{}'
         people=(root/'population.json').read_text().strip() if page.stem=='europa' else '{}'
