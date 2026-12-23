@@ -1,0 +1,29 @@
+name: Verify and release HA 4.34.0
+on:
+  push:
+    branches: [release-ha-434]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m unittest test_update test_manual_update test_frequency test_grid_reports test_data_quality
+          echo '96e940e271fe77b6e62a35f690fea663ed207ae1080e5db5b66fd95056b74d1f  app/manifest.json' | sha256sum -c
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          cat > notes <<'TXT'
+          Kompaktere Weboberfläche für die Weltkarte. Updatepfade und Datenquellen bleiben erhalten.
+
+          Optimized dashboard assets with unchanged update paths and sources.
+
+          Manifest-SHA256: 96e940e271fe77b6e62a35f690fea663ed207ae1080e5db5b66fd95056b74d1f
+          TXT
+          gh release create v4.34.0 --target 0921667bc4e90901af2b54b89d4fcedf2e783716 --latest=true --title 'TTN Stromnetz Live HA 4.34.0' -F notes
+          gh api repos/$GITHUB_REPOSITORY/releases/latest --jq .tag_name | grep -Fx v4.34.0
