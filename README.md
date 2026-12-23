@@ -1,5 +1,7 @@
 # TTN Stromnetz Live HA
 
+**v4.34.0** · Die Weboberfläche wird separat gebaut und kompakt ausgeliefert. Die automatischen Datenabrufe und die sechs Dateien für bestehende Home-Assistant-Installationen bleiben erhalten.
+
 [**Im Browser öffnen · Stromnetz Live**](https://starbase64.github.io/TTN-Stromnetz-Live-HA/)
 
 **Deutschland · Europa · Nachrichten · Wetter** — ein lokales Stromnetz-Dashboard für Home Assistant mit automatischen GitHub-Updates.
@@ -45,7 +47,7 @@ Die Dateien in `wetterkarten` enthalten vereinfachte Grenzen aus [Natural Earth 
 
 Der Schalter mit Mond oder Sonne zeigt das aktuelle Design. Ein Klick wechselt zwischen **Obsidian** (dunkel) und **Pearl** (hell). Die Startauswahl folgt dem System. Die manuelle Auswahl gilt für alle Rubriken und den Bildschirmschoner und bleibt im jeweiligen Browser pro Website gespeichert. Die öffentliche Seite und die lokale HA-Seite können unabhängig eingestellt werden.
 
-Die gemeinsame Vorlage `theme.html` wird mit `python3 prepare.py v4.31.0` vor der Prüfsummenberechnung in alle drei HTML-Dateien eingebettet.
+Die gemeinsame Vorlage ist in den drei ausgelieferten HTML-Dateien bereits enthalten.
 
 ## Was wird angezeigt?
 
@@ -156,7 +158,7 @@ Zeitangaben in Europe/Berlin. Die Länderwerte können verschiedene Messzeiten h
 
 ## Neue Version veröffentlichen
 
-In app/ die sechs Dateien bearbeiten. Versionsbeschriftungen anpassen. Im Projektverzeichnis beispielsweise `python3 prepare.py v4.5.1` ausführen und die ausgegebene Zeile aufbewahren. Mit `python3 test_update.py` prüfen, Änderungen inklusive app/manifest.json committen und auf diesem Commit ein stabiles Release mit genau diesem Tag erstellen. Die Zeile `Manifest-SHA256: …` unverändert und ohne Markdown als eigene Zeile in die Releasebeschreibung einfügen. Veröffentlichte Tags unverändert lassen.
+Das private Build erzeugt die fertigen Laufzeitdateien und das Manifest. Vor der Veröffentlichung prüft der Updater-Test die Prüfsummen aller sechs Dateien. Die Release-Beschreibung enthält den SHA-256-Wert des Manifests. Bestehende Tags bleiben unverändert.
 
 ## English
 

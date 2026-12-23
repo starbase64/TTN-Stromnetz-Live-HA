@@ -32,8 +32,7 @@ jobs:
       - name: Check collectors, updater and release sizes
         run: |
           python3 -m unittest test_update test_manual_update test_frequency test_grid_reports test_data_quality
-          python3 prepare.py "$(python3 -c 'import json;print(json.load(open("app/manifest.json"))["version"])')"
-          git diff --exit-code --stat -- app
+          python3 -c "from manager import FILES,sha;import json,pathlib;p=pathlib.Path('app');assert json.loads((p/'manifest.json').read_text())['files']=={n:sha((p/n).read_bytes()) for n in FILES}"
       - name: Build dashboard and compact weather frames in parallel
         env:
           EIA_SECRET: ${{ secrets.EIAAPIKey || secrets.EIA_API_KEY }}

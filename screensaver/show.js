@@ -1,5 +1,1 @@
-const quit=()=>window.close()
-chrome.runtime.onMessage.addListener(msg=>{if(msg==='end')quit()})
-for(const event of ['pointerdown','keydown','wheel','touchstart'])addEventListener(event,quit)
-setTimeout(()=>addEventListener('mousemove',e=>{if(e.movementX||e.movementY)quit()}),900)
-chrome.runtime.sendMessage('ready').then(state=>{if(state==='locked')quit()})
+const quit=()=>window.close();chrome.runtime.onMessage.addListener(e=>{if(e==="end")quit()});for(const e of["pointerdown","keydown","wheel","touchstart"])addEventListener(e,quit);setTimeout(()=>addEventListener("mousemove",e=>{if(e.movementX||e.movementY)quit()}),900);chrome.runtime.sendMessage("ready").then(e=>{if(e==="locked")quit()});

@@ -100,28 +100,6 @@ def headlines():
             news.feeds[k][1],headers={'User-Agent':'TTN-Stromnetz-Web/1.0 (+https://github.com/starbase64/TTN-Stromnetz-Live-HA)'}),timeout=15).read(4000001)
         news.run()
 
-def replace_once(html,old,new):
-    count=html.count(old)
-    if count!=1:raise ValueError(f'Expected one match for {old[:60]!r}, found {count}')
-    return html.replace(old,new,1)
-
-def fast_weather(html):
-    coords={name:[lat,lon] for _,name,lat,lon in eu.locations()}
-    def literal(data):
-        return json.dumps(data,allow_nan=False,separators=(',',':')).replace('<',r'\u003c')
-    block=(root/'weather-web.js').read_text().replace('__COORDS__',literal(coords)).replace(
-        '__WXDATA__',literal(read('wetter.json').get('data',{})))
-    start=html.index(' async function read(){',html.index('function weatherView(){'))
-    end=html.index('\n}',start)
-    html=html[:start]+block+html[end:]
-    html=replace_once(html,'<p id="wxmsg"></p>', '<div><span id="wxmsg" role="status"></span> <button hidden id="wxretry">Neu laden</button></div>')
-    left=html.index("  put('wxmsg',")
-    right=html.index('\n',left)
-    html=html[:left]+"""  const stale=!data||needs(city)
-  put('wxmsg',!data?(busy?'Aktuelles Wetter wird geladen …':'Wetter gerade nicht verfügbar. Neuer Versuch automatisch.'):(stale?'Letzter Stand · Aktualisierung ausstehend':''))
-  $('wxretry').hidden=!!data||busy||clock()<limitUntil"""+html[right:]
-    return replace_once(html,'Wetterdaten · <a','Wetterdaten · bei veraltetem Stand Direktabruf bei <a')
-
 def build():
     shutil.copytree(root/"wetterkarten",site/"wetterkarten",dirs_exist_ok=True)
     (site/'globe').mkdir(exist_ok=True)
@@ -137,59 +115,13 @@ def build():
     version=json.loads((root/'app/manifest.json').read_text())['version']
     save(site/'version.json',dict(version=version,checked=int(time.time())))
     for name in ('index','europa','nachrichten'):
-        source=root/'app'/(name+'.html')
+        html=(root/'web'/(name+'.html')).read_text()
         if name=='europa':
-            # Rebuild the public globe without touching the signed-off HA bundle.
-            from integrate import embed
-            with tempfile.TemporaryDirectory() as work:
-                page=Path(work)/source.name
-                shutil.copyfile(source,page)
-                embed(page,version,web=True)
-                html=replace_once(page.read_text(),"$('ticker').textContent='Wetter in Europa'", "$('ticker').textContent=''")
-        else:html=source.read_text().replace((root/'ha-update.html').read_text(),'')
-        html,marker,tools=html.partition('<!-- tools:begin -->')
-        start=html.index(' async function check(){',html.index('<dialog id="releaseInfo"'))
-        end=html.index('})()',start)
-        html=html[:start]+""" async function check(){
-  try{
-   const {version,checked}=await (await fetch('version.json',{cache:'no-store'})).json()
-   if(version!=='VERSION_ID' && !sessionStorage.getItem('loaded-'+version)){
-    sessionStorage.setItem('loaded-'+version,'1');location.reload();return
-   }
-   const late=Date.now()/1000-checked>5400
-   button.textContent=late?'Stand prüfen':'Web · Info'
-   status.textContent='Webversion '+version+' · Letzter Seitenaufbau '+new Date(checked*1000).toLocaleString('de-DE',{timeZone:'Europe/Berlin'})+' (Berlin). Die Datenquellen melden zeitversetzt. Nur öffentlich freigegebene Preise. Netzfrequenz mit Verlauf bis zu sieben Tagen.'
-  }catch{button.textContent='Info'}
- }
- check();setInterval(check,300000)
-""".replace('VERSION_ID',version)+html[end:]
-        html=html.replace("fetch('../","fetch('./").replace('TTN Stromnetz Live · Home Assistant','TTN Stromnetz Live · Web').replace('Update-Status und Quellen','Datenstand und Quellen')
-        html=html.replace('Energy-Charts / Fraunhofer ISE · ENTSO-E · SMARD · DWD · StromLive DE · GIE · ENTSOG','<a style="color:var(--accent)" href="https://energy-charts.info/">Energy-Charts.info</a> / Fraunhofer ISE · ENTSO-E · Bundesnetzagentur / SMARD.de · Open-Meteo · <a style="color:var(--accent)" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · gruppiert und gerundet · DWD')
-        html=html.replace('Abruf ungefähr minütlich','Momentaufnahme beim Seitenaufbau').replace('f.at(-1)[0]>300','f.at(-1)[0]>3600')
-        if name=='europa':html=fast_weather(html)
-        if name=='index':
-            left=html.index("['Zusatzdaten über")+1
-            html=html[:left]+html[html.index("'Speicher · Deutschland",left):]
-            start=html.index('async function refresh(){')
-            html=html[:start]+(root/'grid-web.js').read_text()+html[html.index('\n',start):]
-            html=html.replace("bad.includes('DWD')?'Stand prüfen':w.length+' Warnmeldungen'",
-                              "!w?'Keine Daten':bad.includes('DWD')?'Veraltet · '+time(D.wd.v[0]):w.length+(w.length===1?' Meldung · ':' Meldungen · ')+tm(D.wd.v[0])")
-            html=html.replace("let w=warnings();modal(", "let w=warnings();if(!w||now()-D.wd.v[0]>1800)return modal('DWD · Kein aktueller Warnstand',['Bitte die Warnungen direkt auf www.dwd.de prüfen.']);modal(")
-            html=html.replace("'Netzlast · '+time(t)", "'Netzlast · '+(D.gen.direct?'SMARD · ':'')+time(t)")
-            html=html.replace("'DE-LU · '+tm(p[0])", "'DE-LU · '+(D.pr.direct?'SMARD · ':'')+tm(p[0])")
-            html=html.replace("put('ft',(trade?", "put('ft',((trade?D.trade:D.cb)?.direct?'SMARD · ':'')+(trade?")
-            html=html.replace("put('ht',time(t)", "put('ht','Stand · '+time(t)")
-            html=html.replace("Erneuerbarenquoten laut ISE.", "Erneuerbarenquoten laut ISE oder aus SMARD berechnet. Bei verzögertem Seitenaufbau fragt der Browser DWD und Bundesnetzagentur | SMARD.de direkt ab. SMARD (CC BY 4.0) liefert Viertelstundenwerte, hier umgerechnet in GW und ct/kWh.")
-        if name=='europa':
-            start=html.index('async function refresh(){')
-            html=html[:start]+(root/'europa-web.js').read_text()+html[html.index('function tick()',start):]
-            html=html.replace('let e=Object.values(edges)', 'liveEU.flows(edges,t);let e=Object.values(edges)')
-            html=html.replace("let svg='<svg viewBox=", "if(liveEU.pending())$('status').textContent+=' · Lade nach …'\nlet svg='<svg viewBox=",1)
-            html=html.replace('28 ausgewählte Länder.', '28 ausgewählte Länder. Fehlende und ältere Messwerte werden im Browser schrittweise ergänzt. Quelle: ENTSO-E Transparency Platform über <a href="https://grid.rebase.energy/docs/v1">Rebase Grid</a>. Erzeugung nach Energieträger in GW, erneuerbarer Anteil aus Wind, Sonne, Lauf- und Speicherwasser ohne Pumpspeicher, Biomasse, Geothermie, Meeresenergie und sonstigen Erneuerbaren. Preise ergänzend von Bundesnetzagentur / SMARD.de (CC BY 4.0).')
-            html=html.replace('else{render();refresh();setInterval(refresh,30000)', 'else{window.refreshTTN=()=>refresh(true);render();refresh();setInterval(refresh,30000)')
-        if name=='nachrichten':
-            html=html.replace('draw();refresh();setInterval(refresh,60000)',"window.refreshTTN=async()=>{await refresh();return $('warning').textContent.startsWith('Abruf fehl')?'Abruf fehlgeschlagen':'Nachrichtenstand geprüft'};draw();refresh();setInterval(refresh,60000)")
-        (site/(name+'.html')).write_text(html+marker+tools)
+            marker='"TTN_WEATHER_SEED_434"'
+            if html.count(marker)!=1:raise ValueError('Missing weather bootstrap')
+            seed=json.dumps(read('wetter.json').get('data',{}),allow_nan=False,separators=(',',':')).replace('<',r'\u003c')
+            html=html.replace(marker,seed)
+        (site/(name+'.html')).write_text(html)
 
 if __name__=='__main__':
     if '--offline' not in sys.argv:

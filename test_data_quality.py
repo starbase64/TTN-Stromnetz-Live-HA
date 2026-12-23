@@ -3,7 +3,7 @@ from pathlib import Path
 from unittest.mock import patch
 from app import eu
 import grid_reports as grid
-import integrate
+
 
 class Quality(unittest.TestCase):
     def test_partial(self):
@@ -20,10 +20,8 @@ class Quality(unittest.TestCase):
         samples={hour:{i:('A','B',1) for i in range(n)} for hour,n in [(1,70),(2,70),(3,31)]}
         self.assertEqual(grid.aggregate(samples)[0],[['A','B',70,2]])
     def test_version(self):
-        with tempfile.TemporaryDirectory() as d:
-            p=Path(d)/'nachrichten.html'
-            p.write_text(Path('app/nachrichten.html').read_text())
-            integrate.embed(p,'v4.222.3')
-            self.assertIn('>4.222.3</small>',p.read_text())
-            p.write_text('broken')
-            with self.assertRaises(ValueError):integrate.embed(p,'v4.222.3')
+        v=json.loads(Path('app/manifest.json').read_text())['version'].lstrip('v')
+        for p in list(Path('web').glob('*.html'))+list(Path('app').glob('*.html')):
+            self.assertIn('>'+v+'</small>',p.read_text())
+            self.assertNotIn('sourceMappingURL=',p.read_text())
+            self.assertNotIn('function scheduleSpin(',p.read_text())

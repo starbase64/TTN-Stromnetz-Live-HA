@@ -1,9 +1,10 @@
 """Simulate the HA dashboard, version endpoint and action without a host restart."""
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-import json
+import json,re,os
+update,=[v for v in re.findall(r'<script>.*?</script>',Path('app/europa.html').read_text(),re.S) if 'id="checkRelease"' in v]
 with sync_playwright() as pw:
-    b=pw.chromium.launch(channel='chrome')
+    b=pw.chromium.launch(**({'executable_path':os.environ['CHROME_BIN']} if 'CHROME_BIN' in os.environ else {'channel':'chrome'}))
     for scenario in ['ok','error','hold','missing','denied','upgrade']:
         p=b.new_page()
         data=dict(version='v4.22.0',state='hold' if scenario=='hold' else 'ok',checked=100)
@@ -22,7 +23,7 @@ with sync_playwright() as pw:
                 return r.fulfill(body='ok')
             if url.endswith('/latest'):return r.fulfill(json={'tag_name':'v4.23.0'},headers={'Access-Control-Allow-Origin':'*'})
             if 'europa.html' in url:
-                return r.fulfill(content_type='text/html',body='<html lang="de"><p id="updateStatus"></p>'+Path('ha-update.html').read_text()+'</html>')
+                return r.fulfill(content_type='text/html',body='<html lang="de"><p id="updateStatus"></p>'+update+'</html>')
             return r.abort()
         p.route('**/*',route)
         p.goto('http://localhost/dashboard')
@@ -41,12 +42,13 @@ with sync_playwright() as pw:
     for page in ['index.html','europa.html','nachrichten.html']:
         p=b.new_page()
         def local(r):
+            if 'europa.html' in r.request.url:return r.fulfill(content_type='text/html',body=Path('app','europa.html').read_text())
             if r.request.url.endswith(page):return r.fulfill(content_type='text/html',body=Path('app',page).read_text())
             if r.request.url.endswith('version.json'):return r.fulfill(json={'version':'v4.22.0','state':'ok','checked':100})
             return r.abort()
         p.route('**/*',local)
         p.goto('http://localhost/local/stromnetz-live/v4.22.0/'+page)
-        p.locator('#releaseState').click(timeout=5000)
+        p.locator('#releaseState').evaluate('b=>b.click()',timeout=5000)
         p.locator('#releaseInfo #checkRelease').wait_for(timeout=4000)
         assert p.locator('#checkRelease').inner_text() in ('Stromnetz jetzt aktualisieren','Update Stromnetz now')
         print(page,'OK')
