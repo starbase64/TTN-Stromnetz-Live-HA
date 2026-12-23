@@ -1,6 +1,6 @@
 # TTN Stromnetz Live HA
 
-**v4.34.0** · Die Weboberfläche wird separat gebaut und kompakt ausgeliefert. Die automatischen Datenabrufe und die sechs Dateien für bestehende Home-Assistant-Installationen bleiben erhalten.
+**v4.34.1** · Die Weboberfläche wird separat gebaut und kompakt ausgeliefert. Die automatischen Datenabrufe und die sechs Dateien für bestehende Home-Assistant-Installationen bleiben erhalten.
 
 [**Im Browser öffnen · Stromnetz Live**](https://starbase64.github.io/TTN-Stromnetz-Live-HA/)
 
@@ -8,7 +8,7 @@
 
 [Stabile Versionen](https://github.com/starbase64/TTN-Stromnetz-Live-HA/releases) · [Quellen](#quellen) · [Android-App](https://github.com/starbase64/TTN-Stromnetz-DE-Live)
 
-Die Grundidee für die Deutschlandansicht stammt von **Mikhail Solovev aus Chemnitz**, dem Entwickler von [StromLive DE](https://stromnetz-live.de/). Die Darstellung von **Europe Live Grid** (@europelivegrid) war die visuelle Anregung für die Europakarte. TTN hat daraus ein eigenständiges Web-Dashboard mit lokalen Datendiensten, Themenfiltern und Quellenlinks gebaut. Keine offizielle Anwendung der genannten Anbieter.
+Die Darstellung von **Europe Live Grid** (@europelivegrid) war die visuelle Anregung für die Europakarte. TTN hat daraus ein eigenständiges Web-Dashboard mit lokalen Datendiensten, Themenfiltern und Quellenlinks gebaut. Keine offizielle Anwendung der genannten Anbieter.
 
 ## Regionalansicht und Bedienung
 
@@ -142,7 +142,7 @@ sudo xargs -r systemctl enable --now < /usr/local/lib/ttn-stromnetz/previous-tim
 
 | Anbieter | Verwendung |
 |---|---|
-| [StromLive DE](https://stromnetz-live.de/) · [Daten](https://stromnetz-live.de/api/live) · [Methodik](https://stromnetz-live.de/info) | Grundidee und Zusatzdaten zu Regelzonen, Pumpspeichern, Prognosen und Gas. Diese Schnittstelle kann sich ändern. |
+| [StromLive DE](https://stromnetz-live.de/) · [Daten](https://stromnetz-live.de/api/live) · [Methodik](https://stromnetz-live.de/info) | Zusatzdaten zu Regelzonen, Pumpspeichern, Prognosen und Gas. Diese Schnittstelle kann sich ändern. |
 | [Fraunhofer ISE Energy-Charts](https://www.energy-charts.info/) · [API](https://api.energy-charts.info/) | Öffentliche Nettoerzeugung, Last, Frequenz, physikalische Flüsse, Handel und Day-Ahead-Preise. Daten gruppiert, Einheiten umgerechnet und Länder aggregiert. |
 | [ENTSO-E](https://transparency.entsoe.eu/) · [Bundesnetzagentur / SMARD](https://www.smard.de/) | Vorgelagerte Strommarktdaten über die genannten Dienste. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) soweit im Datensatz ausgewiesen. |
 | [ECMWF Open Data · IFS](https://www.ecmwf.int/en/forecasts/datasets/open-data) | © ECMWF, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Durch TTN zugeschnittene und quantisierte 0,25°-Felder. Wind in 10 und 100 m, Druck, Temperatur, Wolken, Böen und Niederschlag. Globalstrahlung als 3-h-Mittel. Schneefall in mm Wasseräquivalent, Schneehöhe aus Schneewasser und Dichte geschätzt. Nebelpotenzial aus Taupunktabstand und Wind, CAPE als Hinweis auf Gewitterpotenzial. |
@@ -162,7 +162,7 @@ Das private Build erzeugt die fertigen Laufzeitdateien und das Manifest. Vor der
 
 ## English
 
-TTN Stromnetz Live HA is an independent German-language electricity dashboard inspired by Mikhail Solovev's StromLive DE and Europe Live Grid. Home Assistant displays a local webpage. Debian systemd jobs refresh grid data, headlines and stable GitHub releases. The source table above documents providers and map credits. Installation enables automatic code updates from this repository. Only use it if you trust its maintainers. Market data may be restricted to private use.
+TTN Stromnetz Live HA is an independent German-language electricity dashboard inspired by Europe Live Grid. Home Assistant displays a local webpage. Debian systemd jobs refresh grid data, headlines and stable GitHub releases. The source table above documents providers and map credits. Installation enables automatic code updates from this repository. Only use it if you trust its maintainers. Market data may be restricted to private use.
 
 ## Öffentliche Webversion
 
