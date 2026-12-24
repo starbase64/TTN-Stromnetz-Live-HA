@@ -39,6 +39,8 @@ jobs:
         run: |
           (unset EIA_SECRET; python3 -u pages.py) &
           dashboard=$!
+          (unset EIA_SECRET; python3 -u geology.py) &
+          geology=$!
           EIA_API_KEY="$EIA_SECRET" python3 -u grid_reports.py &
           unset EIA_SECRET
           flows=$!
@@ -55,6 +57,7 @@ jobs:
           earth=$!
           timeout 520 python3 -u weather_layers.py || python3 -c 'import weather_layers as w; w.publish()'
           wait "$dashboard"
+          wait "$geology" || echo "::warning::Partial geology datasets"
           wait "$flows" || echo "::warning::Additional grid reports unavailable"
           wait "$topology" || echo "::warning::Network geometry unavailable"
           wait "$earth"
