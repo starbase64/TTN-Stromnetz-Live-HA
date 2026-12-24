@@ -1,0 +1,29 @@
+name: Verify and release HA 4.40.0
+on:
+  push:
+    branches: [release-ha-4400]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m unittest test_update test_manual_update test_frequency test_grid_reports test_data_quality
+          echo 'bf67c03edc90c50f85ebe03aaa50c002fdb5be06076d7e580e9a3fe980c1e828  app/manifest.json' | sha256sum -c
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          cat > notes <<'TXT'
+          Mars bis Neptun · „Monde · Großansicht“ mit 19 Bildkarten, Zoom, Drehung und physikalischen Daten. Monde ohne Bildkarte zeigen ein beschriftetes Kugelmodell. Die Startansicht bleibt unverändert.
+          
+          Mars through Neptune · Moons close-up view with 19 image maps, zoom, rotation and physical parameters. Moons without maps use a labelled schematic globe. The default Earth view is unchanged.
+
+          Manifest-SHA256: bf67c03edc90c50f85ebe03aaa50c002fdb5be06076d7e580e9a3fe980c1e828
+          TXT
+          gh release create v4.40.0 --target b0f4ae9432b5b1e3f565118a7efb1b3dfccdc59c --latest=true --title 'TTN Stromnetz Live HA 4.40.0' -F notes
+          gh api repos/$GITHUB_REPOSITORY/releases/latest --jq .tag_name | grep -Fx v4.40.0
