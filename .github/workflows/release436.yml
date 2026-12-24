@@ -1,0 +1,29 @@
+name: Verify and release HA 4.36.0
+on:
+  push:
+    branches: [release-ha-436]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m unittest test_update test_manual_update test_frequency test_grid_reports test_data_quality
+          echo '6ca471b54fd56d34d49bf0b3ed06ddea35ed96a72a7c48d52c476ce5f93042dc  app/manifest.json' | sha256sum -c
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          cat > notes <<'TXT'
+          Statistik, Luftmessstationen, Ampeln Hamburg, Brückenmeldungen NL, Tiefenpunkte, Isobaren und Windübergänge.
+
+          Statistical atlas, air monitors, Hamburg signals, Dutch bridge reports, deep points and weather improvements.
+
+          Manifest-SHA256: 6ca471b54fd56d34d49bf0b3ed06ddea35ed96a72a7c48d52c476ce5f93042dc
+          TXT
+          gh release create v4.36.0 --target 3ef6f6c5e38e203fba0db4a578142345be54d90c --latest=true --title 'TTN Stromnetz Live HA 4.36.0' -F notes
+          gh api repos/$GITHUB_REPOSITORY/releases/latest --jq .tag_name | grep -Fx v4.36.0
