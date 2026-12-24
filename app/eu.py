@@ -578,8 +578,65 @@ def smard():
     with ThreadPoolExecutor(3) as pool:
         return [v for v in pool.map(border,SMARD.items()) if v],[]
 
+# Physical exchanges and frequency. No scheduled transfers, no imputed zeros.
+def real(v):
+    return type(v) in (float,int) and math.isfinite(v)
+
+def elia_lines():
+    url='https://opendata.elia.be/api/explore/v2.1/catalog/datasets/ods160/records?limit=100&order_by=datetime%20desc'
+    countries={'France':'fr','Germany':'de','Luxembourg':'lu','Netherlands':'nl','United Kingdom':'uk'}
+    now=time.time()
+    best={}
+    for row in json.loads(get(url,seconds=12))['results']:
+        code=countries.get(row.get('controlarea'))
+        mw=row.get('physicalflowatborder')
+        if not code or not real(mw) or row.get('resolutioncode')!='PT15M':continue
+        t=ts(row['datetime'])
+        if t%900==0 and now-8*3600<t<=now-900 and (code not in best or best[code][3]<t):
+            best[code]=['be',code,mw,t]
+    return list(best.values()),[]
+
+def danish_lines():
+    d=json.loads(get('https://api.energidataservice.dk/dataset/ElectricityProdex5MinRealtime?limit=24',seconds=12))
+    if d.get('dataset')!='ElectricityProdex5MinRealtime':raise ValueError('dataset')
+    now=time.time()
+    samples=defaultdict(dict)
+    for r in d['records']:
+        t=int(dt.datetime.fromisoformat(r['Minutes5UTC'].removesuffix('Z')).replace(tzinfo=UTC).timestamp())
+        if t%300==0 and now-8*3600<t<=now-300:samples[t][r['PriceArea']]=r
+    edges=[]
+    for name,code in [('Germany','de'),('Sweden','se'),('Netherlands','nl'),('Norway','no'),('GreatBritain','uk')]:
+        # DK2 to Sweden already includes Bornholm. Great Belt is internal.
+        for t in sorted(samples,reverse=True):
+            values=[samples[t].get(k,{}).get('Exchange'+name) for k in (['DK1','DK2'] if code in ('se','de') else ['DK1'])]
+            if all(map(real,values)):
+                edges.append([code,'dk',round(sum(values),3),t])
+                break
+    return edges,[]
+
+def hz_stats(code,rows,step):
+    now=time.time()
+    series=sorted({t:v for t,v in rows if t%step==0 and now-604800<t<=now-step and real(v) and 45<v<55}.items())
+    if not series:return [],[]
+    t,v=series[-1]
+    return [],[[code,t,None,None,v,series]]
+
+def estonian_frequency():
+    d=json.loads(get('https://public-data.volton.energy/v1/grid-frequency/latest.json',seconds=12))
+    m=d['meta']
+    if (m.get('license',{}).get('name')!='CC-BY-4.0' or m.get('dataset')!='grid-frequency'
+        or m.get('source')!='Elering' or m.get('resolution_minutes')!=5 or m.get('unit')!='Hz'):
+        raise ValueError('license or schema')
+    return hz_stats('ee',((ts(r['mtu_start']),r.get('frequency_hz')) for r in d['rows']),300)
+
+def belgian_frequency():
+    url='https://opendata.elia.be/api/explore/v2.1/catalog/datasets/ods057/exports/json?select=datetime%2Cactualfrequency&order_by=datetime%20desc&limit=8640'
+    return hz_stats('be',((ts(r['datetime']),r.get('actualfrequency')) for r in json.loads(get(url,seconds=18))),10)
+
 # Default deny. New sources need an explicit release decision and credit.
-providers={'SMARD':(smard,8,900),'Energy-Charts GE':(ge_open,8,1800),'ONS Open Data':(ons_open,120,21600),
+providers={'Elia':(elia_lines,8,900),'Energinet':(danish_lines,8,300),
+           'Volton EE':(estonian_frequency,24,1800),'Elia Hz':(belgian_frequency,72,10800),
+           'SMARD':(smard,8,900),'Energy-Charts GE':(ge_open,8,1800),'ONS Open Data':(ons_open,120,21600),
            'IESO':(ontario,8,0),'EIA-930':(usa,120,3600)}
 
 def newest(data):
@@ -594,7 +651,7 @@ def local_grid():
     except (OSError,ValueError):db={}
     if db.get('_policy')==437 and path.exists() and 0<=time.time()-path.stat().st_mtime<900:return
     if db.get('_policy')!=437:db={}
-    db={k:v for k,v in db.items() if k in providers or k=='_checked'}
+    db={k:v for k,v in db.items() if k in providers or k in ('_checked','_belgian')}
     db['_policy']=437
     try:remote=json.loads(get('https://starbase64.github.io/TTN-Stromnetz-Live-HA/globe/global.json'))
     except Exception:remote={}
@@ -613,6 +670,9 @@ def local_grid():
             if name=='EIA-930' and remote.get(name, [None])[-1] in ('Monitor','API') and 0<=time.time()-last<48*3600:return
             if name=="EIA-930" and db.get("_checked",0)>time.time()-3600:return
             if 0<=time.time()-last<max(1800,delay):return
+            if name=='Elia Hz':
+                if 0<=time.time()-last<48*3600 or time.time()-db.get('_belgian',0)<10800:return
+                db['_belgian']=time.time()
             result=fn()
             if name=="EIA-930":db["_checked"]=time.time()
             if (last<newest(result) or (name=="EIA-930" and last==newest(result))) and newest(result)<=time.time():

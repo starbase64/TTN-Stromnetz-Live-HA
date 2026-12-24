@@ -94,7 +94,7 @@ class Monitor(TestCase):
 
 class Policy(TestCase):
     def test_allowed(self):
-        self.assertEqual(set(g.providers),{'SMARD','EIA-930','IESO','ONS Open Data','Energy-Charts GE'})
+        self.assertEqual(set(g.providers),{'Elia','Energinet','Volton EE','Elia Hz','SMARD','EIA-930','IESO','ONS Open Data','Energy-Charts GE'})
         from app import de,eu
         for checker in (de.open_license,eu.open_license):
             for notice in [None,'','CC BY-NC 4.0','CC BY 4.0 except redistribution']:
@@ -130,3 +130,25 @@ class Policy(TestCase):
         with self.assertRaises(HTTPError):de.measured(db,'fr',fail)
         self.assertEqual(db['_probes']['fr'][0],'HTTP 503')
         self.assertNotIn('secret',str(db))
+
+class EuropeanFallbacks(TestCase):
+    @patch.object(g.time,'time',return_value=18000)
+    def test_elia_completed(self,_):
+        def row(t,mw):
+            return dict(datetime=g.dt.datetime.fromtimestamp(t,g.UTC).isoformat(),resolutioncode='PT15M',controlarea='France',physicalflowatborder=mw)
+        with patch.object(g,'get',return_value=json.dumps(dict(results=[row(18000,100),row(17100,None),row(16200,-8)]))):
+            self.assertEqual(g.elia_lines()[0],[['be','fr',-8,16200]])
+
+    @patch.object(g.time,'time',return_value=18000)
+    def test_dk_same_interval(self,_):
+        def r(t,k,v):
+            return dict(Minutes5UTC=g.dt.datetime.fromtimestamp(t,g.UTC).isoformat()[:-6],PriceArea=k,ExchangeSweden=v,BornholmSE4=88)
+        rows=[r(17700,'DK1',22),r(17400,'DK2',15),r(17400,'DK1',-20)]
+        with patch.object(g,'get',return_value=json.dumps(dict(dataset='ElectricityProdex5MinRealtime',records=rows))):
+            self.assertEqual(g.danish_lines()[0],[['se','dk',-5,17400]])
+
+    @patch.object(g.time,'time',return_value=18000)
+    def test_frequency(self,_):
+        with patch.object(g,'get',return_value='{"meta":{}}'):
+            with self.assertRaisesRegex(ValueError,'license'):g.estonian_frequency()
+        self.assertEqual(g.hz_stats('ee',[(18000,49),(17700,55),(17400,None),(17100,49.97)],300)[1][0][5],[(17100,49.97)])

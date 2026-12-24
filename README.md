@@ -1,6 +1,6 @@
 # TTN Stromnetz Live HA
 
-**v4.38.0** · Erde und Mond, Planetensysteme, geschützte Diagnose, Kontinentstatistik, Regionen in Deutschland, Sonnensystem, Katastrophen und Tierwanderungen.
+**v4.39.0** · Europäische Stromflüsse und Frequenzquellen · Erde und Mond, Planetensysteme, geschützte Diagnose, Kontinentstatistik, Regionen in Deutschland, Sonnensystem, Katastrophen und Tierwanderungen.
 
 [**Im Browser öffnen · Stromnetz Live**](https://starbase64.github.io/TTN-Stromnetz-Live-HA/)
 
@@ -294,9 +294,9 @@ Die Pfeile zeigen gemeldete Nettoflüsse an schematischen Positionen, keine Leit
 
 ### Netzfrequenz und Diagnose
 
-Unter Weltkarte öffnet die Netzfrequenz den Verlauf für 1, 6, 12, 24 Stunden oder 7 Tage. Energy-Charts liefert die Messwerte. Für ältere Tage bleiben Minima und Maxima je fünf Minuten erhalten. Unvollständige Reihen können fehlen. Bei EIA-930 gilt der Messzeitpunkt der Meldung. Bei einem Ausfall bleibt der letzte gültige Stand höchstens 120 Stunden sichtbar.
+Unter Weltkarte öffnet die Netzfrequenz den Verlauf für 1, 6, 12, 24 Stunden oder 7 Tage. Das Menü im Diagramm erlaubt einen Quellenwechsel. Die Automatik verwendet die zeitlich jüngste verfügbare Reihe. Die Anzeige trennt Momentanwerte von Fünf-Minuten-Mitteln. Letztere können kurze Grenzüberschreitungen verdecken und sind keine Live-Messung. Bei den Zeitstempeln gilt der Intervallbeginn. Zusätzliche Frequenzreihen kommen über das gemeinsame Datenpaket, bei HA außerdem über den lokalen Abruf. Für ältere Tage bleiben Minima und Maxima je fünf Minuten erhalten. Unvollständige Reihen können fehlen. Bei EIA-930 gilt der Messzeitpunkt der Meldung. Bei einem Ausfall bleibt der letzte gültige Stand höchstens 120 Stunden sichtbar.
 
-Unter Info sind nur die Anzahl der Ereignisse, Speicherstatus und Aktionen sichtbar. Bei einem Ausfall der Frequenzquelle kann die letzte lokal bekannte Messung bis zu sieben Tage mit Zeitstempel angezeigt werden. Nach fünf Minuten erscheint „Veraltet“.
+Unter Info sind nur die Anzahl der Ereignisse, Speicherstatus und Aktionen sichtbar. Bei einem Ausfall der Frequenzquelle kann die letzte lokal bekannte Messung bis zu sieben Tage mit Zeitstempel angezeigt werden. Bei Momentanwerten erscheint nach fünf Minuten „Veraltet“, bei den stündlich publizierten Fünf-Minuten-Mitteln nach zwei Stunden.
 
 Ab 4.31.0 kann der öffentliche EIA Grid Monitor von der Webseite, Android und dem HA-Datensammler direkt abgefragt werden. Bei fehlenden oder älteren GitHub-Daten erfolgt der Abruf im Hintergrund. Nach Erfolg wird frühestens nach einer Stunde erneut abgefragt. Für den Monitor braucht das Gerät keinen API-Schlüssel. Persönliche API-Schlüssel bleiben auf dem Server. Der Monitor liefert gemeldete Werte mit Verzögerung. Die Anzeige nutzt nur gemeldete Netzbetreiberpaare und prüft auf unvollständige Stunden. Bei fehlgeschlagenem Abruf gilt die bisherige Altersgrenze von 120 Stunden.
 
@@ -360,6 +360,9 @@ Copyright © 2004-2026 Independent Electricity System Operator, all rights reser
 
 Die Freigabeliste in `grid_reports.py` bestimmt die zusätzlichen Stromflussquellen. Neue Quellen bleiben bis zur Prüfung gesperrt. Die Anzeige prüft die Liste auch bei lokalen Daten. Der Lizenztext von Energy-Charts muss CC BY 4.0 ausweisen. Meldungen werden aufbereitet, gerundet und nach Messzeit begrenzt. Lücken sind keine Nullwerte.
 
+- [Elia Open Data](https://opendata.elia.be/pages/licence/) · [ODS160](https://opendata.elia.be/explore/dataset/ods160/) und [ODS057](https://opendata.elia.be/explore/dataset/ods057/) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Physikalische Grenzflüsse (MW, abgeschlossene Viertelstunden, positiv aus Belgien). Frequenz im belgischen Netz, 10-Sekunden-Werte, letzter verfügbarer Messtag mit Publikationsverzug.
+- Source: Energinet ([www.energidataservice.dk](https://www.energidataservice.dk/tso-electricity/ElectricityProdex5MinRealtime)) · [Nutzungsbedingungen](https://www.energidataservice.dk/terms-and-conditions) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Vorläufige Messwerte in MW je fünf Minuten. Positiv nach Dänemark. DK1 und DK2 für Schweden und Deutschland zeitgleich summiert. Bornholm bereits enthalten. Keine internen Flüsse über den Großen Belt.
+- [Volton Technology OÜ (2026), Estonia grid frequency](https://public-data.volton.energy/grid-frequency/) · Elering via Volton · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Fünf-Minuten-Mittel im kontinentaleuropäischen Verbund, stündlich veröffentlicht. Bis sieben Tage Verlauf. Alle drei Quellen werden nach Messzeit gefiltert, formatiert und grafisch aufbereitet. Je Länderpaar gilt die neueste verfügbare Meldung.
 - [Fraunhofer ISE Energy-Charts](https://energy-charts.info/) · ENTSO-E, SMARD · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · Europa einschließlich Georgien, soweit freigegeben.
 - [U.S. Energy Information Administration](https://www.eia.gov/about/copyrights_reuse.php) · EIA-930 · regional aggregierte Stundenwerte, auch für verfügbare Grenzverbindungen.
 - [AEMO](https://www.aemo.com.au/privacy-and-legal-notices/copyright-permissions) · DispatchIS · Australien.
