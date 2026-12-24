@@ -1,0 +1,29 @@
+name: Verify and release HA 4.41.0
+on:
+  push:
+    branches: [release-ha-4410]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m unittest test_update test_manual_update test_frequency test_grid_reports test_data_quality
+          echo '539cf658646c026597c8d291cd3ab37865fda67916c5f8ab25100724addd7634  app/manifest.json' | sha256sum -c
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          cat > notes <<'TXT'
+          Webcams auf der Weltkarte mit Zoomgruppen, Ortsauswahl und Führerstandsfahrten. Externe Bilder nur auf Anforderung. Die Quellen und Lizenzen stehen in der Info. Der Start mit dem rotierenden Stromnetz bleibt erhalten.
+          
+          World map webcams with zoom clusters, location picker and recorded train rides. External images load on request. See Info for sources and licences. The rotating power grid remains the default.
+
+          Manifest-SHA256: 539cf658646c026597c8d291cd3ab37865fda67916c5f8ab25100724addd7634
+          TXT
+          gh release create v4.41.0 --target 43f6da05852aa76748964a3f010926b9f64b1581 --latest=true --title 'TTN Stromnetz Live HA 4.41.0' -F notes
+          gh api repos/$GITHUB_REPOSITORY/releases/latest --jq .tag_name | grep -Fx v4.41.0
