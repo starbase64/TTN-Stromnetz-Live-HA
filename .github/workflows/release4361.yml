@@ -1,0 +1,29 @@
+name: Verify and release HA 4.36.1
+on:
+  push:
+    branches: [release-ha-4361]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m unittest test_update test_manual_update test_frequency test_grid_reports test_data_quality
+          echo '66257f9f6569ebfceefb020e6101f2dc96cdc722f2af6c669bab3fc0a7ef8f46  app/manifest.json' | sha256sum -c
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          cat > notes <<'TXT'
+          Einbrennschutz mit sanftem 20-Minuten-Umlauf und mehr sichtbare Statistikwerte beim Zoomen.
+
+          Gentle 20-minute screen drift and improved statistics labels during zoom.
+
+          Manifest-SHA256: 66257f9f6569ebfceefb020e6101f2dc96cdc722f2af6c669bab3fc0a7ef8f46
+          TXT
+          gh release create v4.36.1 --target be86489bbb6314ad0101ee4e575a877e54ecdc6e --latest=true --title 'TTN Stromnetz Live HA 4.36.1' -F notes
+          gh api repos/$GITHUB_REPOSITORY/releases/latest --jq .tag_name | grep -Fx v4.36.1
