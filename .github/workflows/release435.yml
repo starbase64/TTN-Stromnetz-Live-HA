@@ -1,0 +1,29 @@
+name: Verify and release HA 4.35.0
+on:
+  push:
+    branches: [release-ha-435]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m unittest test_update test_manual_update test_frequency test_grid_reports test_data_quality
+          echo '0b3bcb21a64598673a6e3f8f7626d5bd5ef6d46878e10b1da92989628441face  app/manifest.json' | sha256sum -c
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          cat > notes <<'TXT'
+          Geologie und Gebirge mit animierten Erdbeben, Vulkanen, Plattengrenzen, Verwerfungen, kombinierter Ansicht, Gipfelrangliste und Ticker.
+
+          Geology and mountains: animated earthquakes, volcanoes, plate boundaries, faults, combined map, visible peaks and headlines.
+
+          Manifest-SHA256: 0b3bcb21a64598673a6e3f8f7626d5bd5ef6d46878e10b1da92989628441face
+          TXT
+          gh release create v4.35.0 --target 63f1fa47ad7f6ce5aa42a0c976020c531b108048 --latest=true --title 'TTN Stromnetz Live HA 4.35.0' -F notes
+          gh api repos/$GITHUB_REPOSITORY/releases/latest --jq .tag_name | grep -Fx v4.35.0
