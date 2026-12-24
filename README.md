@@ -1,6 +1,6 @@
 # TTN WorldView HA
 
-**v4.42.0** · Seenrelief · Katastrophenarchiv · Tierwanderungen · Webcams · Monde in Großansicht · Europäische Stromflüsse und Frequenzquellen · Erde und Mond, Planetensysteme, geschützte Diagnose, Kontinentstatistik, Regionen in Deutschland, Sonnensystem, Katastrophen und Tierwanderungen.
+**v5.0.0** · Planetarium · Querschnitte · Präsentation · Tropische Wirbelstürme · Seenrelief · Katastrophenarchiv · Tierwanderungen · Webcams · Monde in Großansicht · Europäische Stromflüsse und Frequenzquellen · Erde und Mond, Planetensysteme, geschützte Diagnose, Kontinentstatistik, Regionen in Deutschland, Sonnensystem, Katastrophen und Tierwanderungen.
 
 [**Im Browser öffnen · TTN WorldView**](https://starbase64.github.io/TTN-Stromnetz-Live-HA/)
 
@@ -9,6 +9,16 @@
 [Stabile Versionen](https://github.com/starbase64/TTN-Stromnetz-Live-HA/releases) · [Quellen](#quellen) · [Android-App](https://github.com/starbase64/TTN-Stromnetz-DE-Live)
 
 Die Darstellung von **Europe Live Grid** (@europelivegrid) war die visuelle Anregung für die Europakarte. TTN hat daraus ein eigenständiges Web-Dashboard mit lokalen Datendiensten, Themenfiltern und Quellenlinks gebaut. Keine offizielle Anwendung der genannten Anbieter.
+
+## Astronomie und Sturmarchiv
+
+Über die Himmelskörperauswahl lassen sich Planetarium und Querschnitte aufrufen. Die Präsentation startet oben links auf der Weltkarte. Das Planetarium zeigt geometrische Positionen ohne Lichtlaufzeit, Refraktion, Gelände und Eigenbewegung der Katalogsterne. Die Himmelskörper sind zur besseren Sichtbarkeit vergrößert, bis die Winkelgröße auf maßstäblich gestellt wird. Die Querschnitte zeigen vereinfachte Modelle.
+
+Unter Katastrophen oder Wind & Gewitter → Tropische Wirbelstürme ein Jahr nach dem ersten Punkt der Zugbahn auswählen. Der Regler springt zwischen Meldungen mit variablen Zeitabständen. NASA EONET liefert zeitverzögerte offene Ereignisse, keine amtliche Warnung. IBTrACS umfasst auch schwache Systeme und vorläufige Spuren. Frühe Jahre sind unvollständig. Windwerte stammen bevorzugt von der zuständigen Stelle, ersatzweise aus USA_WIND. Mittelungszeiten können abweichen.
+
+- [NOAA NCEI IBTrACS v04r01](https://doi.org/10.25921/82ty-9e16), Gahtan et al. und Knapp et al. · [NASA EONET](https://eonet.gsfc.nasa.gov/)
+- [Astronomy Engine](https://github.com/cosinekitty/astronomy) MIT · [d3-celestial](https://github.com/ofrohn/d3-celestial) BSD
+- [HYG](https://github.com/astronexus/HYG-Database) und [OpenNGC](https://github.com/mattiaverga/OpenNGC), bearbeitete Auszüge unter [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) in atlas-data/solar/skycatalog.json
 
 ## Regionalansicht und Bedienung
 
@@ -64,7 +74,7 @@ Der Europa-Dienst holt Wetterdaten in vier Gruppen etwa alle 30 Minuten. Nach de
 Für Debian 12 oder neuer mit Python ab 3.11, systemd, Git und Home Assistant Container mit einem auf dem Host zugänglichen Konfigurationsverzeichnis. Für Home Assistant OS ist dieses Installationsskript nicht vorgesehen. Alle Befehle auf dem Linux-Host ausführen. Vor dem Installieren den Code und die Update-Hinweise unten prüfen.
 
 ```bash
-git clone --depth 1 --branch v4.42.0 https://github.com/starbase64/TTN-Stromnetz-Live-HA.git
+git clone --depth 1 --branch v5.0.0 https://github.com/starbase64/TTN-Stromnetz-Live-HA.git
 cd TTN-Stromnetz-Live-HA
 sudo python3 -I install.py
 ```
