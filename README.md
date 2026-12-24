@@ -1,6 +1,6 @@
 # TTN Stromnetz Live HA
 
-**v4.34.1** · Die Weboberfläche wird separat gebaut und kompakt ausgeliefert. Die automatischen Datenabrufe und die sechs Dateien für bestehende Home-Assistant-Installationen bleiben erhalten.
+**v4.35.0** · Geologie & Gebirge mit Erdbeben, Vulkanen, tektonischen Grenzen und Gipfeln im Kartenausschnitt.
 
 [**Im Browser öffnen · Stromnetz Live**](https://starbase64.github.io/TTN-Stromnetz-Live-HA/)
 
@@ -299,3 +299,14 @@ Unter Weltkarte öffnet die Netzfrequenz den Verlauf für 1, 6, 12, 24 Stunden o
 Im Info-Bereich zeigt die Diagnose bis zu 500 lokal gespeicherte Ereignisse. Der CSV-Export enthält UTC-Zeiten, Version, Quelle, Abrufstatus und Messalter. Die Daten lassen sich dort löschen.
 
 Ab 4.31.0 kann der öffentliche EIA Grid Monitor von der Webseite, Android und dem HA-Datensammler direkt abgefragt werden. Bei fehlenden oder älteren GitHub-Daten erfolgt der Abruf im Hintergrund. Nach Erfolg wird frühestens nach einer Stunde erneut abgefragt. Für den Monitor braucht das Gerät keinen API-Schlüssel. Persönliche API-Schlüssel bleiben auf dem Server. Der Monitor liefert gemeldete Werte mit Verzögerung. Die Anzeige nutzt nur gemeldete Netzbetreiberpaare und prüft auf unvollständige Stunden. Bei fehlgeschlagenem Abruf gilt die bisherige Altersgrenze von 120 Stunden.
+
+## Geologie & Gebirge · Geology & mountains
+
+Die kombinierte Ansicht zeigt Beben, Vulkane und Plattengrenzen. Zeitfilter und Wiedergabe reichen bis 30 Tage zurück. Pulsierende Ringe veranschaulichen Ereignisse und simulieren keine Wellenausbreitung. Der Ticker nennt bis zu zwei starke Beben ab M 5 der letzten 24 Stunden und bis zu zwei gemeldete Eruptionen aus dem Wochenbericht. Daten können verzögert und regional unvollständig sein. Keine Warnanwendung.
+
+The combined view displays earthquakes, volcanoes and plate boundaries. Time filters and playback cover up to 30 days. Animated rings are symbolic. Reports are delayed and incomplete. This is not a warning service.
+
+- [USGS earthquake feeds](https://earthquake.usgs.gov/earthquakes/feed/v1.0/geojson.php) · [Smithsonian Global Volcanism Program, Volcanoes of the World](https://volcano.si.edu/) · [Smithsonian / USGS Weekly Volcanic Activity Report](https://volcano.si.edu/reports_weekly.cfm). Refresh at dashboard data builds. Activity reports cover selected volcanoes.
+- [Peter Bird (2003), PB2002 via fraxen](https://github.com/fraxen/tectonicplates) · [ODC-By 1.0](https://opendatacommons.org/licenses/by/1-0/). Simplified segments with modeled relative velocities.
+- [GEM Global Active Faults Database](https://github.com/GEMScienceTools/gem-global-active-faults) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) · [reformatted fault data with selected fields](https://starbase64.github.io/TTN-Stromnetz-Live-HA/globe/geo/faults.gz) under the same license.
+- Named summits with elevation © OpenStreetMap contributors via [Toposcope](https://github.com/Levan2002/toposcope), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Derived peak data under ODbL 1.0. [Download index](https://starbase64.github.io/TTN-Stromnetz-Live-HA/globe/geo/peaks.json) contains [latitude index, longitude index, count, first five points]. For counts above five, remaining points are at the same base URL under p/{latitude index}_{longitude index}.json. Points contain longitude, latitude, name, elevation in metres and optional German name. Above 8000 m only the 14 independent summits are included. Overview shows a selection, zoom in for detail.
