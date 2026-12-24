@@ -1,0 +1,29 @@
+name: Verify and release HA 5.0.0
+on:
+  push:
+    branches: [release-ha-500]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m unittest test_update test_manual_update test_frequency test_grid_reports test_data_quality
+          echo '742b638425dc0f00bc0f9277c704fceba403e28a0f0c8b40e6c99cc752c89ea6  app/manifest.json' | sha256sum -c
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          cat > notes <<'TXT'
+          TTN WorldView · Planetarium mit Standortwahl und Teleskop, 15 Querschnitte, Präsentation, zuschaltbare Bahnen und Gürtel. Tropische Wirbelstürme unter Katastrophen und Wind & Gewitter. Aktuelle Meldungen mit Zeitstempel und historische Zugbahnen zum Abspielen.
+          
+          TTN WorldView · Planetarium with selectable observers and telescope, 15 interior models, tour and orbital layers. Tropical cyclones in Disasters and Wind & storms. Time-stamped reports and historical track replay.
+
+          Manifest-SHA256: 742b638425dc0f00bc0f9277c704fceba403e28a0f0c8b40e6c99cc752c89ea6
+          TXT
+          gh release create v5.0.0 --target acc3812dae5eb7d0e38a7a9af721e69b3452fc93 --latest=true --title 'TTN WorldView HA 5.0.0' -F notes
+          gh api repos/$GITHUB_REPOSITORY/releases/latest --jq .tag_name | grep -Fx v5.0.0
