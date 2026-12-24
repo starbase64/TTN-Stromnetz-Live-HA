@@ -43,3 +43,8 @@ if __name__=='__main__':
             path.write_text(json.dumps(rows,ensure_ascii=False,separators=(',',':')))
         except Exception as e:print('::warning::',name,type(e).__name__)
         if path.exists():shutil.copy(path,site)
+    try:
+        import hazards
+        hazards.run()
+    except Exception as exc:
+        print('::warning::Events unavailable',type(exc).__name__)

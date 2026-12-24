@@ -19,8 +19,7 @@ def save(name, value):
 
 def api(query):
     data = de.fetch('https://api.energy-charts.info/v2/' + query)
-    license = data.get('license') or ''
-    if (query.startswith('price?') or license) and not str(license).startswith('CC BY 4.0'):
+    if not de.open_license(data):
         return None
     return data
 
@@ -106,7 +105,7 @@ def build():
     from world_grid import publish
     if '--offline' not in sys.argv:publish(read('europa.json'),cache,site/'globe/flows.json')
     else:shutil.copyfile('europa.json',site/'globe/flows.json')
-    if not read('daten.json').get('gen'):raise SystemExit('Missing German generation data')
+    if not read('daten.json').get('gen'):print('::warning::No licensed German generation data')
     for f in ('daten.json','europa.json','wetter.json','nachrichten.json'):
         shutil.copyfile(f,site/f)
     from highlights import publish as highlights

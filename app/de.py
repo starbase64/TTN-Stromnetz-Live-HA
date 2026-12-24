@@ -5,7 +5,14 @@ zone=ZoneInfo('Europe/Berlin')
 def fetch(url):
     with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'Stromnetz-DE-HA/1.0'}),timeout=15) as r:
         s=r.read(8000000).decode()
-        return json.loads(s[s.index('{'):s.rindex('}')+1])
+        result=json.loads(s[s.index('{'):s.rindex('}')+1])
+        if url.startswith('https://api.energy-charts.info/') and not open_license(result):
+            raise ValueError('Missing CC BY 4.0 notice')
+        return result
+
+def open_license(result):
+    import re
+    return bool(re.fullmatch(r'CC BY 4[.]0(?:\s*\((?:https?://creativecommons.org/licenses/by/4[.]0/?|Energy-Charts[.]info)\))?',str(result.get('license','')).strip()))
 def stamp(r):
     return int(dt.datetime.fromisoformat(r['timestamp']).timestamp())
 def valid(v):
@@ -175,6 +182,9 @@ def run():
     p=Path('daten.json')
     try: data=json.loads(p.read_text())
     except (OSError,ValueError):data={}
+    if data.get('_grid_policy')!=437:
+        data={k:v for k,v in data.items() if k in ('wd','gasDE','extra','sites')}
+        data['_grid_policy']=437
     t=int(time.time())
     today=dt.datetime.fromtimestamp(t,zone).date()
     span=f'?country=de&start={today-dt.timedelta(days=1)}&end={today}'

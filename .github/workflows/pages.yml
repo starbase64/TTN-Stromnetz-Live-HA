@@ -26,6 +26,13 @@ jobs:
           path: web-cache
           key: public-grid-v1-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: public-grid-v1-
+      - name: Retire pre-policy electricity caches without resetting weather
+        run: |
+          mkdir -p web-cache
+          if [ ! -f web-cache/.policy437 ]; then
+            rm -f web-cache/flow-*.json web-cache/{daten,europa,attempts,highlights}.json
+            touch web-cache/.policy437
+          fi
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'

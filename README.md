@@ -1,6 +1,6 @@
 # TTN Stromnetz Live HA
 
-**v4.36.1** · Sanftere Bewegung beim Einbrennschutz und mehr Statistikwerte im Kartenausschnitt.
+**v4.37.0** · Kontinentstatistik, Regionen in Deutschland, Sonnensystem, Katastrophen und Tierwanderungen.
 
 [**Im Browser öffnen · Stromnetz Live**](https://starbase64.github.io/TTN-Stromnetz-Live-HA/)
 
@@ -283,18 +283,18 @@ Die unabhängigen Datenebenen unter `globe/infra-*.gz` enthalten gzip-komprimier
 
 ### Stromnetz und Messwerte
 
-Die Pfeile zeigen gemeldete Nettoflüsse an schematischen Positionen, keine Leitungsverfolgung. Messzeiten liegen teils auseinander. Unter einer Stunde gelb, ältere Werte violett. Standardgrenze 8 Stunden, Japan 72 Stunden und USA 120 Stunden. Ausgefallene Quellen behalten ihren letzten gültigen Zeitstempel. Jeder Vergleich gilt nur für die angezeigten Verbindungen.
+Die Pfeile zeigen gemeldete Nettoflüsse an schematischen Positionen, keine Leitungsverfolgung. Messzeiten liegen teils auseinander. Unter einer Stunde gelb, ältere Werte violett. Standardgrenze 8 Stunden, Brasilien und USA 120 Stunden. Ausgefallene Quellen behalten ihren letzten gültigen Zeitstempel. Jeder Vergleich gilt nur für die angezeigten Verbindungen.
 
 - [EIA-930](https://www.eia.gov/electricity/gridmonitor/), regionale Summen aus gemeldeten BA-Paaren für die jüngste ausreichend vollständige UTC-Stunde, zeitverzögert. [IESO](https://reports-public.ieso.ca/public/IntertieScheduleFlow/) tatsächliche Austauschwerte von Ontario, nach Nachbarregion zusammengefasst.
-- [ONS](https://www.ons.org.br/paginas/energia-agora/carga-e-geracao) einschließlich virtuellem Netzknoten Norte Fictício und [CAMMESA](https://cammesaweb.cammesa.com/). Zuordnungen und Vorzeichen nach Abgleich mit [Electricity Maps](https://github.com/electricitymaps/electricitymaps-contrib), siehe [MIT-Hinweis](ELECTRICITYMAPS-LICENSE.txt).
-- [HEPCO](https://www.hepco.co.jp/network/) und [Kyuden](https://www.kyuden.co.jp/td_area_jukyu/jukyu.html) veröffentlichen halbstündliche Gebietssalden. Vorzeichen mit der Leistungsbilanz geprüft. [Transpower](https://www.transpower.co.nz/system-operator/live-system-and-market-data/hvdc-transfer) HVDC-Inselverbindung. [Elexon](https://data.elexon.co.uk/) Netzfrequenz in Großbritannien, Energy-Charts CC BY 4.0 für das kontinentaleuropäische Netz.
+- [ONS Open Data](https://dados.ons.org.br/dataset/intercambio-nacional), Creative Commons Atribuição. Tatsächlicher Austausch in MW je Stunde, Intervallbeginn in Brasília-Zeit, Vorzeichen zur Darstellung der Richtung ausgewertet. Nur im Rückblick, ohne Einrechnung in die aktuelle Bilanz.
+- [AEMO](https://www.aemo.com.au/privacy-and-legal-notices/copyright-permissions) · NEMWeb DispatchIS, gemessene australische Flüsse regional zusammengefasst.
 - Jahresdaten aus [Our World in Data Energy](https://github.com/owid/energy-data) und Ember, CC BY 4.0, jüngstes vollständiges Jahr je Land ab 2020. [Länderpositionen](https://github.com/gavinr/world-countries-centroids).
 - © [OpenStreetMap-Mitwirkende](https://www.openstreetmap.org/copyright), Auszug [graid-ch](https://huggingface.co/datasets/graid-ch/osm-power-grid) vom 1.12.2026, von TTN vereinfacht und gerundet. Abgeleitete Datenbanken unter [ODbL 1.0](https://opendatacommons.org/licenses/odbl/), gzip-JSON für [Leitungen ab 220 kV](https://starbase64.github.io/TTN-Stromnetz-Live-HA/globe/infra-highvolt.gz), [Gleichstrom](https://starbase64.github.io/TTN-Stromnetz-Live-HA/globe/infra-hvdc.gz), [Seekabel](https://starbase64.github.io/TTN-Stromnetz-Live-HA/globe/infra-seaPower.gz) und [Umspannwerke](https://starbase64.github.io/TTN-Stromnetz-Live-HA/globe/infra-switchyards.gz). Nur erfasste Knoten und entsprechend gekennzeichnete Segmente. Unvollständig, keine Betriebsdaten.
-- [NYISO](https://mis.nyiso.com/public/csv/ExternalLimitsFlows/), [PJM](https://www.pjm.com/Charts/MISO.aspx), [BC Hydro](https://www.bchydro.com/bctc/system_cms/actual_flow/latest_values.txt) und [Nova Scotia Power](https://resourcesprd-nspower.aws.silvertech.net/oasis/current_report.shtml) ergänzen die EIA-Daten mit regionalen Messungen. Bei konkurrierenden Meldungen zum gleichen Paar zählt die jüngste, inklusive Null. Bei blockiertem EIA-Abruf gilt für den mitgelieferten Stand vom 19.12.2026 ebenfalls die 120-Stunden-Grenze. Verbundgebiete entsprechen nicht immer Verwaltungsgrenzen. Die Nettobilanz ist eine Teilsumme verfügbarer Meldungen, keine synchronisierte Handelsbilanz.
+
 
 ### Netzfrequenz und Diagnose
 
-Unter Weltkarte öffnet die Netzfrequenz den Verlauf für 1, 6, 12, 24 Stunden oder 7 Tage. Energy-Charts liefert die Messwerte. Für ältere Tage bleiben Minima und Maxima je fünf Minuten erhalten. Elexon liefert britische Messwerte ohne Stromimporte in der Erzeugung. Unvollständige Reihen können fehlen. Bei EIA-930 gilt der Messzeitpunkt der Meldung. Bei einem Ausfall bleibt der letzte gültige Stand höchstens 120 Stunden sichtbar.
+Unter Weltkarte öffnet die Netzfrequenz den Verlauf für 1, 6, 12, 24 Stunden oder 7 Tage. Energy-Charts liefert die Messwerte. Für ältere Tage bleiben Minima und Maxima je fünf Minuten erhalten. Unvollständige Reihen können fehlen. Bei EIA-930 gilt der Messzeitpunkt der Meldung. Bei einem Ausfall bleibt der letzte gültige Stand höchstens 120 Stunden sichtbar.
 
 Im Info-Bereich zeigt die Diagnose bis zu 500 lokal gespeicherte Ereignisse. Der CSV-Export enthält UTC-Zeiten, Version, Quelle, Abrufstatus und Messalter. Die Daten lassen sich dort löschen.
 
@@ -313,9 +313,53 @@ The combined view displays earthquakes, volcanoes and plate boundaries. Time fil
 
 ## Statistik und Messdaten · Statistics and observations
 
-- Bevölkerung, Fläche, Lebenserwartung, BIP, Arbeitslosigkeit, Mobilfunk, Internet, Stromzugang und Waldanteil stammen aus den [World Development Indicators](https://data.worldbank.org/) der Weltbank. Die Kontinentwerte summieren die Länder und Gebiete mit Daten für 2024. Länder zeigen das letzte verfügbare Jahr. Bei Grenzfällen gilt die Einteilung von [mledoze/countries](https://github.com/mledoze/countries) (ODbL).
+- Bevölkerung, Fläche, Lebenserwartung, BIP, Arbeitslosigkeit, Mobilfunk, Internet, Stromzugang und Waldanteil stammen aus den [World Development Indicators](https://data.worldbank.org/) der Weltbank. Kontinentwerte zur Bevölkerung summieren die erfassten Gebiete 2024. Länder zeigen das letzte verfügbare Jahr. Bei Grenzfällen gilt die Einteilung von [mledoze/countries](https://github.com/mledoze/countries) (ODbL).
 - Für Regionen verwenden wir [Countries States Cities](https://github.com/dr5hn/countries-states-cities-database) (ODbL, unterschiedliche Bezugsjahre), für Deutschland BKG VG250-EW 31.12.2025 © BKG 2026 (bearbeitet, dl-de/by-2-0), für Orte GeoNames (CC BY 4.0). Die abgeleiteten Tabellen stehen [hier](https://github.com/starbase64/TTN-Stromnetz-Live-HA/tree/main/atlas-data) einschließlich der [ODbL-Bedingungen](https://opendatacommons.org/licenses/odbl/1-0/) für stats.json und states.json bereit.
 - [Our World in Data](https://ourworldindata.org/) verarbeitet die Daten zu [Süßwasserentnahmen](https://ourworldindata.org/grapher/annual-freshwater-withdrawals), [Strombedarf](https://ourworldindata.org/grapher/electricity-demand), [Gas](https://ourworldindata.org/grapher/gas-consumption-by-country), [Fleischangebot](https://ourworldindata.org/grapher/meat-supply-per-person) und [Produktion](https://ourworldindata.org/grapher/meat-production-tonnes) sowie [reinem Alkohol aus Bier ab 15 Jahren](https://ourworldindata.org/grapher/beer-consumption-per-person). Bier in Litern pro Person laut [Kirin 2024, Tabelle 4](https://www.kirinholdings.com/en/newsroom/release/2025/1222_01.html).
 - Betriebszahlen 2025 für Deutschland nach bft (Straßentankstellen), Zentralverband des Deutschen Bäckerhandwerks (Handwerksbetriebe) und FFA (Spielstätten), für Österreich nach WKO (öffentliche Tankstellen und Kinos). Schweiz und optionale Länderabfragen zählen © OpenStreetMap-Mitwirkende, ODbL, über Overpass (amenity=fuel, shop=bakery, amenity=cinema). Je nach Erfassung sind Lücken und Mehrfachzählungen möglich. Stand der Tabellen 24.12.2026.
 - [Umweltbundesamt](https://luftdaten.umweltbundesamt.de/) und Messnetze der Länder. [Hamburg Traffic Lights](https://suche.transparenz.hamburg.de/dataset/traffic-lights-data-hamburg5), Freie und Hansestadt Hamburg, dl-de/by-2-0. [NDW](https://opendata.ndw.nu/planningsfeed_brugopeningen.xml.gz) liefert niederländische Brückenmeldungen. Zeitfenster können sich ändern. Keine Navigationshilfe.
 - Ozeane nach [Bongiovanni et al.](https://nora.nerc.ac.uk/id/eprint/530930/), Five Deeps, Fächerecholot. Seen nach Great Baikal Trail, FAO, IGKB, INRA und Environmental Fluid Mechanics 21 (2021), 305–316. Die Markierung ≈ bezeichnet eine ungefähre Lage.
+
+## Regionale Statistik
+
+In der Übersicht gilt pro Kontinent und Kennzahl das jüngste Jahr, das mindestens 95 % der besten Abdeckung in der verfügbaren Zeitreihe erreicht (Einwohner 2024). Die Summe umfasst nur Gebiete mit Daten. Bei Quoten und Pro-Kopf-Werten steht der ungewichtete Median der erfassten Länder und Gebiete. Bei Betriebszahlen zeigt die Übersicht, für wie viele Länder Zahlen vorliegen. Die Quellen der Länderwerte gelten auch für die daraus berechneten Kennzahlen. Die abgeleitete Übersicht summary37.json steht unter ODbL 1.0, Rechte an Einzelinhalten bleiben unberührt.
+
+Ab Zoom 0,85 erscheinen Länder. Ab 3,3 folgen in Deutschland bei verfügbaren Indikatoren Bundesländer, ab 5 Kreise und ab 7,6 Gemeinden. Für Länder ohne Regionaldaten bleibt der nationale Wert am Landespunkt. Leerstellen bedeuten keine Nullwerte.
+
+- © BKG 2026, [VG250-EW](https://gdz.bkg.bund.de/), 31.12.2025, [dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0), Ortskoordinaten und Flächen ausgewählt, mit Gemeindeschlüsseln verknüpft und gekürzt.
+- Statistische Ämter des Bundes und der Länder, [Regionalatlas Deutschland](https://regionalatlas.statistikportal.de/) AI0109, AI0801 und AI1908, Auszug, [Quellenhinweis](https://www.statistikportal.de/de/impressum). Waldanteil 2024, Arbeitslosigkeit 2025, tägliche Wasserabgabe je Einwohner 2022. [UGRdL](https://www.statistikportal.de/de/ugrdl/ergebnisse/wasser-und-abwasser/h2o) Entnahme 2019 in m³. Die Kreiswerte zur Abgabe sind eine andere Kennzahl und lassen sich nicht mit den Entnahmen addieren.
+- Quelle [Eurostat](https://ec.europa.eu/eurostat/help/copyright-notice), 2023, abgerufen am 24.12.2026. [BIP](https://doi.org/10.2908/NAMA_10R_3GDP), [Lebenserwartung](https://doi.org/10.2908/DEMO_R_MLIFEXP), [Internetnutzung](https://doi.org/10.2908/ISOC_R_IUSE_I). Deutsche Regionen ausgewählt und zugeordnet, BIP in EUR umgerechnet aus Mio. EUR. Keine GISCO-Geometrien übernommen.
+
+## Astronomie
+
+- [NASA/JPL SSD](https://ssd.jpl.nasa.gov/planets/approx_pos.html), zeitabhängige Elemente für 1800–2050, [physikalische Größen](https://ssd.jpl.nasa.gov/planets/phys_par.html). Die Erde wird durch den Erde-Mond-Schwerpunkt angenähert. [Sonne](https://science.nasa.gov/sun/facts/), [Mond](https://science.nasa.gov/moon/facts/).
+- [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) heliozentrische Ekliptikkoordinaten, aufbereitet am 24.12.2026. Voyager 1 und 2, Cassini, New Horizons, 1P/Halley und 67P. Gerundete Stützpunkte im Abstand von 3–10 Tagen, zwischen den Positionen linear interpoliert, TDB näherungsweise wie UTC. Keine Live-Telemetrie. Gestrichelte Abschnitte liegen nach der Anzeigezeit. Der Projektionswinkel passt sich an das gewählte Ziel an. Bahnen können verkürzt erscheinen. [API-Bedingungen](https://ssd-api.jpl.nasa.gov/doc/index.php), kein API-Aufruf im Client. Keine Navigationsdaten.
+- [Solar System Scope](https://www.solarsystemscope.com/textures/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), verkleinerte Texturen via [GemB1123](https://github.com/GemB1123/gemb-planet-textures). Sphärisch projiziert mit illustrativer Beleuchtung, teils ergänzter Oberfläche und schematischem Saturnring. [IAU/USGS Gazetteer of Planetary Nomenclature](https://planetarynames.wr.usgs.gov/GIS_Downloads), Auswahl benannter Objekte, gerundete Zentren und Durchmesser. Kartenausrichtung näherungsweise.
+- NASA, Apollo 11, 12, 14–17, Landestufen am Landeort. NASA/JPL-Caltech, Mars-Landestellen und einzelne historische Wegpunkte von [Perseverance](https://mars.nasa.gov/mmgis-maps/M20/Layers/json/M20_waypoints.json) und [Curiosity](https://mars.nasa.gov/mmgis-maps/MSL/Layers/json/MSL_waypoints.json). Sol bezeichnet den jeweiligen Missionstag.
+
+## Tierwanderungen
+
+[Movebank Data Repository](https://datarepository.movebank.org/), [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Berthold et al., [Weißstorch](https://doi.org/10.5441/001/1.k29d81dh), Mate et al., [Blauwal](https://doi.org/10.5441/001/1.5ph88fk2) und [Finnwal](https://doi.org/10.5441/001/1.65h5s5p2). Historische GPS- und Argos-Ortungen ausgewählter Tiere, gefiltert, zeitlich ausgedünnt und auf 0,01° gerundet. Die Animation folgt Ortungen mit ungleichen Zeitabständen, Linien vereinfachen den Weg. Die Anzeige lässt keine Aussage über heutige Aufenthaltsorte zu.
+
+## Katastrophen
+
+Historische Auswahl, kein vollständiges Register. NOAA National Centers for Environmental Information / World Data Service, [Significant Earthquake Database](https://doi.org/10.7289/V5TD9V7K) und [Global Historical Tsunami Database](https://doi.org/10.7289/V5PN93H7), Stand 24.12.2026. Auszug mit Ortsangabe ab Jahr 1, für Tsunamis nur Gültigkeitsstufe 4. Verknüpfte Beben und Tsunamis sind getrennte Einträge. [NASA EONET](https://eonet.gsfc.nasa.gov/), ausgewählte abgeschlossene Ereignisse, bis zu 2.000 je Typ. Positionsangaben entsprechen dem letzten erfassten Punkt oder einem vereinfachten Gebietsmarker. Ergänzende Ortsmarken für historische Beispiele, darunter [IAEA](https://www.iaea.org/) und [NRC](https://www.nrc.gov/) zu Reaktorunfällen.
+
+Aktualisierung mit dem Seitenaufbau. USGS ab M4 für 24 Stunden, NASA EONET bis zu 500 offene Meldungen mit einem Datenpunkt innerhalb von sieben Tagen. [NOAA/NWS](https://www.tsunami.gov/) PAAQ und PHEB, Bulletins der letzten 24 Stunden am Bebenort. Keine weltweite Warnabdeckung. Ein Bulletin ist kein Nachweis einer Welle. Für Warnungen die zuständigen Behörden nutzen.
+
+## Ontario
+
+Copyright © 2004-2026 Independent Electricity System Operator, all rights reserved. This information is subject to the Terms of Use set out in the IESO’s website ([www.ieso.ca](https://www.ieso.ca/Terms-of-Use)).
+
+<a id="grid-437"></a>
+### Stromdaten und Lizenzen · Grid licences
+
+Die Freigabeliste in `grid_reports.py` bestimmt die zusätzlichen Stromflussquellen. Neue Quellen bleiben bis zur Prüfung gesperrt. Die Anzeige prüft die Liste auch bei lokalen Daten. Der Lizenztext von Energy-Charts muss CC BY 4.0 ausweisen. Meldungen werden aufbereitet, gerundet und nach Messzeit begrenzt. Lücken sind keine Nullwerte.
+
+- [Fraunhofer ISE Energy-Charts](https://energy-charts.info/) · ENTSO-E, SMARD · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · Europa einschließlich Georgien, soweit freigegeben.
+- [U.S. Energy Information Administration](https://www.eia.gov/about/copyrights_reuse.php) · EIA-930 · regional aggregierte Stundenwerte, auch für verfügbare Grenzverbindungen.
+- [AEMO](https://www.aemo.com.au/privacy-and-legal-notices/copyright-permissions) · DispatchIS · Australien.
+- [ONS](https://dados.ons.org.br/dataset/intercambio-nacional) · Creative Commons Atribuição · Brasilien, gemessene Stundenmittel, verzögert.
+- [IESO](https://www.ieso.ca/Terms-of-Use) · Ontario · Austausch und Erzeugung. Copyright © 2004-2026 Independent Electricity System Operator, all rights reserved. This information is subject to the Terms of Use set out in the IESO’s website (www.ieso.ca).
+
+The dashboard uses an allowlist for international exchanges. ONS hourly measurements are historical and excluded from the current balance. Missing values are never inferred. Direct feeds from CAMMESA, BC Hydro, NS Power, PJM, NYISO, Transpower, HEPCO, Kyuden, SO UPS, REE, Elexon and ONS Energia Agora are disabled pending feed-specific clearance.

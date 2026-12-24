@@ -38,6 +38,9 @@ def parse(k,a,t):
             m=[round(sum(max(v[x],0) for x in g.split() if ok(v.get(x)))/1000,5) for g in G]
             q=v.get('renewable_share_of_generation')
             if sum(m)>0 and ok(q) and 0<=q<=100:return [s,m,q]
+def open_license(result):
+    import re
+    return bool(re.fullmatch(r'CC BY 4[.]0(?:\s*\((?:https?://creativecommons.org/licenses/by/4[.]0/?|Energy-Charts[.]info)\))?',str(result.get('license','')).strip()))
 def run():
     p=Path('europa.json')
     try:d=json.loads(p.read_text())
@@ -57,6 +60,11 @@ def run():
             json.dump(val,tmp,allow_nan=False,separators=(',',':'))
         os.chmod(tmp.name,0o644 if path==p else 0o600)
         os.replace(tmp.name,path)
+    if hist.get('_policy')!=437:
+        d={}
+        hist={'_policy':437}
+        write_json(p,{})
+        write_json(state,hist)
     for k,route in [('g','public_power'),('f','cbpf'),('p','price')]:
         t=int(time.time())
         h=hist.setdefault(k,{'until':0,'attempt':{},'errors':0})
@@ -75,6 +83,7 @@ def run():
         h['attempt'][c]=t
         try:
             with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'TTN-Stromnetz-HA'}),timeout=15) as res:a=json.loads(res.read(4000000))
+            if not open_license(a):continue
             for j in ('gl' if k=='g' else k):
                 val=parse(j,a,t)
                 old=d.get(c,{}).get(j)
@@ -315,9 +324,10 @@ def ree():
                 latest[other]=['es',other,-ex-im,t]
     return list(latest.values()),[]
 
-def caucasus():
+def caucasus(require_license=False):
     end=int(time.time())
     d=json.loads(get(f'https://api.energy-charts.info/v2/cbpf?country=ge&start={end-28800}&end={end}'))
+    if require_license and not re.fullmatch(r'CC BY 4[.]0(?:\s*\((?:https?://creativecommons.org/licenses/by/4[.]0/?|Energy-Charts[.]info)\))?',str(d.get('license','')).strip()):raise ValueError('license')
     if d['unit']!='GW' or d['country']!='ge':raise ValueError('unit or country')
     row=max((r for r in d['data'] if ts(r['timestamp'])<=end),key=lambda r:ts(r['timestamp']))
     return [[node,'GE',v*1000,ts(row['timestamp'])] for k,node in
@@ -508,8 +518,40 @@ def pjm():
         except Exception as e:print('PJM',node,type(e).__name__)
     return edges,[]
 
-providers={'REE':(ree,4,0),'Energy-Charts GE':(caucasus,8,1800),'SO UPS':(eastern,6,1800),'PJM':(pjm,4,0),'NYISO':(new_york,4,0),'BC Hydro':(bc,4,0),'NS Power':(nova,4,0),'ONS':(brazil,8,0),'CAMMESA':(argentina,8,0),'IESO':(ontario,8,0),'EIA-930':(usa,120,3600),
-           'HEPCO':(lambda:japan(False),72,3600),'Kyuden':(lambda:japan(True),72,1800),'Transpower':(nz,8,0),'Elexon':(britain,2,0)}
+def ons_hourly(raw,now):
+    # ONS hourly average, interval starting in Brasilia local time.
+    codes={'N':'BRN','NE':'BRNE','SE':'BRSE','S':'BRS'}
+    hours=defaultdict(dict)
+    for r in csv.DictReader(io.StringIO(raw.decode('utf-8-sig')),delimiter=';'):
+        a=codes.get(r['id_subsistema_origem'])
+        b=codes.get(r['id_subsistema_destino'])
+        if not a or not b or a==b:continue
+        try:
+            t=int(dt.datetime.fromisoformat(r['din_instante']).replace(tzinfo=ZoneInfo('America/Sao_Paulo')).timestamp())
+            mw=float(r['val_intercambiomwmed'].replace(',','.'))
+        except (ValueError,AttributeError):continue
+        if t+3600<=now and math.isfinite(mw):
+            hours[t][tuple(sorted((a,b)))]=[a,b,mw,t]
+    # Require all four reporting corridors in the same interval.
+    for t in sorted(hours,reverse=True):
+        if len(hours[t])==4:return list(hours[t].values()),[]
+    raise ValueError('incomplete ONS interval')
+
+def ons_open():
+    now=time.time()
+    year=dt.datetime.fromtimestamp(now,ZoneInfo('America/Sao_Paulo')).year
+    for y in (year,year-1):
+        try:
+            return ons_hourly(get(f'https://ons-aws-prod-opendata.s3.amazonaws.com/dataset/intercambio_nacional_ho/INTERCAMBIO_NACIONAL_{y}.csv'),now)
+        except Exception:
+            if y!=year or now-dt.datetime(year,1,1,tzinfo=UTC).timestamp()>6*86400:raise
+
+def ge_open():
+    return caucasus(require_license=True)
+
+# Default deny. New sources need an explicit release decision and credit.
+providers={'Energy-Charts GE':(ge_open,8,1800),'ONS Open Data':(ons_open,120,21600),
+           'IESO':(ontario,8,0),'EIA-930':(usa,120,3600)}
 
 def newest(data):
     return max([0]+[r[3] for r in data[0]]+[r[1] for r in data[1]])
@@ -518,9 +560,13 @@ def newest(data):
 def local_grid():
     import tempfile
     path=Path('grid-local.json')
-    if path.exists() and time.time()-path.stat().st_mtime<900:return
+
     try:db=json.loads(path.read_text())
     except (OSError,ValueError):db={}
+    if db.get('_policy')==437 and path.exists() and 0<=time.time()-path.stat().st_mtime<900:return
+    if db.get('_policy')!=437:db={}
+    db={k:v for k,v in db.items() if k in providers or k=='_checked'}
+    db['_policy']=437
     try:remote=json.loads(get('https://starbase64.github.io/TTN-Stromnetz-Live-HA/globe/global.json'))
     except Exception:remote={}
     def one(item):

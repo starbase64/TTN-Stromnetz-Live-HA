@@ -90,3 +90,26 @@ class Monitor(TestCase):
     def test_reject_truncated(self):
         with patch.object(g,'get',return_value='{"totalCount":1000,"data":[]}'):
             with self.assertRaises(ValueError):g.monitor()
+
+
+class Policy(TestCase):
+    def test_allowed(self):
+        self.assertEqual(set(g.providers),{'EIA-930','IESO','ONS Open Data','Energy-Charts GE'})
+        from app import de,eu
+        for checker in (de.open_license,eu.open_license):
+            for notice in [None,'','CC BY-NC 4.0','CC BY 4.0 except redistribution']:
+                self.assertFalse(checker({'license':notice}))
+            self.assertTrue(checker({'license':'CC BY 4.0'}))
+        with patch.object(g,'get',return_value=b'{}'):
+            with self.assertRaisesRegex(ValueError,'license'):g.ge_open()
+
+    def test_ons(self):
+        csv='din_instante;id_subsistema_origem;id_subsistema_destino;val_intercambiomwmed;val_intercambioprogmwmed\n'
+        for a,b in [('N','NE'),('N','SE'),('NE','SE'),('SE','S')]:
+            csv+='2026-01-01 01:00:00;'+a+';'+b+';-3.5;80\n'
+        csv+='2026-01-01 02:00:00;N;NE;3;99\n'
+        stamp=g.ts('2026-01-01T04:00:00+00:00')
+        rows=g.ons_hourly(csv.encode(),stamp+10000)[0]
+        self.assertEqual(len(rows),4)
+        self.assertIn(['BRN','BRNE',-3.5,stamp],rows)
+        with self.assertRaises(ValueError):g.ons_hourly(csv.encode(),stamp+60)
