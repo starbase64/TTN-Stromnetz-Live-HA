@@ -1,0 +1,29 @@
+name: Verify and release HA 4.37.1
+on:
+  push:
+    branches: [release-ha-4371]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m unittest test_update test_manual_update test_frequency test_grid_reports test_data_quality
+          echo '6d657c7579822dd00a7ff4cd8fa8c6561a6a3fc9105303d862fcc10256030d07  app/manifest.json' | sha256sum -c
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          cat > notes <<'TXT'
+          Energy-Charts-Direktabruf bei Datenlücken, SMARD für deutsche Grenzflüsse und verschlüsselte Diagnose unter Info. Den Code getrennt von der Datei sichern.
+          
+          Direct Energy-Charts fallback, SMARD for German cross-border flows and encrypted diagnostic export in Info. Save the code separately from the file.
+
+          Manifest-SHA256: 6d657c7579822dd00a7ff4cd8fa8c6561a6a3fc9105303d862fcc10256030d07
+          TXT
+          gh release create v4.37.1 --target 3ab44fe362fb104425144d7bcc5b2a1f672d8994 --latest=true --title 'TTN Stromnetz Live HA 4.37.1' -F notes
+          gh api repos/$GITHUB_REPOSITORY/releases/latest --jq .tag_name | grep -Fx v4.37.1
