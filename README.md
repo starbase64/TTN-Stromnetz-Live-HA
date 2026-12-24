@@ -1,8 +1,8 @@
-# TTN Stromnetz Live HA
+# TTN WorldView HA
 
-**v4.41.0** · Webcams · Monde in Großansicht · Europäische Stromflüsse und Frequenzquellen · Erde und Mond, Planetensysteme, geschützte Diagnose, Kontinentstatistik, Regionen in Deutschland, Sonnensystem, Katastrophen und Tierwanderungen.
+**v4.42.0** · Seenrelief · Katastrophenarchiv · Tierwanderungen · Webcams · Monde in Großansicht · Europäische Stromflüsse und Frequenzquellen · Erde und Mond, Planetensysteme, geschützte Diagnose, Kontinentstatistik, Regionen in Deutschland, Sonnensystem, Katastrophen und Tierwanderungen.
 
-[**Im Browser öffnen · Stromnetz Live**](https://starbase64.github.io/TTN-Stromnetz-Live-HA/)
+[**Im Browser öffnen · TTN WorldView**](https://starbase64.github.io/TTN-Stromnetz-Live-HA/)
 
 **Deutschland · Europa · Nachrichten · Wetter** — ein lokales Stromnetz-Dashboard für Home Assistant mit automatischen GitHub-Updates.
 
@@ -64,7 +64,7 @@ Der Europa-Dienst holt Wetterdaten in vier Gruppen etwa alle 30 Minuten. Nach de
 Für Debian 12 oder neuer mit Python ab 3.11, systemd, Git und Home Assistant Container mit einem auf dem Host zugänglichen Konfigurationsverzeichnis. Für Home Assistant OS ist dieses Installationsskript nicht vorgesehen. Alle Befehle auf dem Linux-Host ausführen. Vor dem Installieren den Code und die Update-Hinweise unten prüfen.
 
 ```bash
-git clone --depth 1 --branch v4.31.0 https://github.com/starbase64/TTN-Stromnetz-Live-HA.git
+git clone --depth 1 --branch v4.42.0 https://github.com/starbase64/TTN-Stromnetz-Live-HA.git
 cd TTN-Stromnetz-Live-HA
 sudo python3 -I install.py
 ```
@@ -85,7 +85,7 @@ Der Installer belässt die bisherige Webseite unter `www/stromnetz-de`. Erkennt 
 
 ## Update-Button
 
-Ab v4.22.0 öffnet die Versionsnummer in der lokalen Stromnetz-Ansicht die Info mit **Stromnetz jetzt aktualisieren**. Die Aktion startet nur den Dienst `ttn-stromnetz-update.service` auf dem Debian-Host. Home Assistant Core, Container-Images und andere Integrationen bleiben unverändert. Der stündliche Timer arbeitet unabhängig davon. Der Schalter respektiert den Zustand `hold` nach einem Rollback.
+Ab v4.22.0 öffnet die Versionsnummer in der lokalen Stromnetz-Ansicht die Info mit **TTN WorldView jetzt aktualisieren**. Die Aktion startet nur den Dienst `ttn-stromnetz-update.service` auf dem Debian-Host. Home Assistant Core, Container-Images und andere Integrationen bleiben unverändert. Der stündliche Timer arbeitet unabhängig davon. Der Schalter respektiert den Zustand `hold` nach einem Rollback.
 
 ### Einmalige Einrichtung auf Debian mit Home Assistant Container
 
@@ -162,7 +162,7 @@ Das private Build erzeugt die fertigen Laufzeitdateien und das Manifest. Vor der
 
 ## English
 
-TTN Stromnetz Live HA is an independent German-language electricity dashboard inspired by Europe Live Grid. Home Assistant displays a local webpage. Debian systemd jobs refresh grid data, headlines and stable GitHub releases. The source table above documents providers and map credits. Installation enables automatic code updates from this repository. Only use it if you trust its maintainers. Market data may be restricted to private use.
+TTN WorldView HA is an independent German-language electricity dashboard inspired by Europe Live Grid. Home Assistant displays a local webpage. Debian systemd jobs refresh grid data, headlines and stable GitHub releases. The source table above documents providers and map credits. Installation enables automatic code updates from this repository. Only use it if you trust its maintainers. Market data may be restricted to private use.
 
 ## Öffentliche Webversion
 
@@ -341,7 +341,23 @@ Der Katalog enthält 455 unterschiedliche Monde aus [JPL Mean Elements](https://
 - [Solar System Scope](https://www.solarsystemscope.com/textures/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), verkleinerte Texturen via [GemB1123](https://github.com/GemB1123/gemb-planet-textures). Sphärisch projiziert mit illustrativer Beleuchtung, teils ergänzter Oberfläche und schematischem Saturnring. [IAU/USGS Gazetteer of Planetary Nomenclature](https://planetarynames.wr.usgs.gov/GIS_Downloads), Auswahl benannter Objekte, gerundete Zentren und Durchmesser. Kartenausrichtung näherungsweise.
 - NASA, Apollo 11, 12, 14–17, Landestufen am Landeort. NASA/JPL-Caltech, Mars-Landestellen und einzelne historische Wegpunkte von [Perseverance](https://mars.nasa.gov/mmgis-maps/M20/Layers/json/M20_waypoints.json) und [Curiosity](https://mars.nasa.gov/mmgis-maps/MSL/Layers/json/MSL_waypoints.json). Sol bezeichnet den jeweiligen Missionstag.
 
+## Seeboden und maximale Tiefe
+
+[©swisstopo – swissBATHY3D](https://www.swisstopo.admin.ch/de/hoehenmodell-swissbathy3d). Generalisierte Höhenlinien aus Vermessungen (LV95, LN02), in 15-%-Schritten. Gold markiert das Minimum der erfassten Rasterzellen. Die Wassertiefe verwendet einen gerundeten Bezugspegel, am Lago Maggiore nur die Schweizer Teilfläche. Keine Navigationsgrundlage.
+[Wikidata](https://www.wikidata.org/) · CC0 · P4511 mit Kriterium Maximum, P625 als Seeposition. Pegel und Temperatur, soweit verfügbar, von WSV PEGELONLINE mit Messzeit.
+
 ## Tierwanderungen
+
+Zusätzliche historische, ausgedünnte Ortungen (Movebank, CC0). Linien zwischen Messpunkten dienen der Orientierung. GLS ist eine grobe Positionsschätzung. Afrikanische Elefanten sind auf 0,1° gerundet.
+
+- Houstin · Aptenodytes forsteri · https://doi.org/10.5441/001/1.sg2s0f7q
+- Brooke · Pterodroma externa · https://doi.org/10.5441/001/1.733
+- Clay · Pterodroma longirostris · https://doi.org/10.5441/001/1.301
+- Li · Falco tinnunculus · https://doi.org/10.5441/001/1.606
+- Wall · Loxodonta africana · https://doi.org/10.5441/001/1.f321pf80/1
+- Davenport · Neochen jubata · https://doi.org/10.5441/001/1.ct8sk835
+- Irvine · Physeter macrocephalus · https://doi.org/10.5441/001/1.44cb3946
+
 
 [Movebank Data Repository](https://datarepository.movebank.org/), [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Berthold et al., [Weißstorch](https://doi.org/10.5441/001/1.k29d81dh), Mate et al., [Blauwal](https://doi.org/10.5441/001/1.5ph88fk2) und [Finnwal](https://doi.org/10.5441/001/1.65h5s5p2). Historische GPS- und Argos-Ortungen ausgewählter Tiere, gefiltert, zeitlich ausgedünnt und auf 0,01° gerundet. Die Animation folgt Ortungen mit ungleichen Zeitabständen, Linien vereinfachen den Weg. Die Anzeige lässt keine Aussage über heutige Aufenthaltsorte zu.
 
