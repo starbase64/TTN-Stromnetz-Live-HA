@@ -94,7 +94,7 @@ class Monitor(TestCase):
 
 class Policy(TestCase):
     def test_allowed(self):
-        self.assertEqual(set(g.providers),{'EIA-930','IESO','ONS Open Data','Energy-Charts GE'})
+        self.assertEqual(set(g.providers),{'SMARD','EIA-930','IESO','ONS Open Data','Energy-Charts GE'})
         from app import de,eu
         for checker in (de.open_license,eu.open_license):
             for notice in [None,'','CC BY-NC 4.0','CC BY 4.0 except redistribution']:
@@ -113,3 +113,20 @@ class Policy(TestCase):
         self.assertEqual(len(rows),4)
         self.assertIn(['BRN','BRNE',-3.5,stamp],rows)
         with self.assertRaises(ValueError):g.ons_hourly(csv.encode(),stamp+60)
+
+    def test_smard_pair(self):
+        def read(url,**kwargs):
+            if 'index_' in url:return b'{"timestamps":[900000000]}'
+            val=-15 if '/4990/' in url else 5
+            return json.dumps({'series':[[999000000,val],[999900000,99999]]}).encode()
+        with patch.object(g,'SMARD',{'no':(4990,4988)}),patch.object(g,'get',read),patch.object(g.time,'time',return_value=1000000):
+            self.assertEqual(g.smard()[0],[['no','de',40,999000]])
+
+    def test_503(self):
+        from app import de
+        from urllib.error import HTTPError
+        def fail():raise HTTPError('https://example.test/secret',503,'',None,None)
+        db={}
+        with self.assertRaises(HTTPError):de.measured(db,'fr',fail)
+        self.assertEqual(db['_probes']['fr'][0],'HTTP 503')
+        self.assertNotIn('secret',str(db))

@@ -41,7 +41,7 @@ def update_grid():
     from highlights import pumps
     def task(key):
         try:
-            raw = de.fetch('https://www.dwd.de/DWD/warnungen/warnapp/json/warnings.json') if key=='wd' else api(queries[key])
+            raw = de.fetch('https://www.dwd.de/DWD/warnungen/warnapp/json/warnings.json') if key=='wd' else (de.measured(data,key,lambda:api(queries[key])) if key in ('fr','cb') else api(queries[key]))
             if not raw:
                 data.pop(key,None)
                 return

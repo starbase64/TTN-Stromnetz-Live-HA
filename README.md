@@ -1,6 +1,6 @@
 # TTN Stromnetz Live HA
 
-**v4.37.0** · Kontinentstatistik, Regionen in Deutschland, Sonnensystem, Katastrophen und Tierwanderungen.
+**v4.37.1** · Netzdiagnose, Direktabruf und SMARD · · Kontinentstatistik, Regionen in Deutschland, Sonnensystem, Katastrophen und Tierwanderungen.
 
 [**Im Browser öffnen · Stromnetz Live**](https://starbase64.github.io/TTN-Stromnetz-Live-HA/)
 
@@ -363,3 +363,14 @@ Die Freigabeliste in `grid_reports.py` bestimmt die zusätzlichen Stromflussquel
 - [IESO](https://www.ieso.ca/Terms-of-Use) · Ontario · Austausch und Erzeugung. Copyright © 2004-2026 Independent Electricity System Operator, all rights reserved. This information is subject to the Terms of Use set out in the IESO’s website (www.ieso.ca).
 
 The dashboard uses an allowlist for international exchanges. ONS hourly measurements are historical and excluded from the current balance. Missing values are never inferred. Direct feeds from CAMMESA, BC Hydro, NS Power, PJM, NYISO, Transpower, HEPCO, Kyuden, SO UPS, REE, Elexon and ONS Energia Agora are disabled pending feed-specific clearance.
+
+
+## Diagnose · 4.37.1
+
+Info → Diagnoseprotokoll → Direktabruf testen prüft aus der Weltkarte die Energy-Charts-Frequenz und die deutschen physikalischen Grenzflüsse. Ältere Serverdaten bleiben während des Abrufs sichtbar. Das Protokoll trennt Browser, Android, HA-Web, HA und GitHub. Bei einem Fehler vor der HTTP-Antwort kann der Browser CORS und Netzwerkfehler oft nicht unterscheiden. Bei HTTP 429 wird pausiert. Das Alter bezieht sich auf den Messzeitpunkt.
+
+Verschlüsselt exportieren speichert ein Paket mit Ereignissen, UTC-Zeiten, Versionsnummer, Fenstergröße sowie Verbindungs- und Speicherstatus. Keine automatische Übermittlung. Den nur beim Export angezeigten Code vor dem Schließen sichern. Code und Datei getrennt behandeln. Jeder mit beiden kann die Daten lesen. Der bisherige lokale Verlauf und die ausdrücklich als unverschlüsselt markierte CSV bleiben lesbar. Die Android-Datei endet auch beim verschlüsselten Export auf .csv.
+
+Format TTNBOX1 · [TweetNaCl.js 1.0.3](https://tweetnacl.js.org/) · Public Domain. Textdatei in drei durch Punkte getrennten Feldern, Kennung, Base64-Nonce, Base64-SecretBox (XSalsa20-Poly1305). Der separate Code ist der zufällige 32-Byte-Schlüssel in Base64. Inhalt nach Entschlüsselung als UTF-8-JSON. Die Ereignisfelder sind UTC-Unixzeit, Version, Quelle, Status, Abrufweg mit technischen Details und Messzeit. Bei fehlender Messzeit steht dort 0.
+
+[Bundesnetzagentur · SMARD](https://www.smard.de/) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · physikalische Importe und Exporte für Deutschland, pro Grenze und abgeschlossener Viertelstunde saldiert und von MWh in mittlere MW umgerechnet. Zeitstempel bezeichnet den Intervallanfang. Pro Verbindung gewinnt der neueste Messwert.

@@ -339,8 +339,37 @@ def ons_open():
 def ge_open():
     return caucasus(require_license=True)
 
+SMARD={'no':(4990,4988),'dk':(4880,4736),'se':(4886,4742),'nl':(4883,4739),'be':(4994,4992),'lu':(4882,4738),'fr':(4881,4737),'pl':(4885,4741),'cz':(4888,4744),'at':(4884,4740),'ch':(4887,4743)}
+def smard():
+    now=int(time.time())
+    root='https://www.smard.de/app/chart_data/'
+    weeks=json.loads(get(root+'4990/DE/index_quarterhour.json',seconds=8))['timestamps']
+    def fetch_series(i):
+        result={}
+        for week in reversed(weeks[-2:]):
+            if not now-8*86400<week/1000<=now:continue
+            raw=json.loads(get(f'{root}{i}/DE/{i}_DE_quarterhour_{week}.json',seconds=9))
+            for ms,value in raw['series']:
+                if (isinstance(value,(int,float)) and math.isfinite(value) and ms%900000==0
+                        and now-8*3600<ms//1000<=now-900):
+                    result[ms//1000]=value
+            if result or now-week/1000>28800:break
+        return result
+    def border(item):
+        code,(i,j)=item
+        try:
+            a,b=fetch_series(i),fetch_series(j)
+            t=max(a.keys()&b.keys())
+            # MWh in the same completed quarter hour, positive towards DE.
+            return [code,'de',round(4*(abs(a[t])-abs(b[t])),3),t]
+        except urllib.error.HTTPError as exc:
+            if exc.code==429:raise
+        except (ValueError,TypeError,KeyError,OSError):pass
+    with ThreadPoolExecutor(3) as pool:
+        return [v for v in pool.map(border,SMARD.items()) if v],[]
+
 # Default deny. New sources need an explicit release decision and credit.
-providers={'Energy-Charts GE':(ge_open,8,1800),'ONS Open Data':(ons_open,120,21600),
+providers={'SMARD':(smard,8,900),'Energy-Charts GE':(ge_open,8,1800),'ONS Open Data':(ons_open,120,21600),
            'IESO':(ontario,8,0),'EIA-930':(usa,120,3600)}
 
 def newest(data):

@@ -10,6 +10,23 @@ def fetch(url):
             raise ValueError('Missing CC BY 4.0 notice')
         return result
 
+def measured(data,key,read):
+    start=time.monotonic()
+    status,count,latest='network',0,0
+    try:
+        raw=read()
+        if raw is None:status='license';return
+        count=len(raw.get('data',[]))
+        latest=max((stamp(r) for r in raw.get('data',[])),default=0)
+        status='ok' if count else 'empty'
+        return raw
+    except Exception as exc:
+        if hasattr(exc,'code'):status='HTTP '+str(exc.code)
+        elif isinstance(exc,ValueError):status='license' if 'CC BY' in str(exc) else 'JSON'
+        raise
+    finally:
+        data.setdefault('_probes',{})[key]=[status,round((time.monotonic()-start)*1000),count,latest,0]
+
 def open_license(result):
     import re
     return bool(re.fullmatch(r'CC BY 4[.]0(?:\s*\((?:https?://creativecommons.org/licenses/by/4[.]0/?|Energy-Charts[.]info)\))?',str(result.get('license','')).strip()))
@@ -194,7 +211,8 @@ def run():
         old=data.get(k,{})
         if not (k=='wd' and old.get('v') and old['v'][1] and len(old['v'][1][0])<6) and t-old.get('at',0)<{'extra':900,'fr':45,'wd':300,'pr':1800,'gen':600,'trade':600,'cb':600}[k] and (k!='pr' or dt.datetime.fromtimestamp(old['at'],zone).date()==today):return
         try:
-            values=parse(k,fetch(urls[k]),t)
+            raw=measured(data,k,lambda:fetch(urls[k])) if k in ('fr','cb') else fetch(urls[k])
+            values=parse(k,raw,t)
             if not values: raise ValueError('Keine Daten')
             if k=='fr':excursions(data,values)
             data[k]=dict(at=t,v=values)
