@@ -1,0 +1,29 @@
+name: Verify and release HA 4.42.0
+on:
+  push:
+    branches: [release-ha-4420]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m unittest test_update test_manual_update test_frequency test_grid_reports test_data_quality
+          echo '2aa93b62d1b6ecd92813cc36c13198d69ad76b8100b4f2677c4671df34a9a86e  app/manifest.json' | sha256sum -c
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          cat > notes <<'TXT'
+          TTN WorldView · Ereignisjahre und Ortsauswahl im Katastrophenarchiv, Live-Ereignisse, 74 archivierte Tierpfade, 342 Seeeinträge und 15 farbige Seebodenmodelle. Bisherige Updatewege bleiben erhalten.
+          
+          TTN WorldView · Disaster years and locations, live events, 74 archived animal tracks, 342 lake entries and 15 lakebed relief maps. Existing update paths remain supported.
+
+          Manifest-SHA256: 2aa93b62d1b6ecd92813cc36c13198d69ad76b8100b4f2677c4671df34a9a86e
+          TXT
+          gh release create v4.42.0 --target e81bc9f3260c067ef033f28bd151ee029dc35058 --latest=true --title 'TTN WorldView HA 4.42.0' -F notes
+          gh api repos/$GITHUB_REPOSITORY/releases/latest --jq .tag_name | grep -Fx v4.42.0
