@@ -64,6 +64,8 @@ jobs:
           wait "$infrapid" || echo "::warning::Incomplete infrastructure dataset"
           wait "$oceanpid" || echo "::warning::Ocean feed unavailable"
           wait "$envpid" || echo "::warning::Environment datasets incomplete"
+          cp -r atlas-data _site/
+          python3 observations.py
           python3 weather_news.py
           test -s _site/globe/atlas.json
           test -s _site/maps2/frames.json || echo "::warning::No overlay data available"
