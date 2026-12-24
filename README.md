@@ -1,6 +1,6 @@
 # TTN Stromnetz Live HA
 
-**v4.39.0** · Europäische Stromflüsse und Frequenzquellen · Erde und Mond, Planetensysteme, geschützte Diagnose, Kontinentstatistik, Regionen in Deutschland, Sonnensystem, Katastrophen und Tierwanderungen.
+**v4.40.0** · Monde in Großansicht · Europäische Stromflüsse und Frequenzquellen · Erde und Mond, Planetensysteme, geschützte Diagnose, Kontinentstatistik, Regionen in Deutschland, Sonnensystem, Katastrophen und Tierwanderungen.
 
 [**Im Browser öffnen · Stromnetz Live**](https://starbase64.github.io/TTN-Stromnetz-Live-HA/)
 
@@ -381,3 +381,11 @@ Verschlüsselt exportieren speichert ein Paket mit Ereignissen, UTC-Zeiten, Vers
 Format TTNBOX1 · [TweetNaCl.js 1.0.3](https://tweetnacl.js.org/) · Public Domain. Textdatei in drei durch Punkte getrennten Feldern, Kennung, Base64-Nonce, Base64-SecretBox (XSalsa20-Poly1305). Der separate Code ist der zufällige 32-Byte-Schlüssel in Base64. Inhalt nach Entschlüsselung als UTF-8-JSON. Die Ereignisfelder sind UTC-Unixzeit, Version, Quelle, Status, Abrufweg mit technischen Details und Messzeit. Bei fehlender Messzeit steht dort 0.
 
 [Bundesnetzagentur · SMARD](https://www.smard.de/) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · physikalische Importe und Exporte für Deutschland, pro Grenze und abgeschlossener Viertelstunde saldiert und von MWh in mittlere MW umgerechnet. Zeitstempel bezeichnet den Intervallanfang. Pro Verbindung gewinnt der neueste Messwert.
+
+### Monde in Großansicht · Moon close-ups
+
+Unter Mars, Jupiter, Saturn, Uranus oder Neptun „Monde · Großansicht“ auswählen oder in der Systemansicht einen Mond antippen. Die Pfeile wechseln zum benachbarten Eintrag im Katalog. Alle Modelle verwenden eine Kugel und eine illustrative Drehgeschwindigkeit. Schwerkraft, Fluchtgeschwindigkeit und Dichte sind Näherungen aus GM und mittlerem Radius. Ohne Bildkarte zeigt die App ein Koordinatengitter. Fehlende Bildbereiche in den Mosaiken sind keine Aussagen über die Bodenfarbe.
+
+- Courtesy NASA/JPL-Caltech/USGS · Viking and Voyager image mosaics from JPL Solar System Simulator, resized to 1024 × 512. [Mars](https://maps.jpl.nasa.gov/tmaps/mars.html) · [Jupiter](https://maps.jpl.nasa.gov/tmaps/jupiter.html) · [Saturn](https://maps.jpl.nasa.gov/tmaps/saturn.html) · [Uranus](https://maps.jpl.nasa.gov/tmaps/uranus.html) · [Neptune](https://maps.jpl.nasa.gov/tmaps/neptune.html) · [JPL Image Use Policy](https://www.jpl.nasa.gov/jpl-image-use-policy/).
+- Titan · [PIA14908](https://science.nasa.gov/resource/map-of-titan-april-2011/) · NASA/JPL-Caltech/Space Science Institute · Cassini, cropped to map frame and resized.
+- [JPL satellite physical parameters](https://ssd.jpl.nasa.gov/sats/phys_par/) · [JPL mean orbital elements](https://ssd.jpl.nasa.gov/sats/elem/).
