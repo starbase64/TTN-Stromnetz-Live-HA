@@ -1,0 +1,29 @@
+name: Verify and release HA 4.38.0
+on:
+  push:
+    branches: [release-ha-4380]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m unittest test_update test_manual_update test_frequency test_grid_reports test_data_quality
+          echo '34ae1a360d635f0e97c1716c42fbf48a2be5b905a938bc959626d36b226a35a1  app/manifest.json' | sha256sum -c
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          cat > notes <<'TXT'
+          „Erde und Mond“ und fünf weitere Planetensysteme mit auswählbaren Monden und schematischen Bahnen. Diagnose ohne Klartextansicht, Export nur verschlüsselt. Den Code getrennt sichern. Alte Frequenzwerte sind gekennzeichnet.
+          
+          Earth and Moon plus five more planetary systems with selectable moons and schematic orbits. Locked diagnostic view and encrypted export only. Keep the code separately. Stale frequency readings are flagged.
+
+          Manifest-SHA256: 34ae1a360d635f0e97c1716c42fbf48a2be5b905a938bc959626d36b226a35a1
+          TXT
+          gh release create v4.38.0 --target ae65faa2e1c469727b6d589b292d0fd89821514c --latest=true --title 'TTN Stromnetz Live HA 4.38.0' -F notes
+          gh api repos/$GITHUB_REPOSITORY/releases/latest --jq .tag_name | grep -Fx v4.38.0
