@@ -1,6 +1,6 @@
 # TTN Stromnetz Live HA
 
-**v4.37.1** · Netzdiagnose, Direktabruf und SMARD · · Kontinentstatistik, Regionen in Deutschland, Sonnensystem, Katastrophen und Tierwanderungen.
+**v4.38.0** · Erde und Mond, Planetensysteme, geschützte Diagnose, Kontinentstatistik, Regionen in Deutschland, Sonnensystem, Katastrophen und Tierwanderungen.
 
 [**Im Browser öffnen · Stromnetz Live**](https://starbase64.github.io/TTN-Stromnetz-Live-HA/)
 
@@ -296,7 +296,7 @@ Die Pfeile zeigen gemeldete Nettoflüsse an schematischen Positionen, keine Leit
 
 Unter Weltkarte öffnet die Netzfrequenz den Verlauf für 1, 6, 12, 24 Stunden oder 7 Tage. Energy-Charts liefert die Messwerte. Für ältere Tage bleiben Minima und Maxima je fünf Minuten erhalten. Unvollständige Reihen können fehlen. Bei EIA-930 gilt der Messzeitpunkt der Meldung. Bei einem Ausfall bleibt der letzte gültige Stand höchstens 120 Stunden sichtbar.
 
-Im Info-Bereich zeigt die Diagnose bis zu 500 lokal gespeicherte Ereignisse. Der CSV-Export enthält UTC-Zeiten, Version, Quelle, Abrufstatus und Messalter. Die Daten lassen sich dort löschen.
+Unter Info sind nur die Anzahl der Ereignisse, Speicherstatus und Aktionen sichtbar. Bei einem Ausfall der Frequenzquelle kann die letzte lokal bekannte Messung bis zu sieben Tage mit Zeitstempel angezeigt werden. Nach fünf Minuten erscheint „Veraltet“.
 
 Ab 4.31.0 kann der öffentliche EIA Grid Monitor von der Webseite, Android und dem HA-Datensammler direkt abgefragt werden. Bei fehlenden oder älteren GitHub-Daten erfolgt der Abruf im Hintergrund. Nach Erfolg wird frühestens nach einer Stunde erneut abgefragt. Für den Monitor braucht das Gerät keinen API-Schlüssel. Persönliche API-Schlüssel bleiben auf dem Server. Der Monitor liefert gemeldete Werte mit Verzögerung. Die Anzeige nutzt nur gemeldete Netzbetreiberpaare und prüft auf unvollständige Stunden. Bei fehlgeschlagenem Abruf gilt die bisherige Altersgrenze von 120 Stunden.
 
@@ -332,6 +332,10 @@ Ab Zoom 0,85 erscheinen Länder. Ab 3,3 folgen in Deutschland bei verfügbaren I
 
 ## Astronomie
 
+„Erde und Mond“ steht neben der normalen Startansicht Erde mit Stromfluss. Auf den Planeten tippen oder in der Systemansicht hineinzoomen, um die Detailansicht zu öffnen. Mars, Jupiter, Saturn, Uranus und Neptun zeigen die großen Monde zuerst. Weitere Monde sind über das Menü und „Alle Monde“ erreichbar.
+
+Der Katalog enthält 455 unterschiedliche Monde aus [JPL Mean Elements](https://ssd.jpl.nasa.gov/sats/elem/). Er ist keine Zählung aller bekannten Monde. Die Darstellung verwendet Umlaufzeiten, schematische Kreisbahnen, komprimierte Abstände und illustrative Positionen. Keine präzisen Ephemeriden. [Physikalische Monddaten](https://ssd.jpl.nasa.gov/sats/phys_par/) und [Planetendaten](https://ssd.jpl.nasa.gov/planets/phys_par.html) von NASA/JPL. Mondmasse aus GM/G. Bei ausgewählten gebunden rotierenden Monden entspricht die Rotationsperiode der Umlaufzeit. Fehlende Größen bleiben offen.
+
 - [NASA/JPL SSD](https://ssd.jpl.nasa.gov/planets/approx_pos.html), zeitabhängige Elemente für 1800–2050, [physikalische Größen](https://ssd.jpl.nasa.gov/planets/phys_par.html). Die Erde wird durch den Erde-Mond-Schwerpunkt angenähert. [Sonne](https://science.nasa.gov/sun/facts/), [Mond](https://science.nasa.gov/moon/facts/).
 - [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) heliozentrische Ekliptikkoordinaten, aufbereitet am 24.12.2026. Voyager 1 und 2, Cassini, New Horizons, 1P/Halley und 67P. Gerundete Stützpunkte im Abstand von 3–10 Tagen, zwischen den Positionen linear interpoliert, TDB näherungsweise wie UTC. Keine Live-Telemetrie. Gestrichelte Abschnitte liegen nach der Anzeigezeit. Der Projektionswinkel passt sich an das gewählte Ziel an. Bahnen können verkürzt erscheinen. [API-Bedingungen](https://ssd-api.jpl.nasa.gov/doc/index.php), kein API-Aufruf im Client. Keine Navigationsdaten.
 - [Solar System Scope](https://www.solarsystemscope.com/textures/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), verkleinerte Texturen via [GemB1123](https://github.com/GemB1123/gemb-planet-textures). Sphärisch projiziert mit illustrativer Beleuchtung, teils ergänzter Oberfläche und schematischem Saturnring. [IAU/USGS Gazetteer of Planetary Nomenclature](https://planetarynames.wr.usgs.gov/GIS_Downloads), Auswahl benannter Objekte, gerundete Zentren und Durchmesser. Kartenausrichtung näherungsweise.
@@ -365,11 +369,11 @@ Die Freigabeliste in `grid_reports.py` bestimmt die zusätzlichen Stromflussquel
 The dashboard uses an allowlist for international exchanges. ONS hourly measurements are historical and excluded from the current balance. Missing values are never inferred. Direct feeds from CAMMESA, BC Hydro, NS Power, PJM, NYISO, Transpower, HEPCO, Kyuden, SO UPS, REE, Elexon and ONS Energia Agora are disabled pending feed-specific clearance.
 
 
-## Diagnose · 4.37.1
+## Diagnose · 4.38.0
 
 Info → Diagnoseprotokoll → Direktabruf testen prüft aus der Weltkarte die Energy-Charts-Frequenz und die deutschen physikalischen Grenzflüsse. Ältere Serverdaten bleiben während des Abrufs sichtbar. Das Protokoll trennt Browser, Android, HA-Web, HA und GitHub. Bei einem Fehler vor der HTTP-Antwort kann der Browser CORS und Netzwerkfehler oft nicht unterscheiden. Bei HTTP 429 wird pausiert. Das Alter bezieht sich auf den Messzeitpunkt.
 
-Verschlüsselt exportieren speichert ein Paket mit Ereignissen, UTC-Zeiten, Versionsnummer, Fenstergröße sowie Verbindungs- und Speicherstatus. Keine automatische Übermittlung. Den nur beim Export angezeigten Code vor dem Schließen sichern. Code und Datei getrennt behandeln. Jeder mit beiden kann die Daten lesen. Der bisherige lokale Verlauf und die ausdrücklich als unverschlüsselt markierte CSV bleiben lesbar. Die Android-Datei endet auch beim verschlüsselten Export auf .csv.
+Verschlüsselt exportieren speichert ein Paket mit Ereignissen, UTC-Zeiten, Versionsnummer, Fenstergröße sowie Verbindungs- und Speicherstatus. Keine automatische Übermittlung. Den nur beim Export angezeigten Code vor dem Schließen sichern. Code und Datei getrennt behandeln. Jeder mit beiden kann die Daten lesen. Der Code wird nach zwei Minuten oder beim Schließen ausgeblendet. Alte Einträge werden beim Start übernommen. Bis zu 500 Ereignisse liegen verschlüsselt in IndexedDB (AES-GCM, lokaler nicht exportierbarer Schlüssel). Ohne geeigneten Speicher oder Web Crypto bleiben sie nur für diese Sitzung verschlüsselt im Arbeitsspeicher. Skripte desselben Ursprungs können auf den lokalen Schlüssel zugreifen. Vorhandene CSV-Dateien außerhalb der App bleiben unverändert. Die Android-Datei endet auch beim verschlüsselten Export auf .csv.
 
 Format TTNBOX1 · [TweetNaCl.js 1.0.3](https://tweetnacl.js.org/) · Public Domain. Textdatei in drei durch Punkte getrennten Feldern, Kennung, Base64-Nonce, Base64-SecretBox (XSalsa20-Poly1305). Der separate Code ist der zufällige 32-Byte-Schlüssel in Base64. Inhalt nach Entschlüsselung als UTF-8-JSON. Die Ereignisfelder sind UTC-Unixzeit, Version, Quelle, Status, Abrufweg mit technischen Details und Messzeit. Bei fehlender Messzeit steht dort 0.
 
