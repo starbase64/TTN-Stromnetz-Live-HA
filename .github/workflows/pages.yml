@@ -73,6 +73,7 @@ jobs:
           wait "$envpid" || echo "::warning::Environment datasets incomplete"
           cp -r atlas-data _site/
           python3 observations.py
+          timeout 40 python3 webcams.py || echo "::warning::Camera feeds unavailable, using local directory"
           python3 weather_news.py
           test -s _site/globe/atlas.json
           test -s _site/maps2/frames.json || echo "::warning::No overlay data available"

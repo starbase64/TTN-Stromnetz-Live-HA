@@ -1,6 +1,6 @@
 # TTN Stromnetz Live HA
 
-**v4.40.0** · Monde in Großansicht · Europäische Stromflüsse und Frequenzquellen · Erde und Mond, Planetensysteme, geschützte Diagnose, Kontinentstatistik, Regionen in Deutschland, Sonnensystem, Katastrophen und Tierwanderungen.
+**v4.41.0** · Webcams · Monde in Großansicht · Europäische Stromflüsse und Frequenzquellen · Erde und Mond, Planetensysteme, geschützte Diagnose, Kontinentstatistik, Regionen in Deutschland, Sonnensystem, Katastrophen und Tierwanderungen.
 
 [**Im Browser öffnen · Stromnetz Live**](https://starbase64.github.io/TTN-Stromnetz-Live-HA/)
 
@@ -389,3 +389,13 @@ Unter Mars, Jupiter, Saturn, Uranus oder Neptun „Monde · Großansicht“ ausw
 - Courtesy NASA/JPL-Caltech/USGS · Viking and Voyager image mosaics from JPL Solar System Simulator, resized to 1024 × 512. [Mars](https://maps.jpl.nasa.gov/tmaps/mars.html) · [Jupiter](https://maps.jpl.nasa.gov/tmaps/jupiter.html) · [Saturn](https://maps.jpl.nasa.gov/tmaps/saturn.html) · [Uranus](https://maps.jpl.nasa.gov/tmaps/uranus.html) · [Neptune](https://maps.jpl.nasa.gov/tmaps/neptune.html) · [JPL Image Use Policy](https://www.jpl.nasa.gov/jpl-image-use-policy/).
 - Titan · [PIA14908](https://science.nasa.gov/resource/map-of-titan-april-2011/) · NASA/JPL-Caltech/Space Science Institute · Cassini, cropped to map frame and resized.
 - [JPL satellite physical parameters](https://ssd.jpl.nasa.gov/sats/phys_par/) · [JPL mean orbital elements](https://ssd.jpl.nasa.gov/sats/elem/).
+
+### Webcams · Camera data
+
+Kamerabilder werden erst nach Auswahl geladen. Externe Links führen zu den jeweiligen Anbietern. Die Zahlen in den Gruppen zählen Einträge, zu denen auch regionale Karten und aufgezeichnete Zugfahrten gehören. Die Kameraansichten können verzögert oder offline sein. Keine Gewähr für Aktualität oder Vollständigkeit.
+
+Images are fetched on demand. Map clusters count entries including regional portals and recorded rail journeys. Images may be delayed or offline. Locations are approximate.
+
+- Source: [Fintraffic / digitraffic.fi](https://www.digitraffic.fi/en/road-traffic/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Station records filtered by status, names reformatted, directions grouped. Images unchanged. [Terms and disclaimers](https://www.digitraffic.fi/en/terms-of-service/).
+- Contains information from [LTA Traffic Images (API) · data.gov.sg](https://data.gov.sg/datasets/d_6cdb6b405b25aaaacbaf7689bcc6fae0/view) under the [Singapore Open Data Licence](https://data.gov.sg/open-data-licence). Camera times shown in UTC.
+- [www.foto-webcam.eu](https://www.foto-webcam.eu/webcam/infos/) · Linked 16:9 images. Click each image to open its original page.
