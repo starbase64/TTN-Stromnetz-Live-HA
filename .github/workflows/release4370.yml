@@ -1,0 +1,33 @@
+name: Verify and release HA 4.37.0
+on:
+  push:
+    branches: [release-ha-4370]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m unittest test_update test_manual_update test_frequency test_grid_reports test_data_quality
+          echo '8d774155664c9d0ff0f7b7ad4ef22540d900b437f8fe307e57eeeb70a53d9c43  app/manifest.json' | sha256sum -c
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          cat > notes <<'TXT'
+          Die Erde startet mit Stromfluss. Neu sind das Sonnensystem mit Zeitraffer und Sondenbahnen, eine Katastrophenchronik mit aktuellen Meldungen und archivierte Tierwanderungen. Statistiken beginnen bei Kontinenten und zeigen für Deutschland je nach Thema Bundesländer, Kreise und Gemeinden.
+          
+          Earth opens with power flows. Explore the Solar System, spacecraft trajectories, disaster history, recent reports and archived animal tracks. Statistics start at continent level with regional detail for selected German indicators.
+          
+          Geprüfte Stromflussquellen, Lizenzhinweise und historische Stundenmittel für Brasilien. Ungeklärte Direktabrufe sind deaktiviert.
+          
+          Approved power feeds, source credits and archived hourly transfers for Brazil. Unverified direct feeds are disabled.
+          
+          Manifest-SHA256: 8d774155664c9d0ff0f7b7ad4ef22540d900b437f8fe307e57eeeb70a53d9c43
+          TXT
+          gh release create v4.37.0 --target 6afa95755941645b19f2f200fe080f5becfb81f3 --latest=true --title 'TTN Stromnetz Live HA 4.37.0' -F notes
+          gh api repos/$GITHUB_REPOSITORY/releases/latest --jq .tag_name | grep -Fx v4.37.0
