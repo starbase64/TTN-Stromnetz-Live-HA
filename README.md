@@ -1,6 +1,6 @@
 # TTN Stromnetz Live HA
 
-**v4.36.0** · Statistik, Messstationen, Verkehr, Tiefenpunkte und flüssigere Wetterkarten.
+**v4.36.1** · Sanftere Bewegung beim Einbrennschutz und mehr Statistikwerte im Kartenausschnitt.
 
 [**Im Browser öffnen · Stromnetz Live**](https://starbase64.github.io/TTN-Stromnetz-Live-HA/)
 
