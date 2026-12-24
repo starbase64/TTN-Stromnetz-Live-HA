@@ -1,0 +1,29 @@
+name: Verify and release HA 4.39.0
+on:
+  push:
+    branches: [release-ha-4390]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m unittest test_update test_manual_update test_frequency test_grid_reports test_data_quality
+          echo '3e257b5e1fd150c9a72c17bea3cc641aabaa4dcf60e95a7e39e5a85630cac4d8  app/manifest.json' | sha256sum -c
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          cat > notes <<'TXT'
+          Physikalische Stromflüsse von Elia und Energinet. Im Frequenzdiagramm kann die Quelle gewählt werden. Volton zeigt estnische Fünf-Minuten-Mittel, Elia zeitversetzte belgische Messungen. Zeitstempel beachten.
+          
+          Physical exchanges from Elia and Energinet. The frequency chart adds a source selector, Estonian five-minute averages via Volton and delayed Belgian samples via Elia. Check measurement timestamps.
+
+          Manifest-SHA256: 3e257b5e1fd150c9a72c17bea3cc641aabaa4dcf60e95a7e39e5a85630cac4d8
+          TXT
+          gh release create v4.39.0 --target 2c9a4e126334b1e29e4b743f2c46070dd154f090 --latest=true --title 'TTN Stromnetz Live HA 4.39.0' -F notes
+          gh api repos/$GITHUB_REPOSITORY/releases/latest --jq .tag_name | grep -Fx v4.39.0
