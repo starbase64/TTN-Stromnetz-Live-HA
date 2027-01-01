@@ -1,0 +1,29 @@
+name: Verify and release HA 5.0.1
+on:
+  push:
+    branches: [release-ha-501]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m unittest test_update test_manual_update test_frequency test_grid_reports test_data_quality
+          echo 'b985dc3eb00612e8f53a46ab7b09d2a60daa266b52c708f95dc1baee3e6126d1  app/manifest.json' | sha256sum -c
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          cat > notes <<'TXT'
+          TTN WorldView · Sanfte Pixelverschiebung nur bei aktivem Bildschirmschoner. Beim Beenden wird die normale Ansicht sofort wiederhergestellt.
+          
+          TTN WorldView · Gentle pixel shift only while the screensaver is active. The normal view is restored immediately on exit.
+
+          Manifest-SHA256: b985dc3eb00612e8f53a46ab7b09d2a60daa266b52c708f95dc1baee3e6126d1
+          TXT
+          gh release create v5.0.1 --target 0be390430ecd1cd17ac3230515df4c9931b0002d --latest=true --title 'TTN WorldView HA 5.0.1' -F notes
+          gh api repos/$GITHUB_REPOSITORY/releases/latest --jq .tag_name | grep -Fx v5.0.1
