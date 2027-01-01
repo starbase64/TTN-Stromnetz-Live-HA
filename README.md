@@ -1,6 +1,6 @@
 # TTN WorldView HA
 
-**v5.0.0** · Planetarium · Querschnitte · Präsentation · Tropische Wirbelstürme · Seenrelief · Katastrophenarchiv · Tierwanderungen · Webcams · Monde in Großansicht · Europäische Stromflüsse und Frequenzquellen · Erde und Mond, Planetensysteme, geschützte Diagnose, Kontinentstatistik, Regionen in Deutschland, Sonnensystem, Katastrophen und Tierwanderungen.
+**v5.0.1** · Planetarium · Querschnitte · Präsentation · Tropische Wirbelstürme · Seenrelief · Katastrophenarchiv · Tierwanderungen · Webcams · Monde in Großansicht · Europäische Stromflüsse und Frequenzquellen · Erde und Mond, Planetensysteme, geschützte Diagnose, Kontinentstatistik, Regionen in Deutschland, Sonnensystem, Katastrophen und Tierwanderungen.
 
 [**Im Browser öffnen · TTN WorldView**](https://starbase64.github.io/TTN-Stromnetz-Live-HA/)
 
@@ -74,7 +74,7 @@ Der Europa-Dienst holt Wetterdaten in vier Gruppen etwa alle 30 Minuten. Nach de
 Für Debian 12 oder neuer mit Python ab 3.11, systemd, Git und Home Assistant Container mit einem auf dem Host zugänglichen Konfigurationsverzeichnis. Für Home Assistant OS ist dieses Installationsskript nicht vorgesehen. Alle Befehle auf dem Linux-Host ausführen. Vor dem Installieren den Code und die Update-Hinweise unten prüfen.
 
 ```bash
-git clone --depth 1 --branch v5.0.0 https://github.com/starbase64/TTN-Stromnetz-Live-HA.git
+git clone --depth 1 --branch v5.0.1 https://github.com/starbase64/TTN-Stromnetz-Live-HA.git
 cd TTN-Stromnetz-Live-HA
 sudo python3 -I install.py
 ```
@@ -193,7 +193,7 @@ Standorte für Batterien, Biomasse und Pumpspeicher nach Bundesnetzagentur, Mark
 
 ## Bildschirmschoner
 
-**Bildschirmschoner → Vollbild starten** zeigt die aktuelle Seite an. Auf der DE-Karte wechseln im Vollbild zusätzlich die Speicherebenen. Maus bewegen oder eine Taste drücken, um zurückzukehren. Falls ein eingebetteter Browser Vollbild blockiert, die [Webseite](https://starbase64.github.io/TTN-Stromnetz-Live-HA/) direkt öffnen. Die Pixelverschiebung bewegt den Inhalt alle acht Sekunden um wenige Pixel. Sie ist auch im normalen Modus aktiv und im Dialog je Browser abschaltbar. Kein garantierter Einbrennschutz.
+**Bildschirmschoner → Vollbild starten** zeigt die aktuelle Seite an. Auf der DE-Karte wechseln im Vollbild zusätzlich die Speicherebenen. Maus bewegen oder eine Taste drücken, um zurückzukehren. Falls ein eingebetteter Browser Vollbild blockiert, die [Webseite](https://starbase64.github.io/TTN-Stromnetz-Live-HA/) direkt öffnen. Nur im aktiven Bildschirmschoner bewegt sich der Inhalt sanft um bis zu 5 Pixel horizontal und 2,5 Pixel vertikal. Beim Beenden ruht die normale Ansicht sofort. Der Schalter im Dialog speichert die Einstellung je Browser. Kein garantierter Einbrennschutz.
 
 ### Automatischer Start in Chrome, Chromium und Edge ab Version 116
 
